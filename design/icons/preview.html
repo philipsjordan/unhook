@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Unhook icon concepts</title>
+<style>
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; margin: 40px; color: #1d1d1f; background: #f5f5f7; }
+  h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 20px; margin: 0 0 4px; }
+  .lead { color: #6e6e73; margin: 0 0 32px; max-width: 760px; }
+  section { background: #fff; border-radius: 18px; padding: 28px; margin-bottom: 28px; display: grid;
+            grid-template-columns: 320px 1fr; gap: 12px 40px; align-items: start; }
+  header p { color: #424245; margin: 0 0 8px; } code { color: #86868b; font-size: 12px; }
+  .bars { display: flex; flex-direction: column; gap: 10px; }
+  .bar { display: flex; align-items: center; gap: 22px; height: 52px; padding: 0 18px; border-radius: 10px; }
+  .bar.light { background: linear-gradient(#e9e9ee, #dcdce2); color: #000; }
+  .bar.dark { background: linear-gradient(#26262b, #1a1a1e); color: #fff; }
+  .clock { font-size: 13px; opacity: .85; order: 9; margin-left: auto; }
+  .bar figure { display: flex; align-items: center; gap: 6px; margin: 0; }
+  .bar figcaption { font-size: 11px; opacity: .5; }
+  .apps { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 32px; }
+  .apps figure { margin: 0; text-align: center; } .apps figcaption { color: #86868b; font-size: 12px; }
+  svg { display: block; }
+</style></head><body>
+<h1>Unhook icon concepts</h1>
+<p class="lead">Drafts to pick from, nothing is wired into the app yet. Each concept is one glyph on an 18&times;18pt grid:
+in black as the menu bar template icon (macOS tints it, shown here on light and dark bars at 16, 18 and 32px),
+and coloured on a squircle as the app icon (128 and 512px).</p>
+
+<section>
+  <header><h2>Undercover</h2><p>Your idea: a knit beanie and dark shades, the link going incognito. Kept away from Chrome's Incognito mark (a fedora over round, open glasses): soft beanie with a pom, solid rectangular lenses.</p><code>undercover-menubar.svg · undercover-app.svg</code></header>
+  <div class="bars"><div class="bar light"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="currentColor"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="currentColor"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="currentColor"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="currentColor"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="currentColor"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="currentColor"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="currentColor"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="currentColor"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="currentColor"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg><figcaption>32</figcaption></figure></div><div class="bar dark"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="currentColor"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="currentColor"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="currentColor"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="currentColor"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="currentColor"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="currentColor"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="currentColor"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="currentColor"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="currentColor"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="currentColor"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+</svg><figcaption>32</figcaption></figure></div></div>
+  <div class="apps">
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="undercover-128-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD45C"/><stop offset="1" stop-color="#FFA928"/></linearGradient>
+    <linearGradient id="undercover-128-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="undercover-128-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#undercover-128-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#undercover-128-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#undercover-128-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="#1E2640"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="#1E2640"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="#E9503F"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="#1E2640"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="#1E2640"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="#1E2640" stroke-width="1.2" stroke-linecap="round"/>
+</g>
+</svg><figcaption>128</figcaption></figure>
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="undercover-512-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD45C"/><stop offset="1" stop-color="#FFA928"/></linearGradient>
+    <linearGradient id="undercover-512-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="undercover-512-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#undercover-512-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#undercover-512-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#undercover-512-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="#1E2640"/>
+  <circle cx="9" cy="1.9" r="1.15" fill="#1E2640"/>
+  <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="#E9503F"/>
+  <rect x="2.3" y="10.6" width="5.9" height="4.2" rx="1.7" fill="#1E2640"/>
+  <rect x="9.8" y="10.6" width="5.9" height="4.2" rx="1.7" fill="#1E2640"/>
+  <path d="M8.1 12.1 Q9 11.2 9.9 12.1" fill="none" stroke="#1E2640" stroke-width="1.2" stroke-linecap="round"/>
+</g>
+</svg><figcaption>512</figcaption></figure>
+  </div>
+</section>
+<section>
+  <header><h2>No hooks</h2><p>A fish hook, struck through, in the same idiom as macOS's own bell.slash or eye.slash. Reads instantly as ‘no hooks’; the plainest of the four.</p><code>hook-slash-menubar.svg · hook-slash-app.svg</code></header>
+  <div class="bars"><div class="bar light"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <defs><mask id="hook-slash-light-16-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-light-16-cut)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <defs><mask id="hook-slash-light-18-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-light-18-cut)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <defs><mask id="hook-slash-light-32-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-light-32-cut)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg><figcaption>32</figcaption></figure></div><div class="bar dark"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <defs><mask id="hook-slash-dark-16-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-dark-16-cut)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <defs><mask id="hook-slash-dark-18-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-dark-18-cut)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <defs><mask id="hook-slash-dark-32-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-dark-32-cut)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg><figcaption>32</figcaption></figure></div></div>
+  <div class="apps">
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="hook-slash-128-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C9BFF"/><stop offset="1" stop-color="#1D5FE0"/></linearGradient>
+    <linearGradient id="hook-slash-128-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="hook-slash-128-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#hook-slash-128-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#hook-slash-128-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#hook-slash-128-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <defs><mask id="hook-slash-128-app-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-128-app-cut)" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+</g>
+</svg><figcaption>128</figcaption></figure>
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="hook-slash-512-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C9BFF"/><stop offset="1" stop-color="#1D5FE0"/></linearGradient>
+    <linearGradient id="hook-slash-512-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="hook-slash-512-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#hook-slash-512-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#hook-slash-512-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#hook-slash-512-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <defs><mask id="hook-slash-512-app-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
+  </mask></defs>
+  <g mask="url(#hook-slash-512-app-cut)" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11.2" cy="2.9" r="1.45"/>
+    <path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2"/>
+  </g>
+  <path d="M2.6 2.6 L15.4 15.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+</g>
+</svg><figcaption>512</figcaption></figure>
+  </div>
+</section>
+<section>
+  <header><h2>Link, unhooked</h2><p>The chain link you already know from the menu bar, with the hook dropping off it. Says what the app does; the hook gets small at 16px.</p><code>link-unhooked-menubar.svg · link-unhooked-app.svg</code></header>
+  <div class="bars"><div class="bar light"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</svg><figcaption>32</figcaption></figure></div><div class="bar dark"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</svg><figcaption>32</figcaption></figure></div></div>
+  <div class="apps">
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="link-unhooked-128-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD28A"/><stop offset="1" stop-color="#139A5B"/></linearGradient>
+    <linearGradient id="link-unhooked-128-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="link-unhooked-128-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#link-unhooked-128-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#link-unhooked-128-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#link-unhooked-128-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#0B4D2E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</g>
+</svg><figcaption>128</figcaption></figure>
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="link-unhooked-512-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD28A"/><stop offset="1" stop-color="#139A5B"/></linearGradient>
+    <linearGradient id="link-unhooked-512-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="link-unhooked-512-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#link-unhooked-512-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#link-unhooked-512-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#link-unhooked-512-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(-45 7 7)">
+      <rect x="0.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+      <rect x="5.4" y="4.9" width="7.6" height="4.2" rx="2.1"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#0B4D2E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(25 14 13)">
+    <circle cx="14.4" cy="9.6" r="1.05"/>
+    <path d="M14.4 10.65 V14.6 A1.9 1.9 0 0 1 10.6 14.6 V13.4"/>
+  </g>
+</g>
+</svg><figcaption>512</figcaption></figure>
+  </div>
+</section>
+<section>
+  <header><h2>U-hook</h2><p>A U drawn as a hook, eye at the top, with the barb filed off to a round tip: harmless now. A monogram for the name; works if the name stays.</p><code>u-hook-menubar.svg · u-hook-app.svg</code></header>
+  <div class="bars"><div class="bar light"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="currentColor"/>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="currentColor"/>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="currentColor"/>
+</svg><figcaption>32</figcaption></figure></div><div class="bar dark"><span class="clock">Mon 7 Dec</span><figure><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="currentColor"/>
+</svg><figcaption>16</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="currentColor"/>
+</svg><figcaption>18</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 18 18">
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="currentColor"/>
+</svg><figcaption>32</figcaption></figure></div></div>
+  <div class="apps">
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="u-hook-128-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C6BFF"/><stop offset="1" stop-color="#4A2BD4"/></linearGradient>
+    <linearGradient id="u-hook-128-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="u-hook-128-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#u-hook-128-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#u-hook-128-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#u-hook-128-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="#FFD45C"/>
+</g>
+</svg><figcaption>128</figcaption></figure>
+    <figure><svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="u-hook-512-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C6BFF"/><stop offset="1" stop-color="#4A2BD4"/></linearGradient>
+    <linearGradient id="u-hook-512-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="u-hook-512-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <g filter="url(#u-hook-512-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#u-hook-512-bg)"/></g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#u-hook-512-sheen)"/>
+  <g transform="translate(242 242) scale(30)">
+  <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="2.7" r="1.45"/>
+    <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>
+  </g>
+  <circle cx="13" cy="5.4" r="1.15" fill="#FFD45C"/>
+</g>
+</svg><figcaption>512</figcaption></figure>
+  </div>
+</section>
+</body></html>
