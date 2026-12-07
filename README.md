@@ -1,0 +1,57 @@
+# Unhook
+
+A small macOS menu bar app that removes tracking from links you copy.
+
+Copy `https://www.youtube.com/watch?v=abc&si=Xy12&feature=share` and you paste `https://www.youtube.com/watch?v=abc`. That's all it does. It has no window and no Dock icon, and nothing for you to do.
+
+## What it removes
+
+- **Tracking parameters on every site**: `utm_*`, `fbclid`, `gclid`, `msclkid`, `mc_cid`, `_hsenc` and similar.
+- **Share tokens on the sites that add them**: YouTube `si`, Spotify `si`, X `s`/`t`, Instagram `igsh`, Facebook `mibextid`, TikTok, LinkedIn, Reddit, Pinterest, Threads, Snapchat, Twitch, Tumblr, Quora, Vimeo, SoundCloud, Apple Music, Substack, Medium, Steam, Figma (optional), Amazon (shortened to `/dp/ASIN`).
+- **Redirect wrappers**: Outlook SafeLinks, Google, Bing, DuckDuckGo, Facebook, Instagram, Threads, LinkedIn, YouTube, Reddit, TikTok, Tumblr, Medium, Steam and Slack, unwrapped to the real destination.
+- **Text fragments** (`#:~:text=…`).
+
+Parameters that do something stay: YouTube `t`, Medium `sk`, Vimeo `h`, Figma `node-id`, Apple Music `i`, and `s`, `t` or `ref` on sites Unhook doesn't know.
+
+It leaves the clipboard alone when it holds anything other than exactly one link: text with a link in it, rich text, images, or anything a password manager marks as concealed.
+
+## Why it matters
+
+Tracking parameters tell the site who shared a link, with whom, from which app and when. Pasting one into a chat or document passes that on to everyone who opens it, and links you share with a friend can connect your accounts to theirs. They also make links long and messy.
+
+## Privacy
+
+- **No network.** Unhook never connects to the internet. It doesn't expand short links (`t.co`, `vm.tiktok.com`, `pin.it`) because that would mean visiting them.
+- **Nothing written to disk** except your settings and the tracker counter.
+- **The original link stays in memory for 60 seconds**, so you can restore it from the menu, then it's gone.
+- **The clipboard is read only when it changes.** Unhook checks the change counter every 0.4 s, which doesn't read the contents.
+- No analytics. The "trackers removed" count is local only.
+
+## Use
+
+- **Menu bar icon** (optional): after a clean it opens briefly into a pill like `✓ youtube.com · 3 removed`. Its menu has an on/off switch, **Restore Original Link**, the counter, Settings and Quit.
+- **Settings**: turn cleaning on or off, choose how a clean is announced (menu bar pill, toast, notification, sound only or silent), clean Figma links, show the menu bar icon, open at login, reset the counter. With the menu bar icon hidden, open Unhook again to get to Settings.
+
+## Build
+
+Requires macOS 14 or later and Xcode (or its command line tools).
+
+```bash
+./build.sh            # build/Unhook.app
+./build.sh --install  # and copy it to /Applications
+swift test            # every case in cases.json
+```
+
+`build/Unhook.app/Contents/MacOS/Unhook --self-test` runs the real clipboard watcher once (clean, counter, restore), puts your clipboard back and quits.
+
+The name is provisional. `APP_NAME` and `BUNDLE_ID` at the top of `build.sh` set it everywhere the app shows it.
+
+## Rules
+
+The rules are data, not code: [`Sources/UnhookCore/Resources/rules.json`](Sources/UnhookCore/Resources/rules.json), with test cases in [`cases.json`](Sources/UnhookCore/Resources/cases.json) next to it. Both are meant to be shared with other clients (a Raycast extension is planned). To add a site, add an entry to `rules.json` and at least one case to `cases.json` (one `expected` case, plus an `unchanged: true` case for any parameter that has to stay), then run `swift test`.
+
+Known gaps: Mailchimp and HubSpot click-tracking links (`list-manage.com/track/click`, `hubspotlinks.com`) don't contain the destination, so they can't be unwrapped without visiting them. Their parameters on the landing page (`mc_cid`, `_hsenc`, `__hstc` …) are removed. Substack and Medium rules only cover their own domains, not publications on custom domains.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
