@@ -26,7 +26,7 @@ final class Prefs: ObservableObject {
     private let d = UserDefaults.standard
 
     private enum Key {
-        static let enabled = "enabled", alert = "alert", showMenuBarIcon = "showMenuBarIcon",
+        static let enabled = "enabled", alert = "alert", toastStyle = "toastStyle", showMenuBarIcon = "showMenuBarIcon",
                    removed = "trackersRemoved", launchedBefore = "launchedBefore"
         /// From 0.1, read once to carry the choice over.
         static let oldFeedback = "feedback", oldCleanFigma = "cleanFigmaLinks"
@@ -34,6 +34,7 @@ final class Prefs: ObservableObject {
 
     @Published var enabled: Bool { didSet { d.set(enabled, forKey: Key.enabled) } }
     @Published var alert: Alert { didSet { d.set(alert.rawValue, forKey: Key.alert) } }
+    @Published var toastStyle: ToastStyle { didSet { d.set(toastStyle.rawValue, forKey: Key.toastStyle) } }
     @Published var showMenuBarIcon: Bool { didSet { d.set(showMenuBarIcon, forKey: Key.showMenuBarIcon) } }
     /// Local only. Never sent anywhere.
     @Published private(set) var trackersRemoved: Int { didSet { d.set(trackersRemoved, forKey: Key.removed) } }
@@ -43,6 +44,7 @@ final class Prefs: ObservableObject {
         // 0.1 had one "feedback" style (menuBar, toast, notification, sound, silent); toast and notification carry over
         alert = d.string(forKey: Key.alert).flatMap(Alert.init)
             ?? d.string(forKey: Key.oldFeedback).flatMap(Alert.init) ?? .none
+        toastStyle = d.string(forKey: Key.toastStyle).flatMap(ToastStyle.init) ?? .classic
         showMenuBarIcon = d.object(forKey: Key.showMenuBarIcon) as? Bool ?? true
         trackersRemoved = d.integer(forKey: Key.removed)
         d.removeObject(forKey: Key.oldFeedback)

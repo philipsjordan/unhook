@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         _ = URLCleaner.bundled // load the rules now, not on the first copy
+        if let i = CommandLine.arguments.firstIndex(of: "--toast-demo") {
+            ToastDemo.run(CommandLine.arguments.dropFirst(i + 1).first ?? "all", feedback: feedback)
+            return
+        }
 
         watcher.onClean = { [weak self] result, original in self?.cleaned(result, original) }
         watcher.start()
@@ -21,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.onToggle = { [weak self] in self?.prefs.enabled.toggle() }
         menuBar.onRestore = { [weak self] in self?.restore() }
         menuBar.onSettings = { [weak self] in self?.settings.show() }
+        settings.onPreviewToast = { [weak self] in self?.feedback.previewToast() }
+        feedback.onRestore = { [weak self] in self?.restore() }
         menuBar.canRestore = { [weak self] in self?.undo.entry.map { $0.result.displayHost ?? "" } }
 
         prefs.$alert.removeDuplicates().sink { [weak self] in
@@ -46,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func cleaned(_ result: CleanResult, _ original: String) {
         undo.remember(original, result)
         prefs.addRemoved(result.removed)
-        feedback.cleaned(result)
+        feedback.cleaned(result, original: original)
     }
 
     /// Puts the original link back on the clipboard (and takes its trackers off the count).
@@ -58,6 +64,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     var pendingRestore: UndoStore.Entry? { undo.entry }
+}
+
+/// `Unhook --toast-demo <style|all>`: plays toasts with a sample link, without watching the clipboard or adding a
+/// menu bar item (so it can run next to your normal copy), then quits.
+@MainActor
+enum ToastDemo {
+    static func run(_ arg: String, feedback: Feedback) {
+        let styles = arg == "all" ? ToastStyle.allCases : ToastStyle(rawValue: arg).map { [$0] } ?? []
+        guard !styles.isEmpty else {
+            print("--toast-demo takes all, " + ToastStyle.allCases.map(\.rawValue).joined(separator: ", "))
+            exit(2)
+        }
+        let gap = 3.0
+        for (n, style) in styles.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(n) * gap) {
+                print(style.rawValue)
+                feedback.previewToast(style)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(styles.count) * gap) { exit(0) }
+    }
 }
 
 /// `Unhook --self-test`: runs the real watcher against the real clipboard (a tracked link in, the clean one out,

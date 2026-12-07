@@ -5,10 +5,11 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController {
     private var window: NSWindow?
+    var onPreviewToast: () -> Void = {}
 
     func show() {
         if window == nil {
-            let host = NSHostingController(rootView: SettingsView(prefs: .shared))
+            let host = NSHostingController(rootView: SettingsView(prefs: .shared, onPreviewToast: { [weak self] in self?.onPreviewToast() }))
             let w = NSWindow(contentViewController: host)
             w.title = "\(AppInfo.name) Settings"
             w.styleMask = [.titled, .closable]
@@ -23,6 +24,7 @@ final class SettingsWindowController {
 
 struct SettingsView: View {
     @ObservedObject var prefs: Prefs
+    var onPreviewToast: () -> Void
     @State private var login = LoginItem.isOn
     @State private var loginNote: String?
 
@@ -37,6 +39,23 @@ struct SettingsView: View {
                     Text(prefs.showMenuBarIcon
                          ? "Besides the menu bar icon."
                          : "The menu bar icon is hidden, so this is all you'll see.")
+                }
+                if prefs.alert == .toast {
+                    LabeledContent {
+                        HStack(spacing: 6) {
+                            Picker("Toast style", selection: $prefs.toastStyle) {
+                                ForEach(ToastStyle.allCases) { Text($0.label).tag($0) }
+                            }
+                            .labelsHidden()
+                            .fixedSize()
+                            Button { onPreviewToast() } label: { Image(systemName: "play.fill") }
+                                .help("Play a preview")
+                        }
+                    } label: {
+                        Text("Toast style")
+                        Text("Picking one plays a preview.")
+                    }
+                    .onChange(of: prefs.toastStyle) { onPreviewToast() }
                 }
             }
 

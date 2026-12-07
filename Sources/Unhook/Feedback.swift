@@ -7,18 +7,21 @@ import UserNotifications
 final class Feedback: NSObject, UNUserNotificationCenterDelegate {
     private let menuBar: MenuBarController
     private let toast = Toast()
+    /// Restore, from the toast's button.
+    var onRestore: () -> Void = {}
 
     init(menuBar: MenuBarController) {
         self.menuBar = menuBar
         super.init()
     }
 
-    func cleaned(_ r: CleanResult) {
+    func cleaned(_ r: CleanResult, original: String) {
         let host = r.displayHost ?? "Link"
         menuBar.flash("\(host) · \(r.removed) removed")
         switch Prefs.shared.alert {
         case .none: break
-        case .toast: toast.show(symbol: "checkmark", text: "Link cleaned", detail: "\(host) · \(r.removed) removed")
+        case .toast:
+            toast.show(.cleaned(r, original: original), style: Prefs.shared.toastStyle) { [weak self] in self?.onRestore() }
         case .notification:
             notify(title: "Link cleaned", body: "\(host) · \(r.removed) tracker\(r.removed == 1 ? "" : "s") removed")
         }
@@ -28,8 +31,13 @@ final class Feedback: NSObject, UNUserNotificationCenterDelegate {
     func restored(_ host: String?) {
         menuBar.flash("Original restored", symbol: "arrow.uturn.backward")
         if Prefs.shared.alert == .toast {
-            toast.show(symbol: "arrow.uturn.backward", text: "Original restored", detail: host)
+            toast.show(.restored(host: host), style: Prefs.shared.toastStyle) {}
         }
+    }
+
+    /// Plays a toast with a sample link (Settings, `--toast-demo`). Its Restore does nothing.
+    func previewToast(_ style: ToastStyle? = nil) {
+        toast.show(.demo, style: style ?? Prefs.shared.toastStyle) {}
     }
 
     // MARK: Notifications
