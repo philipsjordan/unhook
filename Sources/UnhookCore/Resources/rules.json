@@ -1,0 +1,85 @@
+{
+  "$comment": "Tracking rules shared by every Unhook client (the macOS app, and later the Raycast extension). Parameter names are matched case-insensitively and must be written in lowercase. 'domains' match the domain itself and every subdomain; 'hostPattern' is a regular expression on the lowercased host (keep it to syntax that works in both ICU and JavaScript). A site with 'optional: true' can be switched off by its id in a client's settings. Test every change against cases.json.",
+  "version": 1,
+  "stripTextFragments": true,
+
+  "global": {
+    "$comment": "Removed on every site. Only names that never carry real meaning.",
+    "params": [
+      "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "gad_source", "srsltid", "_gl",
+      "fbclid", "igshid", "igsh", "msclkid", "ttclid", "twclid", "li_fat_id", "yclid", "rb_clickid",
+      "epik", "sccid", "irclickid", "wickedid",
+      "mc_cid", "mc_eid", "_hsenc", "_hsmi", "__hssc", "__hstc", "__hsfp", "hsctatracking", "mkt_tok",
+      "_kx", "vgo_ee", "ml_subscriber", "ml_subscriber_hash", "_bta_tid", "_bta_c",
+      "oly_anon_id", "oly_enc_id", "vero_id", "vero_conv", "_openstat", "ref_src", "ref_url", "spm", "scm"
+    ],
+    "prefixes": ["utm_", "pk_", "mtm_", "itm_", "hsa_"]
+  },
+
+  "sites": [
+    { "id": "youtube", "domains": ["youtube.com", "youtu.be"], "params": ["si", "feature", "pp", "ab_channel"] },
+    { "id": "spotify", "domains": ["spotify.com"], "params": ["si", "context", "nd"] },
+    { "id": "x", "domains": ["x.com", "twitter.com"], "params": ["s", "t", "a"] },
+    { "id": "instagram", "domains": ["instagram.com"], "params": ["igsh", "igshid", "img_index"] },
+    { "id": "threads", "domains": ["threads.net", "threads.com"], "params": ["xmt", "slof", "igsh", "igshid"] },
+    {
+      "id": "facebook", "domains": ["facebook.com", "fb.com", "fb.watch"],
+      "params": ["mibextid", "rdid", "share_url", "__tn__", "sfnsn", "extid", "paipv", "eav", "wtsid", "_rdr"],
+      "prefixes": ["__cft__", "__xts__"]
+    },
+    {
+      "id": "linkedin", "domains": ["linkedin.com"],
+      "params": ["trk", "trkinfo", "trackingid", "lipi", "refid", "rcm", "midtoken", "midsig", "trkemail", "otptoken",
+                 "originalsubdomain", "original_referer", "lici", "eid"]
+    },
+    { "id": "reddit", "domains": ["reddit.com"], "params": ["share_id", "rdt", "ref_source", "ref_campaign", "correlation_id"] },
+    {
+      "id": "tiktok", "domains": ["tiktok.com"],
+      "params": ["is_from_webapp", "sender_device", "sender_web_id", "_r", "_t", "_d", "is_copy_url", "share_app_id",
+                 "share_link_id", "share_item_id", "share_author_id", "sec_user_id", "sec_uid", "social_sharing", "u_code",
+                 "tt_from", "timestamp", "checksum", "refer", "enter_from", "enter_method", "web_id", "preview_pb",
+                 "sharer_language"]
+    },
+    { "id": "pinterest", "hostPattern": "(^|\\.)pinterest\\.[a-z.]+$", "params": ["invite_code", "sender", "sfo", "nic_v2", "nic_v3"] },
+    { "id": "snapchat", "domains": ["snapchat.com"], "params": ["share_id"] },
+    { "id": "twitch", "domains": ["twitch.tv"], "params": ["tt_medium", "tt_content"] },
+    { "id": "tumblr", "domains": ["tumblr.com"], "params": ["source"] },
+    { "id": "quora", "domains": ["quora.com"], "params": ["share", "ch", "oid", "srid", "target_type", "__nsrc__", "__sncid__", "__snid3__"] },
+    { "id": "vimeo", "domains": ["vimeo.com"], "params": ["share", "fl", "fe"] },
+    { "id": "soundcloud", "domains": ["soundcloud.com"], "params": ["si"] },
+    { "id": "apple", "domains": ["apple.com"], "params": ["uo", "at", "ct", "itscg", "itsct"] },
+    { "id": "substack", "domains": ["substack.com"], "params": ["r", "triedredirect", "showwelcomeonshare", "isfreemail", "publication_id", "post_id"] },
+    { "id": "medium", "domains": ["medium.com"], "params": ["source", "gi"] },
+    { "id": "steam", "domains": ["steampowered.com", "steamcommunity.com"], "params": ["snr"] },
+    {
+      "id": "figma", "domains": ["figma.com"], "optional": true,
+      "$comment": "t is the share token, fuid the sharer. node-id, m=dev, page-id and starting-point-node-id stay.",
+      "params": ["t", "fuid"]
+    },
+    {
+      "id": "amazon", "hostPattern": "(^|\\.)amazon\\.[a-z.]+$",
+      "params": ["ref", "ref_", "tag", "crid", "qid", "sr", "sprefix", "psc", "content-id"],
+      "prefixes": ["pf_rd_", "pd_rd_"],
+      "$comment": "/Some-Product-Name/dp/ASIN/ref=… becomes /dp/ASIN",
+      "pathRewrite": { "pattern": "/(?:dp|gp/product)/([A-Z0-9]{10})", "replacement": "/dp/$1" }
+    }
+  ],
+
+  "redirects": [
+    { "id": "outlook-safelinks", "domains": ["safelinks.protection.outlook.com"], "params": ["url"] },
+    { "id": "google", "hostPattern": "(^|\\.)google\\.[a-z.]+$", "paths": ["/url"], "params": ["q", "url"] },
+    { "id": "bing", "domains": ["bing.com"], "paths": ["/ck/a"], "params": ["u"], "valuePrefix": "a1", "encoding": "base64url" },
+    { "id": "duckduckgo", "domains": ["duckduckgo.com"], "paths": ["/l", "/l/"], "params": ["uddg"] },
+    { "id": "facebook", "domains": ["l.facebook.com", "lm.facebook.com", "l.messenger.com"], "paths": ["/l.php"], "params": ["u"] },
+    { "id": "instagram", "domains": ["l.instagram.com"], "params": ["u"] },
+    { "id": "threads", "domains": ["l.threads.net", "l.threads.com"], "params": ["u"] },
+    { "id": "linkedin", "domains": ["linkedin.com"], "pathPrefixes": ["/safety/go", "/redir/redirect"], "params": ["url"] },
+    { "id": "youtube", "domains": ["youtube.com"], "paths": ["/redirect"], "params": ["q"] },
+    { "id": "reddit", "domains": ["out.reddit.com"], "params": ["url"] },
+    { "id": "tiktok", "domains": ["tiktok.com"], "paths": ["/link/v2"], "params": ["target"] },
+    { "id": "tumblr", "domains": ["t.umblr.com"], "paths": ["/redirect"], "params": ["z"] },
+    { "id": "medium", "domains": ["medium.com"], "paths": ["/r", "/r/"], "params": ["url"] },
+    { "id": "steam", "domains": ["steamcommunity.com"], "pathPrefixes": ["/linkfilter"], "params": ["url", "u"] },
+    { "id": "slack", "domains": ["slack-redirect.slack.com"], "params": ["url"] }
+  ]
+}
