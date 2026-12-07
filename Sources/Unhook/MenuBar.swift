@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The optional menu bar item: a small link icon that, after a clean, springs open into a pill
-/// ("✓ youtube.com · 3 removed") for a moment and shrinks back.
+/// The optional menu bar item: a small link icon that, after a clean, opens into a pill
+/// ("✓ youtube.com · 3 removed") for a moment and rolls back up.
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     var onToggle: () -> Void = {}
@@ -12,23 +12,40 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     private var item: NSStatusItem?
     private let model = PillModel()
+    private var host: NSView?
     private var collapse: DispatchWorkItem?
+    private var pending: DispatchWorkItem?
 
-    // One spring drives everything: the status item's width, and from it the pill's fill and text fade,
-    // so the parts can't drift apart. Stepped on the display's own refresh (120 Hz on ProMotion).
-    private var spring = Spring(position: MenuBarController.collapsedWidth)
+    // Two motions, so nothing is ever drawn over the neighbouring icons:
+    // 1. The status item is resized once and macOS slides the icons apart with its own animation. That animation
+    //    moves the item's left edge cleanly but lets its right side stick out over the icons to its right, so
+    //    meanwhile only the icon is drawn, riding the left edge.
+    // 2. Once the space is ours, `fill` (the visible pill width) unrolls to the right on a spring, stepped on the
+    //    display's refresh (120 Hz on ProMotion). Closing runs the same in reverse.
+    private var fill = Spring(position: MenuBarController.collapsedWidth)
+    private var reserved = MenuBarController.collapsedWidth
+    /// Set while rolling up (or making way for shorter text): the width to hand back near the end.
+    private var releaseTo: CGFloat?
     private var openWidth = MenuBarController.collapsedWidth
     private var link: CADisplayLink?
     private var lastTick: CFTimeInterval?
 
     static let collapsedWidth: CGFloat = 26
+    /// Time to hold the pill fully open.
     static let showFor: TimeInterval = 1.5
+    /// About how long macOS takes to slide the menu bar icons after a resize.
+    static let slide: TimeInterval = 0.3
+    /// Rolling up, the room is handed back this close to the end. macOS narrows the item at once but takes a beat
+    /// to start sliding, so waiting for the very end leaves a pause; earlier would cut off the visible pill.
+    static let releaseAt: CGFloat = 6
     private static let font = NSFont.systemFont(ofSize: 13, weight: .medium)
 
     func setVisible(_ visible: Bool) {
         if visible, item == nil { install() }
         if !visible, let item {
             stopTicking()
+            collapse?.cancel()
+            pending?.cancel()
             NSStatusBar.system.removeStatusItem(item)
             self.item = nil
         }
@@ -40,6 +57,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     func flash(_ text: String, symbol: String = "checkmark") {
         guard item != nil else { return }
         collapse?.cancel()
+        pending?.cancel()
         model.text = text
         withAnimation(.snappy(duration: 0.25)) {
             model.symbol = symbol
@@ -47,37 +65,60 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
         let textWidth = ceil((text as NSString).size(withAttributes: [.font: Self.font]).width)
         openWidth = PillView.leading + PillView.icon + PillView.spacing + textWidth + PillView.trailing
-        spring.retarget(openWidth, response: 0.5, damping: 0.78) // a little overshoot on the way out
-        startTicking()
-        let w = DispatchWorkItem { [weak self] in
+
+        var wait: TimeInterval = 0
+        releaseTo = nil
+        if openWidth > reserved + 0.5 { // need more room: let macOS make it first
+            setReserved(openWidth)
+            wait = Self.slide
+        } else if openWidth < reserved - 0.5 { // shorter text: roll in to it, then give the rest back
+            releaseTo = openWidth
+        }
+        let grow = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            withAnimation(.snappy(duration: 0.25)) { self.model.expanded = false }
-            self.spring.retarget(Self.collapsedWidth, response: 0.42, damping: 1) // settles without bouncing
+            self.fill.retarget(self.openWidth, response: 0.42, damping: 0.88)
             self.startTicking()
         }
-        collapse = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.showFor, execute: w)
+        pending = grow
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: grow)
+
+        let close = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            withAnimation(.snappy(duration: 0.25)) { self.model.expanded = false }
+            self.fill.retarget(Self.collapsedWidth, response: 0.38, damping: 1) // rolls up without bouncing
+            self.releaseTo = Self.collapsedWidth
+            self.startTicking()
+        }
+        collapse = close
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + Self.showFor, execute: close)
     }
 
     private func install() {
         let item = NSStatusBar.system.statusItem(withLength: Self.collapsedWidth)
-        spring = Spring(position: Self.collapsedWidth)
+        fill = Spring(position: Self.collapsedWidth)
+        reserved = Self.collapsedWidth
         model.expanded = false
         model.progress = 0
         if let button = item.button {
             button.setAccessibilityLabel(AppInfo.name)
             button.toolTip = AppInfo.name
             let host = PassthroughHostingView(rootView: PillView(model: model))
-            host.sizingOptions = [] // the status item sets the size, not the pill's content
-            host.frame = button.bounds
-            host.autoresizingMask = [.width, .height]
+            host.sizingOptions = [] // sized by `fill`, not by the pill's content
+            host.frame = NSRect(x: 0, y: 0, width: Self.collapsedWidth, height: button.bounds.height)
+            host.autoresizingMask = [.height] // pinned to the left edge: it rides along while macOS slides the item
             button.addSubview(host)
+            self.host = host
         }
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
         self.item = item
+    }
+
+    private func setReserved(_ width: CGFloat) {
+        reserved = width
+        item?.length = width
     }
 
     private func startTicking() {
@@ -94,16 +135,23 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func tick(_ l: CADisplayLink) {
-        guard let item else { stopTicking(); return }
+        guard let item, let button = item.button else { stopTicking(); return }
         let now = l.targetTimestamp
         let dt = min(lastTick.map { now - $0 } ?? l.duration, 1.0 / 30) // a stalled frame doesn't jump
         lastTick = now
-        let done = spring.step(dt)
-        // whole device pixels: smooth on Retina without blurry half-pixel edges
-        let scale = item.button?.window?.backingScaleFactor ?? 2
-        item.length = (spring.position * scale).rounded() / scale
+        let done = fill.step(dt)
+        if let r = releaseTo, fill.target == r, fill.position - r < Self.releaseAt {
+            releaseTo = nil
+            setReserved(r) // macOS slides the icons home while the last few points roll up
+        }
+        // whole device pixels: smooth on Retina without blurry half-pixel edges. While growing, never past the
+        // space we hold; while rolling up the room may already be given back, and the pill must not snap to it.
+        let scale = button.window?.backingScaleFactor ?? 2
+        let limit = fill.target < openWidth - 0.5 ? openWidth : reserved
+        let width = min((fill.position * scale).rounded() / scale, limit)
+        host?.frame.size.width = width
         let range = openWidth - Self.collapsedWidth
-        model.progress = range > 0 ? min(max((spring.position - Self.collapsedWidth) / range, 0), 1.05) : 0
+        model.progress = range > 0 ? min(max((width - Self.collapsedWidth) / range, 0), 1) : 0
         if done { stopTicking() }
     }
 
