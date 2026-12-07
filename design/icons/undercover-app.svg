@@ -6,7 +6,7 @@
   </defs>
   <g filter="url(#undercover-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#undercover-bg)"/></g>
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#undercover-sheen)"/>
-  <g transform="translate(242 242) scale(30)">
+  <g transform="translate(242.0 242.0) scale(30.0)">
   <path d="M4.2 7.4 V6.6 A4.8 4.4 0 0 1 13.8 6.6 V7.4 Z" fill="#1E2640"/>
   <circle cx="9" cy="1.9" r="1.15" fill="#1E2640"/>
   <rect x="3.2" y="6.9" width="11.6" height="2.1" rx="0.8" fill="#E9503F"/>

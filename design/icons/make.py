@@ -55,6 +55,53 @@ U_HOOK = """
   <circle cx="13" cy="5.4" r="1.15" fill="{a1}"/>
 """
 
+# The link from the user's icon set (Figma: ICN-Clone, "link / smooth (2px, r2.5)"), 24x24 grid, 2px stroke.
+# Its bottom-right corner is empty, so each variant puts a small badge there.
+MOJI_LINK = (
+    '<path d="M17.8337 13.591L18.7176 12.7071C19.6982 11.7217 20.248 10.3876 20.2464 8.99739C20.2447 7.60718 '
+    '19.6917 6.27438 18.7087 5.29135C17.7257 4.30832 16.3929 3.75533 15.0027 3.75367C13.6124 3.752 12.2783 4.30181 '
+    '11.293 5.28249L10.4091 6.16639"/>'
+    '<path d="M6.16639 10.4091L5.28249 11.293C4.30181 12.2783 3.752 13.6124 3.75367 15.0027C3.75533 16.3929 4.30832 '
+    '17.7257 5.29135 18.7087C6.27438 19.6917 7.60718 20.2447 8.99739 20.2464C10.3876 20.248 11.7217 19.6982 '
+    '12.7071 18.7176L13.591 17.8337"/>'
+    '<path d="M9.52515 14.4749L14.4749 9.52515"/>'
+)
+
+
+def moji(badge, cut=0, badge_mask=None):
+    """The link, a badge in its empty corner around (19.5, 19.5), and with `cut` a knockout ring that stays clear
+    of the link's own strokes (their ends are about 5.1 from that point)."""
+    defs = ""
+    link_mask = ""
+    if cut:
+        defs += ('<mask id="{id}-k" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">'
+                 f'<rect width="24" height="24" fill="#fff"/><circle cx="19.5" cy="19.5" r="{cut}" fill="#000"/></mask>')
+        link_mask = ' mask="url(#{id}-k)"'
+    if badge_mask:
+        defs += ('<mask id="{id}-b" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">'
+                 '<rect width="24" height="24" fill="#fff"/>' + badge_mask + '</mask>')
+    return f"""
+  <defs>{defs}</defs>
+  <g{link_mask} fill="none" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{MOJI_LINK}</g>
+  {badge}
+"""
+
+
+X_LINES = "M17.7 17.7L21.3 21.3M21.3 17.7L17.7 21.3"
+HOOK = "M21 17.5 V20 C21 22.3 17.6 22.3 17.6 20 V19.1"
+SMALL_HOOK = "M20.5 18.4 V20.1 C20.5 21.7 18.2 21.7 18.2 20.1 V19.5"
+
+LINK_X = moji(f'<path d="{X_LINES}" stroke="{{a1}}" stroke-width="2" stroke-linecap="round"/>')
+LINK_X_DOT = moji('<circle cx="19.5" cy="19.5" r="4" fill="{a1}" mask="url(#{id}-b)"/>', cut=4.9,
+                  badge_mask='<path d="M18.1 18.1L20.9 20.9M20.9 18.1L18.1 20.9" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>')
+LINK_HOOK = moji(f'<g fill="none" stroke="{{a1}}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+                 f'<circle cx="21" cy="16.2" r="1.3"/><path d="{HOOK}"/></g>')
+LINK_HOOK_DOT = moji('<circle cx="19.5" cy="19.5" r="4" fill="{a1}" mask="url(#{id}-b)"/>', cut=4.9,
+                     badge_mask=('<g fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'
+                                 f'<circle cx="20.5" cy="17.6" r="0.8"/><path d="{SMALL_HOOK}"/></g>'))
+
+MOJI_BG = ("#343A55", "#161A2A")
+
 CONCEPTS = [
     dict(id="undercover", name="Undercover",
          note="Your idea: a knit beanie and dark shades, the link going incognito. Kept away from Chrome's Incognito "
@@ -72,6 +119,22 @@ CONCEPTS = [
          note="A U drawn as a hook, eye at the top, with the barb filed off to a round tip: harmless now. "
               "A monogram for the name; works if the name stays.",
          glyph=U_HOOK, bg=("#8C6BFF", "#4A2BD4"), ink="#fff", a1="#FFD45C", a2="#fff"),
+    dict(id="moji-x", name="Link + close", grid=24,
+         note="Your link icon with a \u00d7 in its empty corner: the tracking part, removed. Familiar from macOS's own "
+              "badged symbols (link.badge.plus). Clear at 16px.",
+         glyph=LINK_X, bg=MOJI_BG, ink="#fff", a1="#FF5A4E", a2="#fff"),
+    dict(id="moji-x-dot", name="Link + close dot", grid=24,
+         note="The same, with the \u00d7 knocked out of a solid dot. Heavier, reads as a badge even at 16px; in the app "
+              "icon the dot carries the colour.",
+         glyph=LINK_X_DOT, bg=MOJI_BG, ink="#fff", a1="#FF5A4E", a2="#fff"),
+    dict(id="moji-hook", name="Link + hook", grid=24,
+         note="Your link with a small fish hook in the corner: the hook that came off it. Ties to the name; the hook is "
+              "about 6px tall in the menu bar, so it reads as a squiggle at 16px.",
+         glyph=LINK_HOOK, bg=MOJI_BG, ink="#fff", a1="#FF9F2E", a2="#fff"),
+    dict(id="moji-hook-dot", name="Link + hook dot", grid=24,
+         note="The hook knocked out of a solid dot, so the corner holds up at small sizes even if the hook itself gets "
+              "tiny.",
+         glyph=LINK_HOOK_DOT, bg=MOJI_BG, ink="#fff", a1="#FF9F2E", a2="#fff"),
 ]
 
 
@@ -82,14 +145,16 @@ def glyph(c, ink=None, a1=None, a2=None, uid=None):
 
 def menubar_svg(c, colour=INK, uid=None, size=18):
     body = glyph(c, colour, colour, colour, uid)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 18 18">{body}</svg>'
+    g = c.get("grid", 18)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {g} {g}">{body}</svg>'
 
 
 def app_svg(c, uid=None, size=1024):
     u = uid or c["id"]
     top, bottom = c["bg"]
-    s = 30  # glyph scale: 18 * 30 = 540 of the 824 squircle
-    off = 512 - 9 * s
+    g = c.get("grid", 18)
+    s = 540 / g  # the glyph's grid fills 540 of the 824 squircle
+    off = 512 - g / 2 * s
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="{u}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>

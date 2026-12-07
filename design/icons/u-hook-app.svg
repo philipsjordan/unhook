@@ -6,7 +6,7 @@
   </defs>
   <g filter="url(#u-hook-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#u-hook-bg)"/></g>
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#u-hook-sheen)"/>
-  <g transform="translate(242 242) scale(30)">
+  <g transform="translate(242.0 242.0) scale(30.0)">
   <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="5" cy="2.7" r="1.45"/>
     <path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2"/>

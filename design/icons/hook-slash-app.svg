@@ -6,7 +6,7 @@
   </defs>
   <g filter="url(#hook-slash-shadow)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#hook-slash-bg)"/></g>
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#hook-slash-sheen)"/>
-  <g transform="translate(242 242) scale(30)">
+  <g transform="translate(242.0 242.0) scale(30.0)">
   <defs><mask id="hook-slash-app-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18">
     <rect width="18" height="18" fill="#fff"/>
     <path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>
