@@ -12,7 +12,7 @@ enum Alert: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .none: "Nothing"
+        case .none: "None"
         case .toast: "Toast"
         case .notification: "Notification"
         }

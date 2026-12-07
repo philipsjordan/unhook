@@ -29,8 +29,8 @@ Tracking parameters tell the site who shared a link, with whom, from which app a
 
 ## Use
 
-- **Menu bar icon** (optional): after a clean it opens briefly into a pill like `✓ youtube.com · 3 removed`. Click it (left or right) for the menu: an on/off switch, **Restore Original Link**, the counter, **Also Show** (nothing, a toast or a notification on each clean), Settings and Quit.
-- **Settings**: turn cleaning on or off, pick what else to show on each clean (nothing, a toast or a notification), show the menu bar icon, open at login, reset the counter. With the menu bar icon hidden, open Unhook again to get to Settings.
+- **Menu bar icon** (optional): after a clean it opens briefly into a pill like `✓ youtube.com · 3 removed`. Click it (left or right) for the menu: an on/off switch, **Restore Original Link**, the counter, **Notify** (none, a toast or a notification on each clean), Settings and Quit.
+- **Settings**: turn cleaning on or off, pick how to be notified of each clean besides the pill (none, a toast or a notification), show the menu bar icon, open at login, reset the counter. With the menu bar icon hidden, open Unhook again to get to Settings.
 
 ## Build
 

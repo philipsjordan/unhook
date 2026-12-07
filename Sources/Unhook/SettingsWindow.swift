@@ -33,7 +33,7 @@ struct SettingsView: View {
                 Picker(selection: $prefs.alert) {
                     ForEach(Alert.allCases) { Text($0.label).tag($0) }
                 } label: {
-                    Text("Also show")
+                    Text("Notify")
                     Text(prefs.showMenuBarIcon
                          ? "Besides the menu bar icon."
                          : "The menu bar icon is hidden, so this is all you'll see.")

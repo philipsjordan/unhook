@@ -200,7 +200,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             i.state = prefs.alert == a ? .on : .off
             alerts.addItem(i)
         }
-        let alertItem = NSMenuItem(title: "Also Show", action: nil, keyEquivalent: "")
+        let alertItem = NSMenuItem(title: "Notify", action: nil, keyEquivalent: "")
         alertItem.submenu = alerts
         menu.addItem(alertItem)
 
