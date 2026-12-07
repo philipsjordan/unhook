@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var feedback = Feedback(menuBar: menuBar)
     private let settings = SettingsWindowController()
     private var subs: Set<AnyCancellable> = []
+    /// Built the first time it's opened.
+    private var playground: PlaygroundWindowController?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         _ = URLCleaner.bundled // load the rules now, not on the first copy
@@ -25,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.onToggle = { [weak self] in self?.prefs.enabled.toggle() }
         menuBar.onRestore = { [weak self] in self?.restore() }
         menuBar.onSettings = { [weak self] in self?.settings.show() }
+        menuBar.onPlayground = { [weak self] in self?.showPlayground() }
         settings.onPreviewToast = { [weak self] in self?.feedback.previewToast() }
         feedback.onRestore = { [weak self] in self?.restore() }
         menuBar.canRestore = { [weak self] in self?.undo.entry.map { $0.result.displayHost ?? "" } }
@@ -41,6 +44,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if CommandLine.arguments.contains("--self-test") { SelfTest.run(self); return }
         if prefs.isFirstLaunch() { settings.show() }
+        if CommandLine.arguments.contains("--playground") { showPlayground() }
+    }
+
+    func showPlayground() {
+        if playground == nil { playground = PlaygroundWindowController(feedback: feedback) }
+        playground?.show()
     }
 
     /// Opening the app again (Finder, Spotlight) shows Settings: the way back when the menu bar icon is hidden.

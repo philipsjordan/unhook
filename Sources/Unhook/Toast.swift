@@ -4,17 +4,43 @@ import UnhookCore
 
 /// The toast designs to pick from in Settings (Notify › Toast). Still an experiment: the point is to compare them.
 enum ToastStyle: String, CaseIterable, Identifiable {
-    case classic, strip, counter, unhook, drop
+    case classic, strip, selectDelete, counter, unhook, drop
     var id: String { rawValue }
     var label: String {
         switch self {
         case .classic: "Classic"
         case .strip: "Strip"
+        case .selectDelete: "Select & delete"
         case .counter: "Counter"
         case .unhook: "Unhook"
         case .drop: "Drop"
         }
     }
+}
+
+/// Playground controls: slow motion and keep-on-screen. Normal running leaves them at 1 and false.
+enum ToastTiming {
+    /// 1 = normal speed, 4 = quarter speed.
+    static var slow: Double = 1
+    /// Never fade on its own.
+    static var keep = false
+}
+
+extension Animation {
+    /// Slowed down with the playground's slow motion.
+    var toast: Animation { speed(1 / ToastTiming.slow) }
+}
+
+func toastSleep(_ seconds: Double) async {
+    try? await Task.sleep(for: .seconds(seconds * ToastTiming.slow))
+}
+
+/// Sizes shared by every toast.
+enum ToastMetrics {
+    static let height: CGFloat = 40
+    static let compactHeight: CGFloat = 36
+    static let font: CGFloat = 14
+    static let linkFont: CGFloat = 13.5
 }
 
 /// What a toast says.
@@ -84,14 +110,17 @@ final class Toast {
         } else {
             panel.alphaValue = 0
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.16
+                ctx.duration = 0.16 * ToastTiming.slow
                 panel.animator().alphaValue = 1
             }
         }
         panel.orderFrontRegardless()
-        withAnimation(style.inAnimation) { model.shown = true }
-        schedule(after: style.duration)
+        withAnimation(style.inAnimation.toast) { model.shown = true }
+        if !ToastTiming.keep { schedule(after: style.duration * ToastTiming.slow) }
     }
+
+    /// Plays the way out now (the playground's Dismiss).
+    func dismissNow() { dismiss(force: true) }
 
     private func schedule(after t: TimeInterval) {
         let w = DispatchWorkItem { [weak self] in self?.dismiss(force: false) }
@@ -104,8 +133,8 @@ final class Toast {
         hide?.cancel()
         guard let panel else { return }
         let style = self.style
-        withAnimation(style.outAnimation) { model.leaving = true }
-        let duration = style == .drop ? 0.34 : 0.22
+        withAnimation(style.outAnimation.toast) { model.leaving = true }
+        let duration = (style == .drop ? 0.34 : 0.22) * ToastTiming.slow
         if style != .drop {
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = duration
@@ -152,10 +181,11 @@ final class Toast {
     }
 }
 
-private extension ToastStyle {
+extension ToastStyle {
+    /// How long it stays before fading (at normal speed).
     var duration: TimeInterval {
         switch self {
-        case .strip: 2.1 // it needs a beat to show what goes before folding it away
+        case .strip, .selectDelete: 2.1 // it needs a beat to show what goes before folding it away
         case .unhook, .drop: 1.9
         default: 1.7
         }
@@ -209,12 +239,13 @@ struct ToastRoot: View {
             case _ where content.kind == .restored: ClassicToast(c: content, model: model)
             case .classic: ClassicToast(c: content, model: model)
             case .strip: StripToast(c: content, model: model)
+            case .selectDelete: SelectDeleteToast(c: content, model: model)
             case .counter: CounterToast(c: content, model: model)
             case .unhook: UnhookToast(c: content, model: model)
             }
         }
         .onHover { model.hovering = $0 }
-        .font(.system(size: 13, weight: .medium))
+        .font(.system(size: ToastMetrics.font, weight: .medium))
         .environment(\.colorScheme, .dark)
         .frame(maxWidth: fill ? .infinity : nil, maxHeight: fill ? .infinity : nil,
                alignment: style == .drop ? .top : .center)
@@ -230,16 +261,16 @@ struct ClassicToast: View {
         let cleaned = c.kind == .cleaned
         HStack(spacing: 8) {
             Image(systemName: cleaned ? "checkmark" : "arrow.uturn.backward")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.green)
             Text(cleaned ? "Link cleaned" : "Original restored").foregroundStyle(.white.opacity(0.92))
             Text("·").foregroundStyle(.white.opacity(0.35))
             Text(cleaned ? c.summary : c.host).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
             if cleaned { RestoreButton(model: model).padding(.leading, 2) }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, cleaned ? 6 : 14)
-        .frame(height: 36)
+        .padding(.leading, 16)
+        .padding(.trailing, cleaned ? 7 : 16)
+        .frame(height: ToastMetrics.height)
         .glassCapsule()
         .fixedSize()
         .scaleEffect(model.visible ? 1 : 0.88)
@@ -256,7 +287,7 @@ struct StripToast: View {
         let segments = StripSegment.make(original: c.original, cleaned: c.cleaned)
         HStack(spacing: 8) {
             Image(systemName: folded ? "checkmark" : "link")
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(folded ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 16)
@@ -265,18 +296,18 @@ struct StripToast: View {
                     FoldingText(segment: s, folded: folded, measuring: model.measuring)
                 }
             }
-            .font(.system(size: 12.5, weight: .regular))
+            .font(.system(size: ToastMetrics.linkFont, weight: .regular))
             RestoreButton(model: model)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 6)
-        .frame(height: 36)
+        .padding(.leading, 14)
+        .padding(.trailing, 7)
+        .frame(height: ToastMetrics.height)
         .glassCapsule()
         .fixedSize()
         .scaleEffect(model.visible ? 1 : 0.92)
         .task {
-            try? await Task.sleep(for: .milliseconds(650))
-            withAnimation(.spring(duration: 0.55, bounce: 0.08)) { folded = true }
+            await toastSleep(0.65)
+            withAnimation(.spring(duration: 0.55, bounce: 0.08).toast) { folded = true }
         }
     }
 }
@@ -358,7 +389,65 @@ struct StripSegment {
     }
 }
 
-/// 3. Small, next to the pointer: the tracker count ticks down to a check.
+/// 3. The tracking parts get selected, like text, then deleted, and the link closes up.
+struct SelectDeleteToast: View {
+    let c: ToastContent
+    @ObservedObject var model: ToastModel
+    @State private var selected = false
+    @State private var deleted = false
+
+    var body: some View {
+        let segments = StripSegment.make(original: c.original, cleaned: c.cleaned)
+        HStack(spacing: 8) {
+            Image(systemName: deleted ? "checkmark" : "link")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(deleted ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 16)
+            HStack(spacing: 0) {
+                ForEach(Array(segments.enumerated()), id: \.offset) { _, s in
+                    SelectableText(segment: s, selected: selected, deleted: deleted, measuring: model.measuring)
+                }
+            }
+            .font(.system(size: ToastMetrics.linkFont, weight: .regular))
+            RestoreButton(model: model)
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 7)
+        .frame(height: ToastMetrics.height)
+        .glassCapsule()
+        .fixedSize()
+        .scaleEffect(model.visible ? 1 : 0.92)
+        .task {
+            await toastSleep(0.5)
+            withAnimation(.easeOut(duration: 0.1).toast) { selected = true }
+            await toastSleep(0.55)
+            withAnimation(.snappy(duration: 0.2).toast) { deleted = true }
+        }
+    }
+}
+
+struct SelectableText: View {
+    let segment: StripSegment
+    let selected: Bool
+    let deleted: Bool
+    let measuring: Bool
+
+    var body: some View {
+        let isRemoved = segment.role == .removed
+        let shown = measuring || (segment.role == .kept) || (segment.role == .removed ? !deleted : deleted)
+        Text(segment.text)
+            .foregroundStyle(.white.opacity(0.9))
+            .fixedSize()
+            .padding(.vertical, 1)
+            .background(Color(nsColor: .selectedTextBackgroundColor).opacity(isRemoved && selected ? 1 : 0))
+            .frame(width: shown ? nil : 0, alignment: .leading)
+            .clipped()
+            .opacity(shown ? 1 : 0)
+    }
+}
+
+/// 4. Small, next to the pointer: the tracker count ticks down to a check.
 struct CounterToast: View {
     let c: ToastContent
     @ObservedObject var model: ToastModel
@@ -374,7 +463,7 @@ struct CounterToast: View {
         let done = left == 0
         HStack(spacing: 7) {
             Image(systemName: done ? "checkmark.circle.fill" : "minus.circle.fill")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(done ? .green : Color(red: 1, green: 0.55, blue: 0.35))
                 .contentTransition(.symbolEffect(.replace))
             Text(done ? "Clean" : "\(left) tracker\(left == 1 ? "" : "s")")
@@ -386,22 +475,22 @@ struct CounterToast: View {
         }
         .padding(.leading, 9)
         .padding(.trailing, 5)
-        .frame(height: 32)
+        .frame(height: ToastMetrics.compactHeight)
         .glassCapsule()
         .fixedSize()
         .scaleEffect(model.visible ? 1 : 0.6, anchor: .topLeading)
         .task {
-            try? await Task.sleep(for: .milliseconds(380))
+            await toastSleep(0.38)
             let step = min(0.16, 0.6 / Double(max(c.removed, 1)))
             while left > 0 {
-                withAnimation(.snappy(duration: 0.22)) { left -= 1 }
-                try? await Task.sleep(for: .seconds(step))
+                withAnimation(.snappy(duration: 0.22).toast) { left -= 1 }
+                await toastSleep(step)
             }
         }
     }
 }
 
-/// 4. The hook comes off the link. The marks are placeholders until an icon concept is picked.
+/// 5. The hook comes off the link. The marks are placeholders until an icon concept is picked.
 struct UnhookToast: View {
     let c: ToastContent
     @ObservedObject var model: ToastModel
@@ -412,7 +501,7 @@ struct UnhookToast: View {
         HStack(spacing: 9) {
             ZStack(alignment: .topLeading) {
                 Image(systemName: "link")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(off ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.9)))
                     .frame(width: 18, height: 18)
                 HookShape()
@@ -428,17 +517,17 @@ struct UnhookToast: View {
             Text("\(c.removed) removed").foregroundStyle(.white.opacity(0.55))
             RestoreButton(model: model)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 6)
-        .frame(height: 36)
+        .padding(.leading, 14)
+        .padding(.trailing, 7)
+        .frame(height: ToastMetrics.height)
         .glassCapsule()
         .fixedSize()
         .scaleEffect(model.visible ? 1 : 0.88)
         .task {
-            try? await Task.sleep(for: .milliseconds(420))
-            withAnimation(.easeInOut(duration: 0.14).repeatCount(2, autoreverses: true)) { wiggle = true }
-            try? await Task.sleep(for: .milliseconds(300))
-            withAnimation(.easeIn(duration: 0.45)) { off = true }
+            await toastSleep(0.42)
+            withAnimation(.easeInOut(duration: 0.14).repeatCount(2, autoreverses: true).toast) { wiggle = true }
+            await toastSleep(0.3)
+            withAnimation(.easeIn(duration: 0.45).toast) { off = true }
         }
     }
 }
@@ -463,7 +552,7 @@ struct HookShape: Shape {
     }
 }
 
-/// 5. A black capsule that drops from under the menu bar (or the notch) at the top centre, then rises back.
+/// 6. A black capsule that drops from under the menu bar (or the notch) at the top centre, then rises back.
 struct DropToast: View {
     let c: ToastContent
     @ObservedObject var model: ToastModel
@@ -472,7 +561,7 @@ struct DropToast: View {
         let cleaned = c.kind == .cleaned
         HStack(spacing: 8) {
             Image(systemName: cleaned ? "checkmark" : "arrow.uturn.backward")
-                .font(.system(size: 12.5, weight: .bold))
+                .font(.system(size: 13.5, weight: .bold))
                 .foregroundStyle(.green)
             Text(cleaned ? c.host : "Original restored").foregroundStyle(.white)
             if cleaned {
@@ -480,9 +569,9 @@ struct DropToast: View {
                 RestoreButton(model: model)
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, cleaned ? 5 : 14)
-        .frame(height: 32)
+        .padding(.leading, 16)
+        .padding(.trailing, cleaned ? 6 : 16)
+        .frame(height: ToastMetrics.compactHeight)
         .background(Capsule().fill(.black))
         .overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
         .fixedSize()
@@ -497,10 +586,10 @@ struct RestoreButton: View {
     var body: some View {
         Button { model.onRestore() } label: {
             Text("Restore")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 9)
-                .frame(height: 22)
+                .padding(.horizontal, 10)
+                .frame(height: 25)
                 .background(Capsule().fill(.white.opacity(0.14)))
                 .contentShape(Capsule())
         }
@@ -513,7 +602,7 @@ extension View {
     func glassCapsule() -> some View {
         background {
             ZStack {
-                NativeGlass(cornerRadius: 18)
+                NativeGlass(cornerRadius: ToastMetrics.height / 2)
                 Color.black.opacity(0.45)
             }
         }

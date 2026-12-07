@@ -8,6 +8,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     var onToggle: () -> Void = {}
     var onRestore: () -> Void = {}
     var onSettings: () -> Void = {}
+    var onPlayground: () -> Void = {}
     var canRestore: () -> String? = { nil } // host of the link that can be restored
 
     private var item: NSStatusItem?
@@ -207,6 +208,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(settings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        // shows in place of Settings while ⌥ is held
+        let playground = NSMenuItem(title: "Toast Playground…", action: #selector(playground), keyEquivalent: ",")
+        playground.keyEquivalentModifierMask = [.command, .option]
+        playground.isAlternate = true
+        playground.target = self
+        menu.addItem(playground)
         menu.addItem(NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
@@ -215,6 +222,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
     @objc private func restore() { onRestore() }
     @objc private func settings() { onSettings() }
+    @objc private func playground() { onPlayground() }
 }
 
 @MainActor

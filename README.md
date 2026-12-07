@@ -42,6 +42,8 @@ Requires macOS 14 or later and Xcode (or its command line tools).
 swift test            # every case in cases.json
 ```
 
+Toast designs are still an experiment: hold ⌥ in the menu and pick **Toast Playground…** (or launch with `--playground`) to fire each one with different links, in slow motion or held on screen. `Unhook --toast-demo all` plays them all and quits.
+
 `build/Unhook.app/Contents/MacOS/Unhook --self-test` runs the real clipboard watcher once (clean, counter, restore), puts your clipboard back and quits.
 
 The name is provisional. `APP_NAME` and `BUNDLE_ID` at the top of `build.sh` set it everywhere the app shows it.

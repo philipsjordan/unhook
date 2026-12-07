@@ -35,6 +35,13 @@ final class Feedback: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// The playground: any content, any style. Its Restore does nothing.
+    func playToast(_ content: ToastContent, style: ToastStyle) {
+        toast.show(content, style: style) {}
+    }
+
+    func dismissToast() { toast.dismissNow() }
+
     /// Plays a toast with a sample link (Settings, `--toast-demo`). Its Restore does nothing.
     func previewToast(_ style: ToastStyle? = nil) {
         toast.show(.demo, style: style ?? Prefs.shared.toastStyle) {}
