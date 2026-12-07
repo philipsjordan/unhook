@@ -4,10 +4,11 @@ import UnhookCore
 
 /// The toast designs to pick from in Settings (Notify › Toast). Still an experiment: the point is to compare them.
 enum ToastStyle: String, CaseIterable, Identifiable {
-    case classic, strip, selectDelete, counter, unhook, drop
+    case standard, classic, strip, selectDelete, counter, unhook, drop
     var id: String { rawValue }
     var label: String {
         switch self {
+        case .standard: "Default"
         case .classic: "Classic"
         case .strip: "Strip"
         case .selectDelete: "Select & delete"
@@ -185,6 +186,7 @@ extension ToastStyle {
     /// How long it stays before fading (at normal speed).
     var duration: TimeInterval {
         switch self {
+        case .standard: 3.2 // Classic plus 1.5 s: long enough to read the link and reach Restore
         case .strip, .selectDelete: 2.1 // it needs a beat to show what goes before folding it away
         case .unhook, .drop: 1.9
         default: 1.7
@@ -237,6 +239,7 @@ struct ToastRoot: View {
             switch style {
             case .drop: DropToast(c: content, model: model)
             case _ where content.kind == .restored: ClassicToast(c: content, model: model)
+            case .standard: StandardToast(c: content, model: model)
             case .classic: ClassicToast(c: content, model: model)
             case .strip: StripToast(c: content, model: model)
             case .selectDelete: SelectDeleteToast(c: content, model: model)
@@ -249,6 +252,48 @@ struct ToastRoot: View {
         .environment(\.colorScheme, .dark)
         .frame(maxWidth: fill ? .infinity : nil, maxHeight: fill ? .infinity : nil,
                alignment: style == .drop ? .top : .center)
+    }
+}
+
+/// The chosen design: Classic's look and motion, the link icon turning into a check (from Strip), then the clean link,
+/// the count and Restore (laid out like Unhook). 4pt taller than the others.
+struct StandardToast: View {
+    let c: ToastContent
+    @ObservedObject var model: ToastModel
+    @State private var checked = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: checked ? "checkmark" : "link")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(checked ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 16)
+            Text(Self.display(c.cleaned)).foregroundStyle(.white)
+            Text("\(c.removed) removed").foregroundStyle(.white.opacity(0.55))
+            RestoreButton(model: model).padding(.leading, 2)
+        }
+        .lineLimit(1)
+        .padding(.leading, 16)
+        .padding(.trailing, 7)
+        .frame(height: ToastMetrics.height + 4)
+        .glassCapsule()
+        .fixedSize()
+        .scaleEffect(model.visible ? 1 : 0.88)
+        .task {
+            await toastSleep(0.4)
+            withAnimation(.snappy(duration: 0.25).toast) { checked = true }
+        }
+    }
+
+    /// The clean link without scheme or "www.", shortened in the middle when it's long.
+    static func display(_ url: String) -> String {
+        var s = Substring(url)
+        for p in ["https://", "http://"] where s.hasPrefix(p) { s = s.dropFirst(p.count) }
+        if s.hasPrefix("www.") { s = s.dropFirst(4) }
+        if s.hasSuffix("/") { s = s.dropLast() }
+        guard s.count > 52 else { return String(s) }
+        return s.prefix(32) + "…" + s.suffix(19)
     }
 }
 
