@@ -21,8 +21,6 @@ public struct Rules: Decodable, Sendable {
         public var hostPattern: String?
         public var params: [String]?
         public var prefixes: [String]?
-        /// Can be switched off in settings (by `id`).
-        public var optional: Bool?
         public var pathRewrite: PathRewrite?
     }
 

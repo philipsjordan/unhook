@@ -37,29 +37,25 @@ public struct URLCleaner: @unchecked Sendable { // immutable after init; NSRegul
         redirects = try rules.redirects.map(CompiledRedirect.init)
     }
 
-    /// Ids of the sites that settings can switch off (`"optional": true`).
-    public var optionalSiteIDs: [String] { rules.sites.filter { $0.optional == true }.map(\.id) }
-
     // MARK: Clipboard
 
     /// The whole (trimmed) text if it's one http(s) link that has something to clean; nil to leave it alone.
-    /// `disabled`: ids of optional sites to skip (e.g. "figma").
-    public func cleanClipboardText(_ text: String, disabled: Set<String> = []) -> CleanResult? {
+    public func cleanClipboardText(_ text: String) -> CleanResult? {
         let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isHTTP(s), s.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
-              let out = clean(s, disabled: disabled), out.url != s, out.removed > 0 else { return nil }
+              let out = clean(s), out.url != s, out.removed > 0 else { return nil }
         return out
     }
 
     // MARK: Cleaning
 
     /// The cleaned link (possibly unchanged, with `removed == 0`), or nil when it isn't an http(s) URL.
-    public func clean(_ link: String, disabled: Set<String> = []) -> CleanResult? {
+    public func clean(_ link: String) -> CleanResult? {
         let (target, unwrapped) = unwrap(link)
         guard var c = URLComponents(string: target), let scheme = c.scheme?.lowercased(),
               scheme == "http" || scheme == "https", let host = c.host?.lowercased(), !host.isEmpty else { return nil }
         var removed = unwrapped
-        let active = sites.filter { $0.host.matches(host) && !($0.optional && disabled.contains($0.id)) }
+        let active = sites.filter { $0.host.matches(host) }
         let siteParams = active.reduce(into: Set<String>()) { $0.formUnion($1.params) }
         let sitePrefixes = active.flatMap(\.prefixes)
 
@@ -176,7 +172,6 @@ struct CompiledSite {
     let host: HostMatcher
     let params: Set<String>
     let prefixes: [String]
-    let optional: Bool
     let pathRewrite: (NSRegularExpression, String)?
 
     init(_ s: Rules.Site) throws {
@@ -184,7 +179,6 @@ struct CompiledSite {
         host = try HostMatcher(domains: s.domains, pattern: s.hostPattern)
         params = Set((s.params ?? []).map { $0.lowercased() })
         prefixes = (s.prefixes ?? []).map { $0.lowercased() }
-        optional = s.optional ?? false
         pathRewrite = try s.pathRewrite.map { (try NSRegularExpression(pattern: $0.pattern), $0.replacement) }
     }
 }

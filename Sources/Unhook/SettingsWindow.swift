@@ -5,13 +5,10 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController {
     private var window: NSWindow?
-    var onFeedbackChange: (FeedbackStyle) -> Void = { _ in }
 
     func show() {
         if window == nil {
-            let host = NSHostingController(rootView: SettingsView(prefs: .shared, onFeedbackChange: { [weak self] in
-                self?.onFeedbackChange($0)
-            }))
+            let host = NSHostingController(rootView: SettingsView(prefs: .shared))
             let w = NSWindow(contentViewController: host)
             w.title = "\(AppInfo.name) Settings"
             w.styleMask = [.titled, .closable]
@@ -26,7 +23,6 @@ final class SettingsWindowController {
 
 struct SettingsView: View {
     @ObservedObject var prefs: Prefs
-    var onFeedbackChange: (FeedbackStyle) -> Void
     @State private var login = LoginItem.isOn
     @State private var loginNote: String?
 
@@ -34,18 +30,13 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle("Clean links you copy", isOn: $prefs.enabled)
-                Picker("After cleaning", selection: $prefs.feedback) {
-                    ForEach(FeedbackStyle.allCases) { Text($0.label).tag($0) }
-                }
-                .onChange(of: prefs.feedback) { _, new in onFeedbackChange(new) }
-                Toggle(isOn: $prefs.cleanFigma) {
-                    Text("Clean Figma links")
-                    Text("Removes the share token. Node and page links stay.")
-                }
-            } footer: {
-                if prefs.feedback == .menuBar && !prefs.showMenuBarIcon {
-                    Text("The menu bar icon is hidden, so you'll see a toast instead.")
-                        .font(.caption).foregroundStyle(.secondary)
+                Picker(selection: $prefs.alert) {
+                    ForEach(Alert.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Text("Also show")
+                    Text(prefs.showMenuBarIcon
+                         ? "Besides the menu bar icon."
+                         : "The menu bar icon is hidden, so this is all you'll see.")
                 }
             }
 
@@ -68,6 +59,8 @@ struct SettingsView: View {
             } footer: {
                 Text("Everything happens on this Mac. \(AppInfo.name) never goes online and only saves these settings and the count. The original link stays in memory for a minute, so you can restore it from the menu.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

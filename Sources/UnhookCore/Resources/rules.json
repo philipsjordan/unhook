@@ -1,5 +1,5 @@
 {
-  "$comment": "Tracking rules shared by every Unhook client (the macOS app, and later the Raycast extension). Parameter names are matched case-insensitively and must be written in lowercase. 'domains' match the domain itself and every subdomain; 'hostPattern' is a regular expression on the lowercased host (keep it to syntax that works in both ICU and JavaScript). A site with 'optional: true' can be switched off by its id in a client's settings. Test every change against cases.json.",
+  "$comment": "Tracking rules shared by every Unhook client (the macOS app, and later the Raycast extension). Parameter names are matched case-insensitively and must be written in lowercase. 'domains' match the domain itself and every subdomain; 'hostPattern' is a regular expression on the lowercased host (keep it to syntax that works in both ICU and JavaScript). Test every change against cases.json.",
   "version": 1,
   "stripTextFragments": true,
 
@@ -52,7 +52,7 @@
     { "id": "medium", "domains": ["medium.com"], "params": ["source", "gi"] },
     { "id": "steam", "domains": ["steampowered.com", "steamcommunity.com"], "params": ["snr"] },
     {
-      "id": "figma", "domains": ["figma.com"], "optional": true,
+      "id": "figma", "domains": ["figma.com"],
       "$comment": "t is the share token, fuid the sharer. node-id, m=dev, page-id and starting-point-node-id stay.",
       "params": ["t", "fuid"]
     },

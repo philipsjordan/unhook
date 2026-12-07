@@ -66,7 +66,7 @@ final class ClipboardWatcher {
         let html = content.intersection(Self.htmlTypes)
         guard content.subtracting(Self.htmlTypes).isSubset(of: Self.plainTypes),
               let text = pb.string(forType: .string),
-              let result = cleaner.cleanClipboardText(text, disabled: prefs.disabledSites) else { return }
+              let result = cleaner.cleanClipboardText(text) else { return }
         // HTML next to the text must be nothing but that same link (Chromium does this for a copied URL)
         for t in html {
             guard let h = pb.string(forType: .init(t)), URLCleaner.htmlIsJustLink(h, url: text) else { return }

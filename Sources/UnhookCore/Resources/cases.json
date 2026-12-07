@@ -1,5 +1,5 @@
 {
-  "$comment": "Test cases for rules.json, shared by every Unhook client. Each link case is run as copied text: 'expected' is the clean link, 'unchanged: true' means the clipboard must be left alone. 'removed' (optional) is the tracker count. 'disabled' (optional) lists optional site ids switched off in settings. 'html' cases check whether HTML next to a copied link is just that link (safe to drop) or real rich text (leave alone).",
+  "$comment": "Test cases for rules.json, shared by every Unhook client. Each link case is run as copied text: 'expected' is the clean link, 'unchanged: true' means the clipboard must be left alone. 'removed' (optional) is the tracker count. 'html' cases check whether HTML next to a copied link is just that link (safe to drop) or real rich text (leave alone).",
   "links": [
     { "name": "utm and fbclid on any site", "input": "https://example.com/a?id=42&utm_source=x&fbclid=y", "expected": "https://example.com/a?id=42", "removed": 2 },
     { "name": "only utm", "input": "https://example.com/a?utm_source=x", "expected": "https://example.com/a", "removed": 1 },
@@ -22,7 +22,6 @@
     { "name": "Figma prototype", "input": "https://www.figma.com/proto/AbC123xyz/Acme?node-id=1-2&t=Xy9kLmNoP-1&starting-point-node-id=1%3A2&fuid=99", "expected": "https://www.figma.com/proto/AbC123xyz/Acme?node-id=1-2&starting-point-node-id=1%3A2" },
     { "name": "Figma dev mode link stays", "input": "https://www.figma.com/design/AbC123xyz/Acme?node-id=3-4&m=dev", "unchanged": true },
     { "name": "Figma board, page-id stays", "input": "https://www.figma.com/board/AbC123xyz/Ideas?t=abc&page-id=0%3A1", "expected": "https://www.figma.com/board/AbC123xyz/Ideas?page-id=0%3A1" },
-    { "name": "Figma cleaning switched off", "input": "https://www.figma.com/design/AbC123xyz/Acme-App?node-id=12-345&t=Xy9kLmNoP-1", "disabled": ["figma"], "unchanged": true },
 
     { "name": "generic s and t stay", "input": "https://example.com/search?s=shoes&t=3", "unchanged": true },
     { "name": "generic t stays", "input": "https://example.com/video?t=42", "unchanged": true },

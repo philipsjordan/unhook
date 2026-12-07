@@ -22,10 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.onRestore = { [weak self] in self?.restore() }
         menuBar.onSettings = { [weak self] in self?.settings.show() }
         menuBar.canRestore = { [weak self] in self?.undo.entry.map { $0.result.displayHost ?? "" } }
-        settings.onFeedbackChange = { [weak self] style in
-            if style == .notification { self?.feedback.requestNotificationPermission() }
-        }
 
+        prefs.$alert.removeDuplicates().sink { [weak self] in
+            if $0 == .notification { self?.feedback.requestNotificationPermission() } // picked in Settings or the menu
+        }.store(in: &subs)
         prefs.$showMenuBarIcon.removeDuplicates().sink { [weak self] in self?.menuBar.setVisible($0) }.store(in: &subs)
         prefs.$enabled.removeDuplicates().sink { [weak self] on in
             self?.menuBar.setEnabled(on)

@@ -7,7 +7,7 @@ Copy `https://www.youtube.com/watch?v=abc&si=Xy12&feature=share` and you paste `
 ## What it removes
 
 - **Tracking parameters on every site**: `utm_*`, `fbclid`, `gclid`, `msclkid`, `mc_cid`, `_hsenc` and similar.
-- **Share tokens on the sites that add them**: YouTube `si`, Spotify `si`, X `s`/`t`, Instagram `igsh`, Facebook `mibextid`, TikTok, LinkedIn, Reddit, Pinterest, Threads, Snapchat, Twitch, Tumblr, Quora, Vimeo, SoundCloud, Apple Music, Substack, Medium, Steam, Figma (optional), Amazon (shortened to `/dp/ASIN`).
+- **Share tokens on the sites that add them**: YouTube `si`, Spotify `si`, X `s`/`t`, Instagram `igsh`, Facebook `mibextid`, TikTok, LinkedIn, Reddit, Pinterest, Threads, Snapchat, Twitch, Tumblr, Quora, Vimeo, SoundCloud, Apple Music, Substack, Medium, Steam, Figma, Amazon (shortened to `/dp/ASIN`).
 - **Redirect wrappers**: Outlook SafeLinks, Google, Bing, DuckDuckGo, Facebook, Instagram, Threads, LinkedIn, YouTube, Reddit, TikTok, Tumblr, Medium, Steam and Slack, unwrapped to the real destination.
 - **Text fragments** (`#:~:text=…`).
 
@@ -29,8 +29,8 @@ Tracking parameters tell the site who shared a link, with whom, from which app a
 
 ## Use
 
-- **Menu bar icon** (optional): after a clean it opens briefly into a pill like `✓ youtube.com · 3 removed`. Its menu has an on/off switch, **Restore Original Link**, the counter, Settings and Quit.
-- **Settings**: turn cleaning on or off, choose how a clean is announced (menu bar pill, toast, notification, sound only or silent), clean Figma links, show the menu bar icon, open at login, reset the counter. With the menu bar icon hidden, open Unhook again to get to Settings.
+- **Menu bar icon** (optional): after a clean it opens briefly into a pill like `✓ youtube.com · 3 removed`. Click it (left or right) for the menu: an on/off switch, **Restore Original Link**, the counter, **Also Show** (nothing, a toast or a notification on each clean), Settings and Quit.
+- **Settings**: turn cleaning on or off, pick what else to show on each clean (nothing, a toast or a notification), show the menu bar icon, open at login, reset the counter. With the menu bar icon hidden, open Unhook again to get to Settings.
 
 ## Build
 

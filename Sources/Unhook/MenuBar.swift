@@ -11,6 +11,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     var canRestore: () -> String? = { nil } // host of the link that can be restored
 
     private var item: NSStatusItem?
+    private let menu = NSMenu()
     private let model = PillModel()
     private var host: NSView?
     private var collapse: DispatchWorkItem?
@@ -102,6 +103,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         if let button = item.button {
             button.setAccessibilityLabel(AppInfo.name)
             button.toolTip = AppInfo.name
+            // the menu opens on a left or a right click (with `item.menu` set it would only take the left one)
+            button.target = self
+            button.action = #selector(openMenu)
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
             let host = PassthroughHostingView(rootView: PillView(model: model))
             host.sizingOptions = [] // sized by `fill`, not by the pill's content
             host.frame = NSRect(x: 0, y: 0, width: Self.collapsedWidth, height: button.bounds.height)
@@ -109,10 +114,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             button.addSubview(host)
             self.host = host
         }
-        let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
-        item.menu = menu
         self.item = item
     }
 
@@ -157,12 +160,23 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     // MARK: Menu
 
+    /// Attached only while it's open, so both mouse buttons get here first.
+    @objc func openMenu() {
+        guard let item, let button = item.button else { return }
+        item.menu = menu
+        button.performClick(nil)
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        item?.menu = nil
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let prefs = Prefs.shared
-        let toggle = NSMenuItem(title: "Clean Copied Links", action: #selector(toggle), keyEquivalent: "")
-        toggle.state = prefs.enabled ? .on : .off
-        toggle.target = self
+        // Wi-Fi style: the name with an on/off switch
+        let toggle = NSMenuItem()
+        toggle.view = SwitchMenuItemView(title: AppInfo.name, isOn: prefs.enabled) { [weak self] _ in self?.onToggle() }
         menu.addItem(toggle)
         menu.addItem(.separator())
 
@@ -178,13 +192,27 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(count)
         menu.addItem(.separator())
 
+        let alerts = NSMenu()
+        for a in Alert.allCases {
+            let i = NSMenuItem(title: a.label, action: #selector(pickAlert(_:)), keyEquivalent: "")
+            i.target = self
+            i.representedObject = a.rawValue
+            i.state = prefs.alert == a ? .on : .off
+            alerts.addItem(i)
+        }
+        let alertItem = NSMenuItem(title: "Also Show", action: nil, keyEquivalent: "")
+        alertItem.submenu = alerts
+        menu.addItem(alertItem)
+
         let settings = NSMenuItem(title: "Settings…", action: #selector(settings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
         menu.addItem(NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
-    @objc private func toggle() { onToggle() }
+    @objc private func pickAlert(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let a = Alert(rawValue: raw) { Prefs.shared.alert = a }
+    }
     @objc private func restore() { onRestore() }
     @objc private func settings() { onSettings() }
 }
@@ -269,6 +297,108 @@ struct Spring {
             return true
         }
         return false
+    }
+}
+
+/// A menu row like Wi-Fi's: bold title on the left, a switch on the right. Flipping it leaves the menu open.
+final class SwitchMenuItemView: NSView {
+    init(title: String, isOn: Bool, onChange: @escaping (Bool) -> Void) {
+        super.init(frame: NSRect(x: 0, y: 0, width: 220, height: 30))
+        autoresizingMask = [.width]
+
+        let label = NSTextField(labelWithString: title)
+        label.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let toggle = MenuSwitch(isOn: isOn, onChange: onChange)
+        toggle.setAccessibilityLabel(title)
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        addSubview(toggle)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            toggle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            toggle.centerYAnchor.constraint(equalTo: centerYAnchor),
+            toggle.leadingAnchor.constraint(greaterThanOrEqualTo: label.trailingAnchor, constant: 12),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+/// A small switch drawn in the accent colour. NSSwitch can't be used here: Unhook is never the active app
+/// while its menu is open, so NSSwitch draws itself greyed out, as if it were off or disabled.
+final class MenuSwitch: NSView {
+    private let onChange: (Bool) -> Void
+    private let track = CALayer()
+    private let knob = CALayer()
+    private(set) var isOn: Bool
+    private static let size = NSSize(width: 32, height: 18), inset: CGFloat = 1.5
+
+    init(isOn: Bool, onChange: @escaping (Bool) -> Void) {
+        self.isOn = isOn
+        self.onChange = onChange
+        super.init(frame: NSRect(origin: .zero, size: Self.size))
+        wantsLayer = true
+        track.cornerRadius = Self.size.height / 2
+        let k = Self.size.height - 2 * Self.inset
+        knob.bounds = CGRect(x: 0, y: 0, width: k, height: k)
+        knob.cornerRadius = k / 2
+        knob.backgroundColor = .white
+        knob.shadowOpacity = 0.25
+        knob.shadowRadius = 1
+        knob.shadowOffset = CGSize(width: 0, height: -0.5)
+        layer?.addSublayer(track)
+        track.addSublayer(knob)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.checkBox)
+        setAccessibilitySubrole(.switch)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var intrinsicContentSize: NSSize { Self.size }
+    override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func layout() {
+        super.layout()
+        update(animated: false)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        update(animated: false)
+    }
+
+    override func mouseDown(with event: NSEvent) {} // act on mouse up, like a switch
+    override func mouseUp(with event: NSEvent) {
+        guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        isOn.toggle()
+        update(animated: true)
+        onChange(isOn)
+    }
+
+    override func accessibilityValue() -> Any? { isOn ? 1 : 0 }
+    override func accessibilityPerformPress() -> Bool {
+        isOn.toggle()
+        update(animated: true)
+        onChange(isOn)
+        return true
+    }
+
+    private func update(animated: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(!animated)
+        CATransaction.setAnimationDuration(0.2)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            track.frame = bounds
+            track.backgroundColor = (isOn ? NSColor.controlAccentColor : NSColor.labelColor.withAlphaComponent(0.12)).cgColor
+        }
+        let k = knob.bounds.width
+        let x = isOn ? bounds.width - Self.inset - k / 2 : Self.inset + k / 2
+        knob.position = CGPoint(x: x, y: bounds.height / 2)
+        CATransaction.commit()
     }
 }
 

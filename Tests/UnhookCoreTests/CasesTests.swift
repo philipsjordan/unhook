@@ -10,7 +10,6 @@ struct Cases: Decodable {
         var expected: String?
         var unchanged: Bool?
         var removed: Int?
-        var disabled: [String]?
         var testDescription: String { name }
     }
     struct HTML: Decodable, CustomTestStringConvertible, Sendable {
@@ -35,7 +34,7 @@ struct Cases: Decodable {
 @Test("link case", arguments: Cases.all.links)
 func linkCase(_ c: Cases.Link) {
     #expect((c.expected != nil) != (c.unchanged == true), "a case needs either 'expected' or 'unchanged: true'")
-    let got = URLCleaner.bundled.cleanClipboardText(c.input, disabled: Set(c.disabled ?? []))
+    let got = URLCleaner.bundled.cleanClipboardText(c.input)
     #expect(got?.url == c.expected, "\(c.input)")
     if let removed = c.removed {
         #expect(got?.removed == removed, "tracker count for \(c.input)")
@@ -50,7 +49,6 @@ func htmlCase(_ c: Cases.HTML) {
 @Test func rulesLoadAndCasesExist() throws {
     let rules = try Rules.bundled()
     #expect(rules.version == 1)
-    #expect(URLCleaner.bundled.optionalSiteIDs == ["figma"])
     #expect(Cases.all.links.count > 50)
 }
 
