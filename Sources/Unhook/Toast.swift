@@ -255,12 +255,13 @@ struct ToastRoot: View {
     }
 }
 
-/// The chosen design: Classic's look and motion, the link icon turning into a check (from Strip), then the clean link,
-/// the count and Restore (laid out like Unhook). 4pt taller than the others.
+/// The chosen design: Classic's look and motion, the link icon turning into a check (from Strip), then the domain,
+/// the count rolling up to the number removed, and Restore (laid out like Unhook). 4pt taller than the others.
 struct StandardToast: View {
     let c: ToastContent
     @ObservedObject var model: ToastModel
     @State private var checked = false
+    @State private var count = 1
 
     var body: some View {
         HStack(spacing: 8) {
@@ -269,9 +270,12 @@ struct StandardToast: View {
                 .foregroundStyle(checked ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 16)
-            Text(Self.display(c.cleaned)).foregroundStyle(.white)
-            Text("\(c.removed) removed").foregroundStyle(.white.opacity(0.55))
-            RestoreButton(model: model).padding(.leading, 2)
+            Text(c.host).foregroundStyle(.white)
+            Text("\(model.measuring ? c.removed : count) removed")
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(.white.opacity(0.55))
+            RestoreButton(model: model, height: 28).padding(.leading, 2)
         }
         .lineLimit(1)
         .padding(.leading, 16)
@@ -281,19 +285,21 @@ struct StandardToast: View {
         .fixedSize()
         .scaleEffect(model.visible ? 1 : 0.88)
         .task {
-            await toastSleep(0.4)
-            withAnimation(.snappy(duration: 0.25).toast) { checked = true }
+            // count 1 → N while the icon turns into the check, landing together (~0.65 s in); at most 0.45 s of
+            // counting however many there are
+            Task { @MainActor in
+                await toastSleep(0.4)
+                withAnimation(.snappy(duration: 0.25).toast) { checked = true }
+            }
+            if c.removed > 1 {
+                let step = min(0.13, 0.45 / Double(c.removed - 1))
+                await toastSleep(0.65 - step * Double(c.removed - 1))
+                while count < c.removed {
+                    withAnimation(.snappy(duration: 0.2).toast) { count += 1 }
+                    await toastSleep(step)
+                }
+            }
         }
-    }
-
-    /// The clean link without scheme or "www.", shortened in the middle when it's long.
-    static func display(_ url: String) -> String {
-        var s = Substring(url)
-        for p in ["https://", "http://"] where s.hasPrefix(p) { s = s.dropFirst(p.count) }
-        if s.hasPrefix("www.") { s = s.dropFirst(4) }
-        if s.hasSuffix("/") { s = s.dropLast() }
-        guard s.count > 52 else { return String(s) }
-        return s.prefix(32) + "…" + s.suffix(19)
     }
 }
 
@@ -627,14 +633,17 @@ struct DropToast: View {
 
 struct RestoreButton: View {
     let model: ToastModel
+    /// 25 in a 40pt toast; type and padding scale with it.
+    var height: CGFloat = 25
 
     var body: some View {
+        let k = height / 25
         Button { model.onRestore() } label: {
             Text("Restore")
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: 12.5 * k, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 10)
-                .frame(height: 25)
+                .padding(.horizontal, 10 * k)
+                .frame(height: height)
                 .background(Capsule().fill(.white.opacity(0.14)))
                 .contentShape(Capsule())
         }
