@@ -186,7 +186,7 @@ extension ToastStyle {
     /// How long it stays before fading (at normal speed).
     var duration: TimeInterval {
         switch self {
-        case .standard: 3.2 // Classic plus 1.5 s: long enough to read the link and reach Restore
+        case .standard: 2.7 // Classic plus 1 s: long enough to read it and reach Restore
         case .strip, .selectDelete: 2.1 // it needs a beat to show what goes before folding it away
         case .unhook, .drop: 1.9
         default: 1.7
