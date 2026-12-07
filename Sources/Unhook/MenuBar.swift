@@ -12,9 +12,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     private var item: NSStatusItem?
     private let model = PillModel()
-    private var length: CGFloat = MenuBarController.collapsedWidth
-    private var animation: Timer?
     private var collapse: DispatchWorkItem?
+
+    // One spring drives everything: the status item's width, and from it the pill's fill and text fade,
+    // so the parts can't drift apart. Stepped on the display's own refresh (120 Hz on ProMotion).
+    private var spring = Spring(position: MenuBarController.collapsedWidth)
+    private var openWidth = MenuBarController.collapsedWidth
+    private var link: CADisplayLink?
+    private var lastTick: CFTimeInterval?
 
     static let collapsedWidth: CGFloat = 26
     static let showFor: TimeInterval = 1.5
@@ -23,6 +28,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     func setVisible(_ visible: Bool) {
         if visible, item == nil { install() }
         if !visible, let item {
+            stopTicking()
             NSStatusBar.system.removeStatusItem(item)
             self.item = nil
         }
@@ -34,17 +40,20 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     func flash(_ text: String, symbol: String = "checkmark") {
         guard item != nil else { return }
         collapse?.cancel()
-        withAnimation(.spring(duration: 0.35, bounce: 0.2)) {
-            model.text = text
+        model.text = text
+        withAnimation(.snappy(duration: 0.25)) {
             model.symbol = symbol
             model.expanded = true
         }
         let textWidth = ceil((text as NSString).size(withAttributes: [.font: Self.font]).width)
-        animateLength(to: PillView.leading + PillView.icon + PillView.spacing + textWidth + PillView.trailing)
+        openWidth = PillView.leading + PillView.icon + PillView.spacing + textWidth + PillView.trailing
+        spring.retarget(openWidth, response: 0.5, damping: 0.78) // a little overshoot on the way out
+        startTicking()
         let w = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            withAnimation(.spring(duration: 0.35, bounce: 0)) { self.model.expanded = false }
-            self.animateLength(to: Self.collapsedWidth)
+            withAnimation(.snappy(duration: 0.25)) { self.model.expanded = false }
+            self.spring.retarget(Self.collapsedWidth, response: 0.42, damping: 1) // settles without bouncing
+            self.startTicking()
         }
         collapse = w
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.showFor, execute: w)
@@ -52,8 +61,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     private func install() {
         let item = NSStatusBar.system.statusItem(withLength: Self.collapsedWidth)
-        length = Self.collapsedWidth
+        spring = Spring(position: Self.collapsedWidth)
         model.expanded = false
+        model.progress = 0
         if let button = item.button {
             button.setAccessibilityLabel(AppInfo.name)
             button.toolTip = AppInfo.name
@@ -70,25 +80,31 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         self.item = item
     }
 
-    /// NSStatusItem.length isn't animatable, so a small spring is stepped by hand (~60 fps, ≤1 s).
-    private func animateLength(to target: CGFloat) {
-        animation?.invalidate()
-        let from = length, start = CACurrentMediaTime()
-        let response = 0.42, damping = 0.8
-        let w0 = 2 * Double.pi / response, wd = w0 * (1 - damping * damping).squareRoot()
-        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self, let item = self.item else { timer.invalidate(); return }
-                let t = CACurrentMediaTime() - start
-                let decay = exp(-damping * w0 * t) * (cos(wd * t) + damping * w0 / wd * sin(wd * t))
-                var x = target + (from - target) * decay
-                if t > 1 || abs(x - target) < 0.3 { x = target; timer.invalidate() }
-                self.length = x
-                item.length = x.rounded()
-            }
-        }
-        RunLoop.main.add(t, forMode: .common)
-        animation = t
+    private func startTicking() {
+        guard link == nil, let button = item?.button else { return }
+        let l = button.displayLink(target: self, selector: #selector(tick(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+        lastTick = nil
+    }
+
+    private func stopTicking() {
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func tick(_ l: CADisplayLink) {
+        guard let item else { stopTicking(); return }
+        let now = l.targetTimestamp
+        let dt = min(lastTick.map { now - $0 } ?? l.duration, 1.0 / 30) // a stalled frame doesn't jump
+        lastTick = now
+        let done = spring.step(dt)
+        // whole device pixels: smooth on Retina without blurry half-pixel edges
+        let scale = item.button?.window?.backingScaleFactor ?? 2
+        item.length = (spring.position * scale).rounded() / scale
+        let range = openWidth - Self.collapsedWidth
+        model.progress = range > 0 ? min(max((spring.position - Self.collapsedWidth) / range, 0), 1.05) : 0
+        if done { stopTicking() }
     }
 
     // MARK: Menu
@@ -131,15 +147,19 @@ final class PillModel: ObservableObject {
     @Published var text = ""
     @Published var symbol = "checkmark"
     @Published var enabled = true
+    /// 0 = collapsed icon, 1 = fully open pill (a touch over 1 while it overshoots).
+    @Published var progress: CGFloat = 0
 }
 
 /// Only the icon takes part in layout; the text hangs off it in an overlay and the whole thing is clipped,
 /// so a growing status item reveals the text as it widens and a collapsed one shows just the icon.
+/// Fill and text fade follow `progress` (the width), not a timer of their own.
 struct PillView: View {
     @ObservedObject var model: PillModel
     static let leading: CGFloat = 6, icon: CGFloat = 14, spacing: CGFloat = 5, trailing: CGFloat = 9
 
     var body: some View {
+        let p = Double(model.progress)
         Image(systemName: model.expanded ? model.symbol : "link")
             .font(.system(size: 12.5, weight: .semibold))
             .frame(width: Self.icon)
@@ -149,14 +169,58 @@ struct PillView: View {
                     .font(.system(size: 13, weight: .medium))
                     .fixedSize()
                     .offset(x: Self.icon + Self.spacing)
-                    .opacity(model.expanded ? 1 : 0)
+                    .opacity(smoothstep(0.35, 0.95, p)) // in once there's room for it, out before it's cut off
             }
             .opacity(model.enabled || model.expanded ? 1 : 0.4)
             .padding(.leading, Self.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(Capsule().fill(Color.primary.opacity(model.expanded ? 0.14 : 0)).padding(.vertical, 2))
+            .background(Capsule().fill(Color.primary.opacity(0.14 * smoothstep(0, 0.5, p))).padding(.vertical, 2))
             .clipped()
             .foregroundStyle(.primary)
+    }
+
+    private func smoothstep(_ a: Double, _ b: Double, _ x: Double) -> Double {
+        let t = min(max((x - a) / (b - a), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+}
+
+/// A damped spring stepped in small fixed substeps (stable at any frame rate). Retargeting keeps the
+/// current velocity, so a new clean during the shrink turns around smoothly instead of restarting.
+struct Spring {
+    var position: CGFloat
+    var velocity: CGFloat = 0
+    var target: CGFloat
+    private var stiffness: CGFloat = 200
+    private var dampingCoefficient: CGFloat = 25
+
+    init(position: CGFloat) {
+        self.position = position
+        target = position
+    }
+
+    /// `response`: seconds for one oscillation; `damping`: 1 = no overshoot, lower = more bounce.
+    mutating func retarget(_ t: CGFloat, response: CGFloat, damping: CGFloat) {
+        target = t
+        stiffness = pow(2 * .pi / response, 2)
+        dampingCoefficient = 4 * .pi * damping / response
+    }
+
+    /// Advances by `dt` seconds; true once it has come to rest.
+    mutating func step(_ dt: CGFloat) -> Bool {
+        let n = max(1, Int((dt / (1.0 / 480)).rounded(.up)))
+        let h = dt / CGFloat(n)
+        for _ in 0..<n {
+            let a = -stiffness * (position - target) - dampingCoefficient * velocity
+            velocity += a * h
+            position += velocity * h
+        }
+        if abs(position - target) < 0.05 && abs(velocity) < 0.5 {
+            position = target
+            velocity = 0
+            return true
+        }
+        return false
     }
 }
 
