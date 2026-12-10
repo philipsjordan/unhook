@@ -45,6 +45,7 @@
 
   --font: 'Geist', 'Inter', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --display: 'Geist Mono', var(--mono); /* the hero headline */
   --wrap: 1180px;
   --narrow: 680px;
   --gutter: 24px;
