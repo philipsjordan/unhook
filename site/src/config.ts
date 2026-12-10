@@ -16,6 +16,10 @@ export const config = {
   /** Opens a new GitHub issue for a platform request. */
   requestPlatformURL: `${repo}/issues/new?labels=platform&title=Platform%20request%3A%20`,
   changelogURL: `${repo}/releases`,
+  /** placeholder: docs live in the README until there's a docs page */
+  docsURL: `${repo}#readme`,
+  /** placeholder: the X account */
+  xURL: 'https://x.com/USERNAME',
   minMacOS: '14',
   authorName: 'Jordan Philips',
   authorURL: 'https://byjordan.xyz',

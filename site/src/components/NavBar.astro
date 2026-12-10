@@ -28,6 +28,8 @@ const pick = (ids: string[]) =>
 const sites = pick(['instagram', 'facebook', 'tiktok', 'linkedin', 'x', 'youtube', 'threads', 'pinterest', 'reddit', 'spotify', 'snapchat', 'amazon']);
 const tools = pick(['google-ads', 'meta-ads', 'google-analytics', 'mailchimp', 'hubspot', 'outlook-safelinks']);
 const raycast = logo('raycast');
+const github = logo('github');
+const xLogo = logo('x');
 ---
 <header class="nav">
   <div class="nav-inner sq" data-glass="0.8">
@@ -67,11 +69,12 @@ const raycast = logo('raycast');
           </div>
         </div>
       </div>
-      <a class="nav-link" href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>Privacy</a>
-      <a class="nav-link nav-gh" href={config.githubURL}>GitHub</a>
+      <a class="nav-link" href={config.docsURL}>Docs</a>
     </nav>
 
     <div class="nav-right">
+      <a class="nav-icon" href={config.githubURL} aria-label="GitHub">{github && <Logo path={github} size={17} />}</a>
+      <a class="nav-icon" href={config.xURL} aria-label="X">{xLogo && <Logo path={xLogo} size={15} />}</a>
       <a class="btn btn-secondary btn-sm sq nav-raycast" href="/raycast">{raycast && <Logo path={raycast} size={14} />}Raycast</a>
       <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><AppleLogo />Download</a>
     </div>
@@ -93,6 +96,10 @@ const raycast = logo('raycast');
 </script>
 
 <style is:global>
+  .nav-right { gap: 8px; }
+  .nav-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--fg-2); transition: color 0.15s, background-color 0.15s; }
+  .nav-icon:hover { color: var(--fg); background: oklch(1 0 0 / 0.06); }
+  .nav-icon + .nav-raycast { margin-left: 4px; }
   .menu { position: relative; }
   .menu-trigger { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; }
   .menu-trigger svg { color: var(--fg-3); transition: transform 0.2s; }
@@ -133,7 +140,7 @@ const raycast = logo('raycast');
   @media (max-width: 760px) {
     .menu { position: static; }
     .menu-panel { left: 50%; top: calc(100% + 8px); }
-    .nav-gh { display: none; }
+    .nav-icon { display: none; }
   }
   @media (max-width: 600px) {
     .nav-raycast { display: none; }

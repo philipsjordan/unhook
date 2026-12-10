@@ -9,7 +9,9 @@ import HookArt from './HookArt.astro';
 import { examples } from '../lib/data.ts';
 import { logo } from '../lib/platforms.ts';
 
-const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
+// one row of examples; the others (Spotify, Figma) stay in data.ts for later
+const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
+const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
 ---
 <section class="hero">
   <HookArt />
@@ -27,13 +29,15 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
     </form>
 
     <div class="dx-try">
-      <span class="dx-try-label">Or try</span>
-      {chips.map((c) => (
-        <button type="button" class="dx-chip" data-url={c.url}>
-          {c.path && <Logo path={c.path} size={13} />}
-          {c.label}
-        </button>
-      ))}
+      <p class="dx-try-label">Or try one</p>
+      <div class="dx-chips">
+        {chips.map((c) => (
+          <button type="button" class="dx-chip" data-url={c.url}>
+            {c.path && <Logo path={c.path} size={13} />}
+            {c.label}
+          </button>
+        ))}
+      </div>
     </div>
     <p class="foot">Runs in your browser. Nothing is sent anywhere.</p>
   </div>
@@ -272,8 +276,12 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
   .dx-bar:focus-within .dx-keys, .dx-bar input:not(:placeholder-shown) ~ .dx-keys { display: none; }
   .dx-bar .btn { height: 40px; --r: 9px; padding: 0 18px; }
 
-  .dx-try { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 640px; }
-  .dx-try-label { font-size: 13px; color: var(--fg-3); margin-right: 4px; }
+  .dx-try { display: grid; justify-items: center; gap: 10px; width: min(640px, 100%); }
+  .dx-try-label { font-size: 13px; color: var(--fg-3); }
+  /* one row; on narrow screens it scrolls sideways instead of wrapping */
+  .dx-chips { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 1px; }
+  .dx-chips::-webkit-scrollbar { display: none; }
+  .dx-chip { flex: none; }
   .dx-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: oklch(0.16 0 0 / 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.15s, background-color 0.15s; }
   .dx-chip:hover { color: var(--fg); background: oklch(0.2 0 0 / 0.8); }
   .hero .foot { margin-top: 4px; }
@@ -328,6 +336,7 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
   }
   @media (max-width: 600px) {
     .hero { padding-top: 130px; }
+    .dx-chips { justify-content: flex-start; mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
     .dx-bar { padding-left: 14px; }
     .dx-bar-icon, .dx-keys { display: none; }
     .dx-bar .btn { padding: 0 14px; }

@@ -1,125 +1,52 @@
 ---
-// The hero artwork for the Raycast-like angle: a polished aluminium fishing hook on a braided line, swinging
-// slowly left and right behind the headline. It's lit from one side only, so mid-swing it sinks into shadow.
-// The metal is layered SVG strokes clipped to the wire: a bright base, dark environment reflections on the far side,
-// a white highlight and hot specular glints on the near side, and a thin rim of reflected light. The swing is CSS;
-// with reduced motion it hangs still.
-
-// One path for the hook: shank down from the eye, round the bend, up to the point.
-const hook = 'M400 214 L400 600 A132 132 0 0 1 136 600 L136 470';
-const eye = { cx: 400, cy: 178, r: 30 };
-const tip = 'M114 478 L136 370 L158 478 Z';
-const barb = 'M136 450 L196 540 L178 552 L128 482 Z';
-const W = 44; // wire thickness
-
-// the braid: short alternating ticks along the line
-const braid = Array.from({ length: 70 }, (_, i) => -620 + i * 11);
+// The hero artwork for the Raycast-like angle: an ASCII fishing hook on a line, swinging slowly behind the headline.
+// Every character is shaded like a lit metal wire (src/lib/asciiHook.ts), and the frames are recomputed as it
+// swings, so the light slides over it and it sinks into shadow on the left. The first frame is drawn here at build
+// time, so it shows without JavaScript and with reduced motion; the script animates it while it's on screen.
+import { frame, swing } from '../lib/asciiHook.ts';
+const first = frame(swing(0));
 ---
 <div class="hook" aria-hidden="true">
-  <svg class="hook-svg" viewBox="0 -620 800 1420" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <mask id="hook-metal" maskUnits="userSpaceOnUse" x="0" y="-620" width="800" height="1420">
-        <path d={hook} fill="none" stroke="#fff" stroke-width={W} stroke-linecap="round" stroke-linejoin="round" />
-        <circle cx={eye.cx} cy={eye.cy} r={eye.r} fill="none" stroke="#fff" stroke-width="20" />
-        <path d={tip} fill="#fff" />
-        <path d={barb} fill="#fff" />
-      </mask>
-      <!-- brushed, polished aluminium: bright, with cool and warm bands -->
-      <linearGradient id="hook-alu" x1="0" y1="0" x2="1" y2="0.35">
-        <stop offset="0" stop-color="#e9edf2" />
-        <stop offset="0.18" stop-color="#a7aeb9" />
-        <stop offset="0.38" stop-color="#f4f6f9" />
-        <stop offset="0.55" stop-color="#8a919c" />
-        <stop offset="0.72" stop-color="#d3d8df" />
-        <stop offset="1" stop-color="#6c727c" />
-      </linearGradient>
-      <linearGradient id="hook-rope" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#8a8f98" stop-opacity="0" />
-        <stop offset="0.45" stop-color="#9aa0aa" stop-opacity="0.75" />
-        <stop offset="1" stop-color="#c8ccd3" />
-      </linearGradient>
-      <filter id="hook-soft"><feGaussianBlur stdDeviation="4" /></filter>
-      <filter id="hook-mid"><feGaussianBlur stdDeviation="2" /></filter>
-      <filter id="hook-glint"><feGaussianBlur stdDeviation="0.8" /></filter>
-    </defs>
-
-    <g class="hook-swing">
-      <!-- the braided line, from far above -->
-      <line x1="400" y1="-620" x2="400" y2="146" stroke="url(#hook-rope)" stroke-width="5" />
-      <g stroke="#2a2d33" stroke-width="1.4" opacity="0.8">
-        {braid.map((y, i) => <line x1={i % 2 ? 397.6 : 402.4} y1={y} x2={i % 2 ? 402.4 : 397.6} y2={y + 7} />)}
-      </g>
-      <!-- the knot where the line meets the eye -->
-      <ellipse cx="400" cy="150" rx="7" ry="9" fill="#9aa0aa" />
-
-      <!-- cast shadow, offset and blurred -->
-      <g transform="translate(30 34)" opacity="0.6" filter="url(#hook-soft)">
-        <path d={hook} fill="none" stroke="#000" stroke-width={W + 4} stroke-linecap="round" />
-        <circle cx={eye.cx} cy={eye.cy} r={eye.r} fill="none" stroke="#000" stroke-width="20" />
-      </g>
-
-      <!-- metal, clipped to the wire -->
-      <g mask="url(#hook-metal)">
-        <rect x="0" y="100" width="800" height="700" fill="url(#hook-alu)" />
-        <!-- dark environment reflection along the far side -->
-        <g transform="translate(13 10)" filter="url(#hook-mid)">
-          <path d={hook} fill="none" stroke="#14161a" stroke-width="16" />
-          <circle cx={eye.cx} cy={eye.cy} r={eye.r} fill="none" stroke="#14161a" stroke-width="7" />
-        </g>
-        <!-- a second, softer reflection band -->
-        <g transform="translate(5 4)" filter="url(#hook-mid)" opacity="0.7">
-          <path d={hook} fill="none" stroke="#5b616b" stroke-width="7" />
-        </g>
-        <!-- rim of reflected light on the very far edge -->
-        <g transform="translate(19 15)" filter="url(#hook-glint)" opacity="0.8">
-          <path d={hook} fill="none" stroke="#b9c1cc" stroke-width="3" />
-        </g>
-        <!-- broad white highlight on the near side -->
-        <g transform="translate(-11 -8)" filter="url(#hook-mid)" opacity="0.95">
-          <path d={hook} fill="none" stroke="#ffffff" stroke-width="9" />
-          <circle cx={eye.cx} cy={eye.cy} r={eye.r} fill="none" stroke="#ffffff" stroke-width="4" />
-        </g>
-        <!-- hot specular glints -->
-        <g transform="translate(-12 -9)" filter="url(#hook-glint)">
-          <path d={hook} fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="170 18 36 26 240 30" />
-          <circle cx={eye.cx} cy={eye.cy} r={eye.r} fill="none" stroke="#ffffff" stroke-width="2.4" stroke-dasharray="44 14 20 30" />
-        </g>
-        <!-- a faint cool tint in the reflections, the accent colour bent off the metal -->
-        <g transform="translate(8 6)" filter="url(#hook-glint)" opacity="0.5">
-          <path d={hook} fill="none" style="stroke: oklch(0.65 0.16 var(--hue))" stroke-width="2" stroke-dasharray="60 80 140 50" />
-        </g>
-      </g>
-    </g>
-  </svg>
+  <pre class="hook-ascii" data-ascii-hook>{first}</pre>
 </div>
 
+<script>
+  import { frame, swing } from '../lib/asciiHook.ts';
+  const pre = document.querySelector<HTMLElement>('[data-ascii-hook]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (pre && !still.matches) {
+    let visible = true;
+    let last = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      if (visible && now - last > 1000 / 24) {
+        // 24 fps is plenty for ASCII, and cheap
+        last = now;
+        pre.textContent = frame(swing((now - start) / 1000));
+      }
+      requestAnimationFrame(tick);
+    };
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(pre);
+    requestAnimationFrame(tick);
+  }
+</script>
+
 <style>
-  .hook {
-    position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden;
-    /* the light comes from the upper right: swinging left, the hook sinks into shadow */
-    mask-image: radial-gradient(34% 75% at 78% 32%, #000 30%, oklch(0 0 0 / 0.4) 62%, transparent 94%);
-    -webkit-mask-image: radial-gradient(34% 75% at 78% 32%, #000 30%, oklch(0 0 0 / 0.4) 62%, transparent 94%);
+  .hook { position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden; }
+  .hook-ascii {
+    position: absolute; top: 0; left: calc(50% + 300px); margin: 0;
+    font-family: var(--mono); font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0;
+    color: oklch(0.9 0.02 var(--hue));
+    white-space: pre; user-select: none;
+    /* fade the line out at the top and the whole piece at its edges */
+    mask-image: linear-gradient(180deg, transparent, #000 18%, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 88%, transparent);
   }
-  /* 560px wide = 0.7px per unit: the knot lands ~240px from the top, with plenty of line above it */
-  .hook-svg { position: absolute; left: 50%; top: -195px; width: 560px; height: auto; transform: translateX(24%); transform-origin: 50% 540px; }
-  .hook-swing {
-    transform-box: view-box;
-    transform-origin: 400px -620px;
-    animation: swing 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  }
-  @keyframes swing {
-    from { transform: rotate(-8deg); }
-    to { transform: rotate(9deg); }
-  }
-  /* hung to the right of the headline, so it frames the text instead of crossing it */
   @media (max-width: 1100px) {
-    .hook-svg { transform: translateX(-10%) scale(0.8); }
+    .hook-ascii { left: calc(50% + 230px); font-size: 10px; }
   }
   @media (max-width: 700px) {
-    .hook { opacity: 0.55; }
-    .hook-svg { transform: translateX(-30%) scale(0.62); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hook-swing { animation: none; transform: rotate(5deg); }
+    .hook { opacity: 0.35; }
+    .hook-ascii { left: 50%; transform: translateX(-30%); font-size: 9px; }
   }
 </style>
