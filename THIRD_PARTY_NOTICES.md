@@ -17,6 +17,11 @@ text ships with the fonts in `site/public/fonts/LICENSE.txt`.
 
 Interface icons from [Moji](https://mojilibrary.com) (smooth set), MIT licensed, by Jordan Philips.
 
+## Liquid Glass (website only, /glass)
+
+Glass controls from [Liquid Glass](https://github.com/bilalgursen/liquid-glass) by Bilal Gürsen, MIT licensed, copied
+verbatim into `site/src/components/liquid-glass/`. Uses [UI SDK](https://www.npmjs.com/package/@ui-sdk/react) and React.
+
 ## Astro (website build tool)
 
 The website is built with [Astro](https://astro.build), MIT licensed.
