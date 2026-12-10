@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/clean.css';
 import '../styles/systm.css';
 import '../styles/glass.css';
 import Icon from '../components/Icon.astro';
@@ -9,13 +10,14 @@ import { config } from '../config.ts';
 interface Props {
   title?: string;
   description?: string;
-  /** Which look to render: Raycast-like (default), Liquid Glass controls (/glass) or systm's dark theme (/systm). */
-  look?: 'raycast' | 'glass' | 'systm';
+  /** Which look to render: the clean Vercel/Cloudflare look (default), Liquid Glass controls on the original
+   *  Raycast-like base (/glass) or systm's dark theme (/systm). */
+  look?: 'clean' | 'glass' | 'systm';
   noindex?: boolean;
 }
 const {
   title,
-  look = 'raycast',
+  look = 'clean',
   noindex = false,
   description = `${config.appName} removes tracking from every link you copy. Paste a link to see what it gives away about you.`,
 } = Astro.props;
@@ -38,7 +40,7 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
   <meta name="referrer" content="no-referrer">
   {noindex && <meta name="robots" content="noindex">}
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#07080a">
+  <meta name="theme-color" content={look === 'clean' ? '#000000' : '#07080a'}>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -51,7 +53,7 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
   {['/', '/glass', '/systm'].includes(path) && (
     <nav class="look-switch" aria-label="Compare looks">
       <span>Look</span>
-      <a href="/" aria-current={look === 'raycast' ? 'page' : undefined}>Raycast</a>
+      <a href="/" aria-current={look === 'clean' ? 'page' : undefined}>Clean</a>
       <a href="/glass" aria-current={look === 'glass' ? 'page' : undefined}>Glass</a>
       <a href="/systm" aria-current={look === 'systm' ? 'page' : undefined}>systm</a>
     </nav>

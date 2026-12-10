@@ -13,6 +13,16 @@ text.
 Copyright (c) 2023 Vercel, in collaboration with basement.studio. Licensed under the SIL Open Font License 1.1; the full
 text ships with the fonts in `site/public/fonts/LICENSE.txt`.
 
+## Plus Jakarta Sans (website only, the clean look)
+
+Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). SIL Open Font
+License 1.1. Self-hosted from `site/public/fonts/PlusJakartaSans-Variable.woff2` (latin subset, via Fontsource).
+
+## JetBrains Mono (website only, the systm look)
+
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono). SIL Open Font
+License 1.1. Self-hosted from `site/public/fonts/JetBrainsMono-Variable.woff2` (latin subset, via Fontsource).
+
 ## Moji icons (website only)
 
 Interface icons from [Moji](https://mojilibrary.com) (smooth set), MIT licensed, by Jordan Philips.
