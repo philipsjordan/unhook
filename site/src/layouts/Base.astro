@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import '../styles/grid.css';
+import '../styles/glass.css';
 import Icon from '../components/Icon.astro';
 import AppleLogo from '../components/AppleLogo.astro';
 import { config } from '../config.ts';
@@ -9,7 +10,7 @@ interface Props {
   title?: string;
   description?: string;
   /** Which look to render: the Raycast-style default, or the Vercel-style grid being compared at /grid. */
-  look?: 'raycast' | 'grid';
+  look?: 'raycast' | 'glass' | 'grid';
   noindex?: boolean;
 }
 const {
@@ -49,7 +50,7 @@ const nav = [
 <body>
   <a class="visually-hidden" href="#main">Skip to content</a>
   <header class="nav">
-    <div class="nav-inner sq">
+    <div class="nav-inner sq" data-glass="0.8">
       <a class="brand" href="/" aria-label={`${config.appName} home`}>
         <span class="brand-mark"><Icon name="link" size={22} /></span>
         {config.appName}
@@ -66,13 +67,18 @@ const nav = [
   <main id="main">
     <slot />
   </main>
-  {(path === '/' || path === '/grid') && (
-    <nav class="look-switch" aria-label="Compare looks">
+  {['/', '/glass', '/grid'].includes(path) && (
+    <nav class="look-switch" aria-label="Compare looks" data-glass="0.7">
       <span>Look</span>
       <a href="/" aria-current={look === 'raycast' ? 'page' : undefined}>Raycast</a>
+      <a href="/glass" aria-current={look === 'glass' ? 'page' : undefined}>Glass</a>
       <a href="/grid" aria-current={look === 'grid' ? 'page' : undefined}>Grid</a>
     </nav>
   )}
+  <script>
+    // the glass look only: load the refraction code (a separate small file) and switch it on
+    if (document.documentElement.dataset.style === 'glass') import('../lib/glass.ts').then((m) => m.initGlass());
+  </script>
   <footer class="footer">
     <div class="wrap footer-inner">
       <nav aria-label="Footer">

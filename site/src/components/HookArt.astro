@@ -1,0 +1,89 @@
+---
+// The hero artwork for the Raycast-like angle: a big steel fishing hook on a line, swinging slowly left and right
+// behind the headline. It's lit from one side only, so mid-swing it sinks into shadow. Drawn as layered SVG
+// strokes for the metal (dark body, a soft sheen, broken specular glints, a faint iridescent edge), with film grain.
+// The swing is CSS; with reduced motion it hangs still.
+
+// One path for the hook: shank down from the eye, round the bend, up to the point.
+const hook = 'M400 212 L400 640 A150 150 0 0 1 100 640 L100 486';
+const tip = 'M84 492 L100 392 L116 492 Z';
+const barb = 'M100 470 L150 548 L137 556 L96 498 Z';
+---
+<div class="hook" aria-hidden="true">
+  <svg class="hook-svg" viewBox="0 -620 800 1420" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <mask id="hook-metal" maskUnits="userSpaceOnUse" x="0" y="-620" width="800" height="1420">
+        <path d={hook} fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="400" cy="180" r="30" fill="none" stroke="#fff" stroke-width="16" />
+        <path d={tip} fill="#fff" />
+        <path d={barb} fill="#fff" />
+      </mask>
+      <linearGradient id="hook-sheen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6d727c" />
+        <stop offset="0.35" stop-color="#2a2d33" />
+        <stop offset="0.7" stop-color="#16171b" />
+        <stop offset="1" stop-color="#3b3f47" />
+      </linearGradient>
+      <filter id="hook-soft"><feGaussianBlur stdDeviation="3" /></filter>
+      <filter id="hook-glint"><feGaussianBlur stdDeviation="0.7" /></filter>
+    </defs>
+
+    <g class="hook-swing">
+      <!-- the line, from far above -->
+      <line x1="400" y1="-620" x2="400" y2="150" stroke="oklch(0.75 0.02 260 / 0.35)" stroke-width="1.2" />
+      <!-- cast shadow, offset and blurred -->
+      <g transform="translate(26 30)" opacity="0.55" filter="url(#hook-soft)">
+        <path d={hook} fill="none" stroke="#000" stroke-width="34" stroke-linecap="round" />
+      </g>
+      <!-- metal -->
+      <g mask="url(#hook-metal)">
+        <rect x="0" y="0" width="800" height="900" fill="url(#hook-sheen)" />
+        <!-- the dark side of the wire -->
+        <g transform="translate(7 5)" filter="url(#hook-soft)">
+          <path d={hook} fill="none" stroke="#050507" stroke-width="16" />
+          <circle cx="400" cy="180" r="30" fill="none" stroke="#050507" stroke-width="8" />
+        </g>
+        <!-- soft sheen on the lit side -->
+        <g transform="translate(-7 -5)" filter="url(#hook-soft)" opacity="0.8">
+          <path d={hook} fill="none" stroke="#9aa1ad" stroke-width="7" />
+          <circle cx="400" cy="180" r="30" fill="none" stroke="#9aa1ad" stroke-width="4" />
+        </g>
+        <!-- broken specular glints: the reflections that make it read as polished metal -->
+        <g transform="translate(-8 -6)" filter="url(#hook-glint)">
+          <path d={hook} fill="none" stroke="#f2f5fa" stroke-width="2.4" stroke-dasharray="90 26 14 70 160 40 22 120" />
+          <circle cx="400" cy="180" r="30" fill="none" stroke="#f2f5fa" stroke-width="2" stroke-dasharray="30 22 8 40" />
+        </g>
+        <!-- a faint iridescent edge, the accent colour bent off the steel -->
+        <g transform="translate(5 3)" filter="url(#hook-glint)" opacity="0.55">
+          <path d={hook} fill="none" style="stroke: oklch(0.62 0.2 var(--hue))" stroke-width="2" stroke-dasharray="40 90 120 60" />
+        </g>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<style>
+  .hook {
+    position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden;
+    /* the light comes from the upper right: swinging left, the hook sinks into shadow */
+    mask-image: radial-gradient(38% 70% at 62% 34%, #000 25%, oklch(0 0 0 / 0.35) 60%, transparent 92%);
+    -webkit-mask-image: radial-gradient(38% 70% at 62% 34%, #000 25%, oklch(0 0 0 / 0.35) 60%, transparent 92%);
+  }
+  /* 760px wide = 0.95px per unit: the eye (y 150) lands ~110px from the top, the bend behind the paste bar */
+  .hook-svg { position: absolute; left: 50%; top: -620px; width: 760px; height: auto; transform: translateX(-46%); transform-origin: 50% 731px; }
+  @media (max-width: 700px) {
+    .hook-svg { transform: translateX(-46%) scale(0.62); }
+  }
+  .hook-swing {
+    transform-box: view-box;
+    transform-origin: 400px -620px;
+    animation: swing 7s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+  @keyframes swing {
+    from { transform: rotate(-13deg); }
+    to { transform: rotate(13deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hook-swing { animation: none; transform: rotate(6deg); }
+  }
+</style>

@@ -5,18 +5,20 @@ import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import AppPitch from './AppPitch.astro';
 import HeroArt from './HeroArt.astro';
+import HookArt from './HookArt.astro';
 import { examples } from '../lib/data.ts';
 import { logo } from '../lib/platforms.ts';
 
 const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
 ---
 <section class="hero">
-  <HeroArt />
+  <HookArt />
+  <div class="hero-threads"><HeroArt /></div>
   <div class="hero-inner wrap">
     <h1>Every link you share<br /> is telling on you.</h1>
     <p class="lead">Links carry hidden tags that say who shared them, with whom and from&nbsp;where. Paste one and see what it gives away.</p>
 
-    <form id="dx-form" class="dx-bar sq" novalidate autocomplete="off">
+    <form id="dx-form" class="dx-bar sq" novalidate autocomplete="off" data-glass="1">
       <Icon name="link" size={18} class="dx-bar-icon" />
       <label for="dx-input" class="visually-hidden">Link to check</label>
       <input id="dx-input" type="text" inputmode="url" placeholder="Paste a link…" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go" />
@@ -39,7 +41,7 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
 
 <section id="dx-result" class="dx-result" hidden aria-label="Result">
   <div class="narrow dx-stack">
-    <div class="dx-window panel sq">
+    <div class="dx-window panel sq" data-glass="0.6">
       <div class="dx-head">
         <p class="dx-summary" id="dx-summary" aria-live="polite"></p>
         <button class="btn btn-primary btn-sm sq" id="dx-copy" type="button">
@@ -244,6 +246,7 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
 
 <style is:global>
   .hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -72px; padding: clamp(150px, 18vw, 210px) 0 clamp(64px, 8vw, 96px); }
+  .hero-threads { display: none; }
   .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; }
   .hero-inner h1 { text-shadow: 0 2px 30px oklch(0 0 0 / 0.35); }
   .hero-inner .lead { max-width: 520px; text-shadow: 0 1px 16px oklch(0 0 0 / 0.5); }
