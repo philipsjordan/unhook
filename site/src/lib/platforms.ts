@@ -10,6 +10,8 @@ export interface Platform {
   kind: 'site' | 'redirect' | 'tool';
   /** SVG path on a 24×24 grid, when simple-icons has the brand. */
   logo?: string;
+  /** The brand colour from simple-icons ("FF0000"), for coloured icon tiles. */
+  hex?: string;
   domains: string[];
   /** What gets removed, as parameter names (prefixes end in "_" or "*"). */
   removes: { name: string; info?: Info }[];
@@ -79,11 +81,12 @@ const tools: { id: string; name: string; icon?: string; params: string[] }[] = [
   { id: 'aliexpress', name: 'AliExpress', params: ['spm', 'scm'] },
 ];
 
-const bySlug = new Map<string, string>();
-for (const icon of Object.values(simpleIcons) as { slug?: string; path?: string }[]) {
-  if (icon && icon.slug && icon.path) bySlug.set(icon.slug, icon.path);
+const bySlug = new Map<string, { path: string; hex: string }>();
+for (const icon of Object.values(simpleIcons) as { slug?: string; path?: string; hex?: string }[]) {
+  if (icon && icon.slug && icon.path) bySlug.set(icon.slug, { path: icon.path, hex: icon.hex ?? '' });
 }
-export const logo = (slug?: string) => (slug ? bySlug.get(slug) : undefined);
+export const logo = (slug?: string) => (slug ? bySlug.get(slug)?.path : undefined);
+export const brandHex = (slug?: string) => (slug ? bySlug.get(slug)?.hex : undefined);
 
 const globalInfo = (name: string): Info | undefined => trackers.global[name] ?? trackers.prefixes[name];
 
@@ -100,6 +103,7 @@ export const platforms: Platform[] = [
       name,
       kind: 'site' as const,
       logo: logo(slug),
+      hex: brandHex(slug),
       domains: domainsOf(s, s.id),
       removes: [...(s.params ?? []), ...(s.prefixes ?? [])].map((n) => ({ name: n, info: trackers.sites[s.id]?.[n] })),
       unwraps: rules.redirects.filter((r) => r.id === s.id).flatMap((r) => r.domains ?? []),
@@ -110,13 +114,14 @@ export const platforms: Platform[] = [
     .filter((r) => redirectNames[r.id])
     .map((r) => {
       const [name, slug] = redirectNames[r.id];
-      return { id: r.id, name, kind: 'redirect' as const, logo: logo(slug), domains: domainsOf(r, r.id), removes: [], unwraps: r.domains ?? [`${r.id}.*`] };
+      return { id: r.id, name, kind: 'redirect' as const, logo: logo(slug), hex: brandHex(slug), domains: domainsOf(r, r.id), removes: [], unwraps: r.domains ?? [`${r.id}.*`] };
     }),
   ...tools.map((t) => ({
     id: t.id,
     name: t.name,
     kind: 'tool' as const,
     logo: logo(t.icon),
+    hex: brandHex(t.icon),
     domains: [],
     removes: t.params.map((n) => ({ name: n, info: globalInfo(n) })),
     unwraps: [],

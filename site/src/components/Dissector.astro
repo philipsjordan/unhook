@@ -15,8 +15,8 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
   <HookArt />
   <div class="hero-threads"><HeroArt /></div>
   <div class="hero-inner wrap">
-    <h1>Every link you share<br /> is telling on you.</h1>
-    <p class="lead">Links carry hidden tags that say who shared them, with whom and from&nbsp;where. Paste one and see what it gives away.</p>
+    <h1>Every link has<br /> a hook in it.</h1>
+    <p class="lead">Apps hide tags in the links you share that say who shared them, with whom and from&nbsp;where. Paste one to see them, and get it back clean.</p>
 
     <form id="dx-form" class="dx-bar sq" novalidate autocomplete="off" data-glass="1">
       <Icon name="link" size={18} class="dx-bar-icon" />
@@ -248,7 +248,8 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
   .hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -72px; padding: clamp(150px, 18vw, 210px) 0 clamp(64px, 8vw, 96px); }
   .hero-threads { display: none; }
   .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; }
-  .hero-inner h1 { text-shadow: 0 2px 30px oklch(0 0 0 / 0.35); }
+  /* Geist, set big and tight; a hair lighter than bold reads more refined at this size */
+  .hero-inner h1 { font-size: clamp(46px, 7.6vw, 96px); font-weight: 580; line-height: 0.95; letter-spacing: -0.055em; text-shadow: 0 2px 40px oklch(0 0 0 / 0.55); }
   .hero-inner .lead { max-width: 520px; text-shadow: 0 1px 16px oklch(0 0 0 / 0.5); }
 
   /* the paste field, as a command bar */

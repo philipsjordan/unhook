@@ -3,7 +3,7 @@ import '../styles/global.css';
 import '../styles/grid.css';
 import '../styles/glass.css';
 import Icon from '../components/Icon.astro';
-import AppleLogo from '../components/AppleLogo.astro';
+import NavBar from '../components/NavBar.astro';
 import { config } from '../config.ts';
 
 interface Props {
@@ -19,14 +19,9 @@ const {
   noindex = false,
   description = `${config.appName} removes tracking from every link you copy. Paste a link to see what it gives away about you.`,
 } = Astro.props;
-const pageTitle = title ? `${title} · ${config.appName}` : `${config.appName}: links without the tracking`;
+const pageTitle = title ? `${title} · ${config.appName}` : `${config.appName}: every link has a hook in it`;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = new URL(Astro.url.pathname, config.siteURL).href;
-const nav = [
-  { href: '/platforms', label: 'Platforms' },
-  { href: '/raycast', label: 'Raycast' },
-  { href: '/privacy', label: 'Privacy' },
-];
 ---
 <!doctype html>
 <html lang="en" data-style={look}>
@@ -49,21 +44,7 @@ const nav = [
 </head>
 <body>
   <a class="visually-hidden" href="#main">Skip to content</a>
-  <header class="nav">
-    <div class="nav-inner sq" data-glass="0.8">
-      <a class="brand" href="/" aria-label={`${config.appName} home`}>
-        <span class="brand-mark"><Icon name="link" size={22} /></span>
-        {config.appName}
-      </a>
-      <nav class="nav-links" aria-label="Main">
-        {nav.map((n) => <a class="nav-link" href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
-      </nav>
-      <div class="nav-right">
-        <a class="nav-link gh" href={config.githubURL}>GitHub</a>
-        <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><AppleLogo />Download</a>
-      </div>
-    </div>
-  </header>
+  <NavBar path={path} />
   <main id="main">
     <slot />
   </main>
