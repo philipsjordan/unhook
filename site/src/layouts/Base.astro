@@ -49,17 +49,13 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
     <slot />
   </main>
   {['/', '/glass', '/grid'].includes(path) && (
-    <nav class="look-switch" aria-label="Compare looks" data-glass="0.7">
+    <nav class="look-switch" aria-label="Compare looks">
       <span>Look</span>
       <a href="/" aria-current={look === 'raycast' ? 'page' : undefined}>Raycast</a>
       <a href="/glass" aria-current={look === 'glass' ? 'page' : undefined}>Glass</a>
       <a href="/grid" aria-current={look === 'grid' ? 'page' : undefined}>Grid</a>
     </nav>
   )}
-  <script>
-    // the glass look only: load the refraction code (a separate small file) and switch it on
-    if (document.documentElement.dataset.style === 'glass') import('../lib/glass.ts').then((m) => m.initGlass());
-  </script>
   <footer class="footer">
     <div class="wrap footer-inner">
       <nav aria-label="Footer">

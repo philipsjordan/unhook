@@ -4,14 +4,23 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --port 5190",
-    "build": "astro build",
+    "build": "astro build && node scripts/csp-hashes.mjs",
     "preview": "astro preview --port 5190",
     "test": "node --test --experimental-strip-types src/lib/cleaner.test.ts"
   },
   "dependencies": {
-    "astro": "7.3.5"
+    "@astrojs/react": "^7.1.10",
+    "@ui-sdk/core": "^0.1.0-beta.13",
+    "@ui-sdk/react": "^0.1.0-beta.13",
+    "astro": "7.3.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "simple-icons": "^16.40.0"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "simple-icons": "^16.40.0",
+    "tailwindcss": "^4.3.5"
   }
 }

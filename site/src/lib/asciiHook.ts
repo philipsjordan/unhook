@@ -3,8 +3,8 @@
 // Lit from the upper right: as it swings left it sinks into shadow. Used at build time (first frame, no JS needed)
 // and in the browser (the animation). Pure: no DOM.
 
-export const COLS = 64;
-export const ROWS = 60;
+export const COLS = 108; // wide enough that the swing never reaches the edges (same cell size as before)
+export const ROWS = 61;
 
 // World units. The hook: eye ring, shank, round bend, point with a barb, all a round wire.
 const R = 21; // wire radius
@@ -14,12 +14,13 @@ const BEND = { cx: 268, cy: 600, r: 132 };
 const POINT = { x: 136, y0: 600, y1: 470 };
 const TIP = { x: 136, y0: 470, y1: 382 }; // tapers to nothing
 const BARB = { x0: 138, y0: 458, x1: 184, y1: 534 }; // tapers from 11 to 0
-const PIVOT = { x: 400, y: -900 };
+const PIVOT = { x: 400, y: -700 };
 // what part of the world the character grid shows
-const VIEW = { x0: 70, y0: -40, x1: 560, y1: 780 };
+const VIEW = { x0: -140, y0: -40, x1: 690, y1: 800 };
 
 // darkest to brightest; on a dark page denser characters read brighter
-const RAMP = " .'`,:;-~=+*cxoaO#%@";
+// an even ramp: neighbouring steps look alike, so cells don't flicker between very different glyphs as it moves
+const RAMP = ' .:-=+*#%@';
 
 type Hit = { d: number; r: number; nx: number; ny: number } | null;
 
@@ -90,16 +91,15 @@ export function frame(angle: number): string {
       const diffuse = Math.max(0, nx * L.x + ny * L.y + nz * L.z);
       const spec = Math.pow(Math.max(0, 2 * diffuse * nz - L.z), 18); // a hard glint, like polished metal
       const rim = Math.pow(1 - nz, 3) * 0.35; // a little reflected light at the edges
-      // spotlight: bright on the right, falling into shadow towards the left
-      const sx = (wx - VIEW.x0) / (VIEW.x1 - VIEW.x0);
-      const light = Math.max(0.3, Math.min(1, 0.2 + sx * 1.3));
-      const b = Math.min(1, (0.12 + 0.55 * diffuse + 0.9 * spec + rim) * light);
+      // light from above: the hook darkens towards the bend (the CSS gradient over it does the rest)
+      const light = Math.max(0.45, Math.min(1, 1.15 - (hy - 150) / 900));
+      const b = Math.min(1, (0.14 + 0.55 * diffuse + 0.9 * spec + rim) * light);
       line += RAMP[Math.max(1, Math.round(b * (RAMP.length - 1)))];
     }
-    lines.push(line.replace(/\s+$/, ''));
+    lines.push(line); // full width, so the block's centre is the view's centre
   }
   return lines.join('\n');
 }
 
 /** The swing: a slow pendulum, in radians, `t` in seconds. */
-export const swing = (t: number) => 0.24 * Math.sin((t * 2 * Math.PI) / 7.5) + 0.02;
+export const swing = (t: number) => 0.14 * Math.sin((t * 2 * Math.PI) / 7.5);

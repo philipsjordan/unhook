@@ -4,10 +4,15 @@
 import Icon from './Icon.astro';
 import AppleLogo from './AppleLogo.astro';
 import { config } from '../config.ts';
+import GlassLink from './glass/GlassLink.tsx';
+import { logo } from '../lib/platforms.ts';
+const glass = Astro.url.pathname.replace(/\/$/, '') === '/glass';
 ---
 <div class="pitch">
   <p class="title center pitch-title"><span>{config.appName} does this for every link you copy.</span><span>Automatically, in your menu bar.</span></p>
-  <a class="btn btn-primary sq pitch-desktop" href={config.downloadURL}><AppleLogo />Download for Mac</a>
+  {glass
+    ? <span class="pitch-desktop"><GlassLink client:visible href={config.downloadURL} label="Download for Mac" icon={logo('apple')} material="tinted" size="md" className="bg-[oklch(0.62_0.21_25)] text-white" /></span>
+    : <a class="btn btn-primary sq pitch-desktop" href={config.downloadURL}><AppleLogo />Download for Mac</a>}
   <button class="btn btn-primary sq pitch-phone" type="button" data-get-it>
     <Icon name="laptop" /><span>Get it for your Mac</span>
   </button>

@@ -1,0 +1,12 @@
+/* Tailwind for the Liquid Glass components only (src/components/liquid-glass, MIT, github.com/bilalgursen/liquid-glass).
+   No preflight reset, and only the classes those files use, so the rest of the site keeps its own styles.
+   Loaded only on pages that use a glass island. Dark variants follow the glass look, not the OS. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none); /* unlayered: the site's base rules (button { color: inherit }) would otherwise win */
+@source "../components/liquid-glass";
+@source "../components/glass";
+@custom-variant dark (&:where([data-style=glass], [data-style=glass] *));
+
+/* The part of Tailwind's reset these buttons rely on, for glass buttons only (zero specificity, so the
+   components' own classes still win): no browser button border or padding. */
+:where([data-glass-host]) { border: 0 solid; padding-block: 0; background-clip: padding-box; font: inherit; line-height: inherit; }

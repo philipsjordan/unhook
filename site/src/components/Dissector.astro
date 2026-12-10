@@ -8,6 +8,10 @@ import HeroArt from './HeroArt.astro';
 import HookArt from './HookArt.astro';
 import { examples } from '../lib/data.ts';
 import { logo } from '../lib/platforms.ts';
+import GlassSubmit from './glass/GlassSubmit.tsx';
+import GlassChip from './glass/GlassChip.tsx';
+
+const glass = Astro.url.pathname.replace(/\/$/, '') === '/glass'; // Liquid Glass controls on the glass look
 
 // one row of examples; the others (Spotify, Figma) stay in data.ts for later
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
@@ -20,18 +24,20 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <h1>Every link has<br /> a hook in it.</h1>
     <p class="lead">Apps hide tags in the links you share that say who shared them, with whom and from&nbsp;where. Paste one to see them, and get it back clean.</p>
 
-    <form id="dx-form" class="dx-bar sq" novalidate autocomplete="off" data-glass="1">
+    <form id="dx-form" class="dx-bar sq" novalidate autocomplete="off">
       <Icon name="link" size={18} class="dx-bar-icon" />
       <label for="dx-input" class="visually-hidden">Link to check</label>
       <input id="dx-input" type="text" inputmode="url" placeholder="Paste a link…" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go" />
       <span class="dx-keys" aria-hidden="true"><kbd>⌘</kbd><kbd>V</kbd></span>
-      <button class="btn btn-primary sq" type="submit">Clean</button>
+      {glass ? <GlassSubmit client:load label="Clean" /> : <button class="btn btn-primary sq" type="submit">Clean</button>}
     </form>
 
     <div class="dx-try">
       <p class="dx-try-label">Or try one</p>
       <div class="dx-chips">
-        {chips.map((c) => (
+        {chips.map((c) => glass ? (
+          <GlassChip client:visible url={c.url} label={c.label} icon={c.path} />
+        ) : (
           <button type="button" class="dx-chip" data-url={c.url}>
             {c.path && <Logo path={c.path} size={13} />}
             {c.label}
@@ -45,7 +51,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 
 <section id="dx-result" class="dx-result" hidden aria-label="Result">
   <div class="narrow dx-stack">
-    <div class="dx-window panel sq" data-glass="0.6">
+    <div class="dx-window panel sq">
       <div class="dx-head">
         <p class="dx-summary" id="dx-summary" aria-live="polite"></p>
         <button class="btn btn-primary btn-sm sq" id="dx-copy" type="button">
@@ -211,12 +217,13 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     show(input.value);
   });
   input.addEventListener('paste', () => setTimeout(() => show(input.value), 0));
-  document.querySelectorAll<HTMLButtonElement>('.dx-chip').forEach((chip) =>
-    chip.addEventListener('click', () => {
-      input.value = chip.dataset.url ?? '';
-      show(input.value);
-    }),
-  );
+  // on the document, so chips rendered later (the glass look's islands) work too
+  document.addEventListener('click', (e) => {
+    const chip = (e.target as Element).closest<HTMLElement>('.dx-chip');
+    if (!chip?.dataset.url) return;
+    input.value = chip.dataset.url;
+    show(input.value);
+  });
 
   async function copy(text: string) {
     try {
@@ -249,14 +256,14 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 </script>
 
 <style is:global>
-  .hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -72px; padding: clamp(150px, 18vw, 210px) 0 clamp(64px, 8vw, 96px); }
+  .hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -65px; padding: clamp(112px, 12vw, 156px) 0 clamp(64px, 8vw, 96px); }
   .hero-threads { display: none; }
   .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; position: relative; }
   /* a soft pool of dark behind the text, so it reads over the hook */
   .hero-inner::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 40px; width: min(900px, 100%); height: 420px; transform: translateX(-50%);
     background: radial-gradient(closest-side, oklch(0.07 0 0 / 0.55), transparent); pointer-events: none; }
   /* Geist, set big and tight; a hair lighter than bold reads more refined at this size */
-  .hero-inner h1 { font-size: clamp(46px, 7.6vw, 96px); font-weight: 580; line-height: 0.95; letter-spacing: -0.055em; text-shadow: 0 2px 40px oklch(0 0 0 / 0.55); }
+  .hero-inner h1 { font-size: clamp(38px, 5.8vw, 74px); font-weight: 580; line-height: 0.98; letter-spacing: -0.055em; text-shadow: 0 2px 40px oklch(0 0 0 / 0.55); }
   .hero-inner .lead { max-width: 520px; text-shadow: 0 1px 16px oklch(0 0 0 / 0.5); }
 
   /* the paste field, as a command bar */
@@ -338,7 +345,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .dx-row, .dx-sec, .dx-stack > :last-child { opacity: 1; transform: none; animation: none !important; }
   }
   @media (max-width: 600px) {
-    .hero { padding-top: 130px; }
+    .hero { padding-top: 104px; }
     .dx-chips { justify-content: flex-start; mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
     .dx-bar { padding-left: 14px; }
     .dx-bar-icon, .dx-keys { display: none; }

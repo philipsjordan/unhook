@@ -7,6 +7,7 @@ import AppleLogo from './AppleLogo.astro';
 import Logo from './Logo.astro';
 import { platforms, logo } from '../lib/platforms.ts';
 import { config } from '../config.ts';
+import GlassLink from './glass/GlassLink.tsx';
 
 interface Props {
   path: string;
@@ -30,9 +31,11 @@ const tools = pick(['google-ads', 'meta-ads', 'google-analytics', 'mailchimp', '
 const raycast = logo('raycast');
 const github = logo('github');
 const xLogo = logo('x');
+const apple = logo('apple');
+const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
 ---
 <header class="nav">
-  <div class="nav-inner sq" data-glass="0.8">
+  <div class="nav-inner sq">
     <a class="brand" href="/" aria-label={`${config.appName} home`}>
       <span class="brand-mark"><Icon name="link" size={22} /></span>
       {config.appName}
@@ -75,8 +78,17 @@ const xLogo = logo('x');
     <div class="nav-right">
       <a class="nav-icon" href={config.githubURL} aria-label="GitHub">{github && <Logo path={github} size={17} />}</a>
       <a class="nav-icon" href={config.xURL} aria-label="X">{xLogo && <Logo path={xLogo} size={15} />}</a>
-      <a class="btn btn-secondary btn-sm sq nav-raycast" href="/raycast">{raycast && <Logo path={raycast} size={14} />}Raycast</a>
-      <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><AppleLogo />Download</a>
+      {glass ? (
+        <>
+          <span class="nav-raycast"><GlassLink client:load href="/raycast" label="Raycast" icon={raycast} material="tinted" className="bg-white/12 text-white" /></span>
+          <GlassLink client:load href={config.downloadURL} label="Download" icon={apple} material="tinted" className="bg-[oklch(0.62_0.21_25)] text-white" />
+        </>
+      ) : (
+        <>
+          <a class="btn btn-secondary btn-sm sq nav-raycast" href="/raycast">{raycast && <Logo path={raycast} size={14} />}Raycast</a>
+          <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><AppleLogo />Download</a>
+        </>
+      )}
     </div>
   </div>
 </header>
