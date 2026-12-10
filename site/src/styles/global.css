@@ -97,7 +97,7 @@ section { padding-block: clamp(80px, 11vw, 140px); }
 
 /* Two-tone section title: a white statement, then a grey line under it */
 .title { display: grid; gap: 2px; font-size: clamp(20px, 2.3vw, 24px); line-height: 1.3; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; margin: 0 0 clamp(40px, 5vw, 64px); }
-.title > span:last-child { color: var(--fg-3); }
+.title > span:last-child:not(:first-child) { color: var(--fg-3); }
 .title.center { text-align: center; justify-items: center; }
 .title.big { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.15; letter-spacing: -0.035em; font-weight: 600; }
 

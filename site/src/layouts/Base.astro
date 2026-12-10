@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import '../styles/grid.css';
+import '../styles/systm.css';
 import '../styles/glass.css';
 import Icon from '../components/Icon.astro';
 import NavBar from '../components/NavBar.astro';
@@ -9,8 +9,8 @@ import { config } from '../config.ts';
 interface Props {
   title?: string;
   description?: string;
-  /** Which look to render: the Raycast-style default, or the Vercel-style grid being compared at /grid. */
-  look?: 'raycast' | 'glass' | 'grid';
+  /** Which look to render: Raycast-like (default), Liquid Glass controls (/glass) or systm's dark theme (/systm). */
+  look?: 'raycast' | 'glass' | 'systm';
   noindex?: boolean;
 }
 const {
@@ -48,12 +48,12 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
   <main id="main">
     <slot />
   </main>
-  {['/', '/glass', '/grid'].includes(path) && (
+  {['/', '/glass', '/systm'].includes(path) && (
     <nav class="look-switch" aria-label="Compare looks">
       <span>Look</span>
       <a href="/" aria-current={look === 'raycast' ? 'page' : undefined}>Raycast</a>
       <a href="/glass" aria-current={look === 'glass' ? 'page' : undefined}>Glass</a>
-      <a href="/grid" aria-current={look === 'grid' ? 'page' : undefined}>Grid</a>
+      <a href="/systm" aria-current={look === 'systm' ? 'page' : undefined}>systm</a>
     </nav>
   )}
   <footer class="footer">
