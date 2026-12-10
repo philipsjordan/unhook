@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
+import { logo } from '../lib/platforms.ts';
+import { config } from '../config.ts';
+
+const raycast = logo('raycast');
+const commands = [
+  { icon: 'clipboard-check', title: 'Paste Clean', hotkey: '⌥ ⌘ V', text: 'Pastes the link on your clipboard without its trackers. Give it a hotkey and use it instead of ⌘V.' },
+  { icon: 'clipboard', title: 'Clean Clipboard', text: 'Cleans the link on your clipboard in place, ready to paste anywhere.' },
+  { icon: 'keyboard', title: 'Clean Selected Text', text: 'Cleans every link in the text you’ve selected, in any app.' },
+  { icon: 'link', title: 'Clean a Link', text: 'Paste a link, see what it gives away, copy the clean one.' },
+  { icon: 'menu', title: 'Menu bar', text: 'A counter, the last cleaned link, and a switch to clean every link you copy automatically.' },
+];
+---
+<Base title="Raycast" description={`${config.appName} for Raycast: clean links from your keyboard. Coming soon.`}>
+  <section class="rc-hero">
+    <div class="narrow rc-head">
+      <span class="rc-logo sq">{raycast && <Logo path={raycast} size={28} />}</span>
+      <p class="eyebrow">Coming soon</p>
+      <h1>{config.appName} for Raycast</h1>
+      <p class="lead">The same cleaner, from your keyboard. Free, like the app, and using the same rules.</p>
+    </div>
+  </section>
+  <section class="rc-list">
+    <div class="narrow">
+      <ul class="commands">
+        {commands.map((c) => (
+          <li class="card sq">
+            <span class="cmd-icon sq"><Icon name={c.icon} size={18} /></span>
+            <div class="cmd-text">
+              <h3>{c.title} {c.hotkey && <kbd>{c.hotkey}</kbd>}</h3>
+              <p class="sub">{c.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="rc-note small sub">Hotkeys are suggestions; you set your own in Raycast. Want to know when it’s out? Watch the <a href={config.githubURL}>GitHub repo</a>.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .rc-hero { padding-bottom: 24px; }
+  .rc-head { display: grid; gap: 12px; justify-items: center; text-align: center; }
+  .rc-logo { --r: 14px; display: grid; place-items: center; width: 56px; height: 56px; background: oklch(0.6 0.22 25); color: #fff; margin-bottom: 8px; }
+  .rc-list { padding-top: 16px; }
+  .commands { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .commands li { --r: 16px; display: flex; gap: 14px; align-items: flex-start; }
+  .cmd-icon { --r: 10px; flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--bg-2); }
+  .cmd-text { display: grid; gap: 4px; }
+  .cmd-text h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  kbd { font-family: var(--font); font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 -1px 0 var(--line-2); color: var(--fg-2); }
+  .rc-note { margin-top: 20px; text-align: center; }
+  .rc-note a { color: var(--accent-fg); }
+</style>

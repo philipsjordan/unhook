@@ -1,0 +1,48 @@
+---
+// "Unhook does this for you": Download on a Mac, "Get it for your Mac" on a phone (share sheet or copied link;
+// there's no email backend).
+import Icon from './Icon.astro';
+import { config } from '../config.ts';
+---
+<div class="pitch card sq">
+  <div class="pitch-text">
+    <h3>{config.appName} does this automatically, for every link you copy.</h3>
+    <p class="sub small">A small Mac app in your menu bar. Free and open source, macOS {config.minMacOS} or later.</p>
+  </div>
+  <div class="pitch-actions">
+    <a class="btn btn-primary sq pitch-desktop" href={config.downloadURL}><Icon name="download" />Download for Mac</a>
+    <button class="btn btn-primary sq pitch-phone" type="button" data-get-it>
+      <Icon name="laptop" /><span>Get it for your Mac</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  // On a phone: send yourself the link with the share sheet, or copy it.
+  document.querySelectorAll<HTMLButtonElement>('[data-get-it]').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const url = location.origin + '/';
+      const label = btn.querySelector('span');
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: document.title, text: 'Clean links on my Mac', url });
+          return;
+        }
+        await navigator.clipboard.writeText(url);
+        if (label) label.textContent = 'Link copied. Open it on your Mac';
+      } catch {
+        /* share sheet closed */
+      }
+    }),
+  );
+</script>
+
+<style>
+  .pitch { --r: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding: 20px 22px; }
+  .pitch-text { display: grid; gap: 4px; max-width: 420px; }
+  .pitch-phone { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .pitch-desktop { display: none; }
+    .pitch-phone { display: inline-flex; }
+  }
+</style>

@@ -1,0 +1,17 @@
+{
+  "name": "unhook-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 5190",
+    "build": "astro build",
+    "preview": "astro preview --port 5190",
+    "test": "node --test --experimental-strip-types src/lib/cleaner.test.ts"
+  },
+  "dependencies": {
+    "astro": "7.3.5"
+  },
+  "devDependencies": {
+    "simple-icons": "^16.40.0"
+  }
+}

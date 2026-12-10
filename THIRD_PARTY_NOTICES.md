@@ -1,0 +1,22 @@
+# Third-party notices
+
+## Simple Icons (website only)
+
+Brand logos on the website (`site/`) come from [Simple Icons](https://simpleicons.org) 16.40.0, released under
+[CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md). The logos themselves are trademarks of
+their owners. They're shown only to say which platforms Unhook cleans links from; it doesn't imply endorsement.
+Brands Simple Icons doesn't carry (LinkedIn, Amazon, Outlook, Bing, Slack and some ad and email tools) appear as plain
+text.
+
+## Geist and Geist Mono (website only)
+
+Copyright (c) 2023 Vercel, in collaboration with basement.studio. Licensed under the SIL Open Font License 1.1; the full
+text ships with the fonts in `site/public/fonts/LICENSE.txt`.
+
+## Moji icons (website only)
+
+Interface icons from [Moji](https://mojilibrary.com) (smooth set), MIT licensed, by Jordan Philips.
+
+## Astro (website build tool)
+
+The website is built with [Astro](https://astro.build), MIT licensed.

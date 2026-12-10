@@ -1,0 +1,264 @@
+{
+  "$comment": "What each part Unhook removes (and some it keeps) is for, in plain words. Shown on the website, later in the app and Raycast. Keys follow rules.json: 'global' params and 'prefixes' apply everywhere, 'sites' and 'redirects' by rule id, 'pathRewrites' by site id. Severity: high = identifies you or the person who shared the link; medium = ties your visit to a session, an email or a search; low = only says how you got there. 'kept' explains parts that stay because the link needs them.",
+  "version": 1,
+  "global": {
+    "gclid": { "owner": "Google", "what": "Google Ads click ID.", "reveals": "Ties your visit to the exact ad you clicked, so the advertiser and Google can follow what you do next.", "severity": "high" },
+    "gclsrc": { "owner": "Google", "what": "Says which Google ad product added the click ID.", "reveals": "That you arrived from a Google ad.", "severity": "low" },
+    "dclid": { "owner": "Google", "what": "Click ID from Google's display ad network (Campaign Manager).", "reveals": "Ties your visit to the banner ad you clicked.", "severity": "high" },
+    "gbraid": { "owner": "Google", "what": "Google Ads click ID for clicks from iPhone apps.", "reveals": "Links your visit to an ad click, in batches with other people's.", "severity": "medium" },
+    "wbraid": { "owner": "Google", "what": "Google Ads click ID for web visits that lead to app installs.", "reveals": "Links your visit to an ad click, in batches with other people's.", "severity": "medium" },
+    "gad_source": { "owner": "Google", "what": "Marks a click as coming from a Google ad.", "reveals": "That you arrived from a Google ad.", "severity": "low" },
+    "srsltid": { "owner": "Google", "what": "ID Google adds to shopping results.", "reveals": "Ties your visit to the Google Shopping result you clicked, so the shop can measure sales from it.", "severity": "medium" },
+    "_gl": { "owner": "Google", "what": "Google Analytics linker that carries your visitor ID from one site to another.", "reveals": "Lets the next site recognise you as the same visitor, across domains.", "severity": "high" },
+    "fbclid": { "owner": "Meta", "what": "Facebook click ID, added to links you open from Facebook or Instagram.", "reveals": "Lets Meta and the site match your visit to your click inside Facebook.", "severity": "high" },
+    "igshid": { "owner": "Meta", "what": "Instagram share ID.", "reveals": "Ties the link to the account that shared it and to everyone who opens it.", "severity": "high" },
+    "igsh": { "owner": "Meta", "what": "Instagram share ID (newer form).", "reveals": "Ties the link to the account that shared it and to everyone who opens it.", "severity": "high" },
+    "msclkid": { "owner": "Microsoft", "what": "Microsoft Advertising (Bing ads) click ID.", "reveals": "Ties your visit to the ad you clicked.", "severity": "high" },
+    "ttclid": { "owner": "TikTok", "what": "TikTok ads click ID.", "reveals": "Ties your visit to the TikTok ad you clicked.", "severity": "high" },
+    "twclid": { "owner": "X", "what": "X (Twitter) ads click ID.", "reveals": "Ties your visit to the promoted post you clicked.", "severity": "high" },
+    "li_fat_id": { "owner": "LinkedIn", "what": "LinkedIn ads click ID.", "reveals": "Lets the advertiser match your visit to your LinkedIn account's ad click.", "severity": "high" },
+    "yclid": { "owner": "Yandex", "what": "Yandex ads click ID.", "reveals": "Ties your visit to the ad you clicked.", "severity": "high" },
+    "rb_clickid": { "owner": "Ad networks", "what": "Click ID from an ad or affiliate network.", "reveals": "Ties your visit to the ad or affiliate link you clicked.", "severity": "high" },
+    "epik": { "owner": "Pinterest", "what": "Pinterest ads click ID.", "reveals": "Ties your visit to the promoted Pin you clicked.", "severity": "high" },
+    "sccid": { "owner": "Snap", "what": "Snapchat ads click ID.", "reveals": "Ties your visit to the Snapchat ad you clicked.", "severity": "high" },
+    "irclickid": { "owner": "Impact", "what": "Affiliate click ID from impact.com.", "reveals": "Ties your visit to the affiliate who sent you, so they get paid if you buy.", "severity": "medium" },
+    "wickedid": { "owner": "Wicked Reports", "what": "Marketing attribution click ID.", "reveals": "Ties your visit to the ad or email you clicked.", "severity": "medium" },
+    "mc_cid": { "owner": "Mailchimp", "what": "Mailchimp campaign ID.", "reveals": "Which newsletter you clicked in.", "severity": "medium" },
+    "mc_eid": { "owner": "Mailchimp", "what": "Mailchimp subscriber ID.", "reveals": "Who you are on the sender's mailing list, so anyone you forward the link to is counted as you.", "severity": "high" },
+    "_hsenc": { "owner": "HubSpot", "what": "HubSpot email tracking code.", "reveals": "Identifies you as the person the email was sent to.", "severity": "high" },
+    "_hsmi": { "owner": "HubSpot", "what": "HubSpot email message ID.", "reveals": "Which marketing email you clicked in.", "severity": "medium" },
+    "__hstc": { "owner": "HubSpot", "what": "HubSpot visitor ID, carried in the link.", "reveals": "Lets the next site recognise you as the same visitor.", "severity": "high" },
+    "__hssc": { "owner": "HubSpot", "what": "HubSpot session ID, carried in the link.", "reveals": "Ties this visit to your current browsing session.", "severity": "medium" },
+    "__hsfp": { "owner": "HubSpot", "what": "HubSpot browser fingerprint.", "reveals": "A hash of your browser's traits, used to recognise you.", "severity": "high" },
+    "hsctatracking": { "owner": "HubSpot", "what": "HubSpot button click tracking.", "reveals": "Which call-to-action button you clicked.", "severity": "medium" },
+    "mkt_tok": { "owner": "Adobe Marketo", "what": "Marketo email tracking token.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+    "_kx": { "owner": "Klaviyo", "what": "Klaviyo profile ID from a marketing email.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+    "vgo_ee": { "owner": "ActiveCampaign", "what": "Your email address, encoded.", "reveals": "Your email address, readable by the site you land on.", "severity": "high" },
+    "ml_subscriber": { "owner": "MailerLite", "what": "MailerLite subscriber ID.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+    "ml_subscriber_hash": { "owner": "MailerLite", "what": "MailerLite subscriber check code.", "reveals": "Confirms which subscriber you are.", "severity": "high" },
+    "_bta_tid": { "owner": "Oracle Bronto", "what": "Bronto email tracking ID.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+    "_bta_c": { "owner": "Oracle Bronto", "what": "Bronto campaign code.", "reveals": "Which marketing email you clicked in.", "severity": "medium" },
+    "oly_anon_id": { "owner": "Omeda", "what": "Omeda visitor ID.", "reveals": "Recognises you as the same visitor.", "severity": "high" },
+    "oly_enc_id": { "owner": "Omeda", "what": "Omeda subscriber ID, encoded.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+    "vero_id": { "owner": "Vero", "what": "Vero email recipient ID.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+    "vero_conv": { "owner": "Vero", "what": "Vero conversion tracking code.", "reveals": "Which email you clicked in.", "severity": "medium" },
+    "_openstat": { "owner": "Openstat", "what": "Ad campaign tag.", "reveals": "Which ad and site sent you.", "severity": "low" },
+    "ref_src": { "owner": "X", "what": "Says a link came from an embedded post or X button.", "reveals": "Which embed or widget you clicked.", "severity": "low" },
+    "ref_url": { "owner": "X", "what": "The page an embedded post was on.", "reveals": "The page you were reading when you clicked.", "severity": "low" },
+    "spm": { "owner": "Alibaba", "what": "AliExpress and Taobao position code.", "reveals": "Which page and spot you clicked from.", "severity": "low" },
+    "scm": { "owner": "Alibaba", "what": "AliExpress and Taobao content code.", "reveals": "Which recommendation or campaign you clicked.", "severity": "low" }
+  },
+  "prefixes": {
+    "utm_": { "owner": "Marketing tags", "what": "Campaign tags (source, medium, campaign, term, content), read by Google Analytics and most analytics tools.", "reveals": "Where you found the link: which newsletter, post or ad, sometimes which version you saw.", "severity": "low" },
+    "pk_": { "owner": "Matomo", "what": "Matomo campaign tags.", "reveals": "Which campaign or newsletter sent you.", "severity": "low" },
+    "mtm_": { "owner": "Matomo", "what": "Matomo campaign tags.", "reveals": "Which campaign or newsletter sent you.", "severity": "low" },
+    "itm_": { "owner": "The site itself", "what": "The site's own campaign tags for links between its pages.", "reveals": "Which part of the site you clicked from.", "severity": "low" },
+    "hsa_": { "owner": "HubSpot", "what": "HubSpot ad tracking (ad, group, campaign, network).", "reveals": "The exact ad you clicked.", "severity": "medium" }
+  },
+  "sites": {
+    "youtube": {
+      "si": { "owner": "Google", "what": "YouTube share ID.", "reveals": "Ties the link to your Google account, so YouTube can see who opens what you share.", "severity": "high" },
+      "feature": { "owner": "Google", "what": "How the link was shared (share button, youtu.be).", "reveals": "That the link came from a share.", "severity": "low" },
+      "pp": { "owner": "Google", "what": "Encoded context about how you found the video.", "reveals": "Can include the search or recommendation that led you to it.", "severity": "medium" },
+      "ab_channel": { "owner": "Google", "what": "The channel name, added by some browser extensions and apps.", "reveals": "Nothing much, it's just noise.", "severity": "low" }
+    },
+    "spotify": {
+      "si": { "owner": "Spotify", "what": "Spotify share ID.", "reveals": "Ties the link to your account, so Spotify can see who listens because of you.", "severity": "high" },
+      "context": { "owner": "Spotify", "what": "The playlist or album the song was shared from.", "reveals": "What you were listening to when you shared it.", "severity": "low" },
+      "nd": { "owner": "Spotify", "what": "A flag about opening the app.", "reveals": "Nothing much, it's just noise.", "severity": "low" }
+    },
+    "x": {
+      "s": { "owner": "X", "what": "The app you shared from (s=20 is the web, 46 is iPhone).", "reveals": "Which device you shared from.", "severity": "low" },
+      "t": { "owner": "X", "what": "X share token.", "reveals": "Ties the link to your account, so X knows who shared it with whom.", "severity": "high" },
+      "a": { "owner": "X", "what": "X share token (newer form).", "reveals": "Ties the link to your account and this share.", "severity": "high" }
+    },
+    "instagram": {
+      "igsh": { "owner": "Meta", "what": "Instagram share ID.", "reveals": "Ties the link to your account, so Instagram can suggest you to the people who open it.", "severity": "high" },
+      "igshid": { "owner": "Meta", "what": "Instagram share ID (older form).", "reveals": "Ties the link to your account and this share.", "severity": "high" },
+      "img_index": { "owner": "Meta", "what": "Which photo in a carousel you were on.", "reveals": "Only the photo number.", "severity": "low" }
+    },
+    "threads": {
+      "xmt": { "owner": "Meta", "what": "Threads share token.", "reveals": "Ties the link to your account and this share.", "severity": "high" },
+      "slof": { "owner": "Meta", "what": "A share flag Threads adds.", "reveals": "That the link came from a share.", "severity": "low" },
+      "igsh": { "owner": "Meta", "what": "Instagram share ID, also used by Threads.", "reveals": "Ties the link to your account.", "severity": "high" },
+      "igshid": { "owner": "Meta", "what": "Instagram share ID (older form).", "reveals": "Ties the link to your account.", "severity": "high" }
+    },
+    "facebook": {
+      "mibextid": { "owner": "Meta", "what": "ID of a share from the Facebook app.", "reveals": "Ties the link to the share and the app it came from.", "severity": "medium" },
+      "rdid": { "owner": "Meta", "what": "Facebook redirect ID.", "reveals": "Ties your visit to the share link you opened.", "severity": "medium" },
+      "share_url": { "owner": "Meta", "what": "The original share link, repeated.", "reveals": "Where the share came from.", "severity": "low" },
+      "__tn__": { "owner": "Meta", "what": "Facebook click tracking code.", "reveals": "What you clicked on and where on the page.", "severity": "medium" },
+      "sfnsn": { "owner": "Meta", "what": "Where the share came from (for example the mobile app).", "reveals": "Which app you shared from.", "severity": "low" },
+      "extid": { "owner": "Meta", "what": "External share ID.", "reveals": "Ties the link to this share.", "severity": "medium" },
+      "paipv": { "owner": "Meta", "what": "Facebook page view tracking.", "reveals": "Ties your visit to an earlier page view.", "severity": "medium" },
+      "eav": { "owner": "Meta", "what": "Encoded Facebook tracking data.", "reveals": "Ties your visit to your Facebook session.", "severity": "medium" },
+      "wtsid": { "owner": "Meta", "what": "Facebook session ID for shares.", "reveals": "Ties your visit to a session.", "severity": "medium" },
+      "_rdr": { "owner": "Meta", "what": "Redirect marker.", "reveals": "That you came through a Facebook redirect.", "severity": "low" },
+      "__cft__": { "owner": "Meta", "what": "Encoded click tracking token.", "reveals": "Ties the click to your account and the post it came from.", "severity": "high" },
+      "__xts__": { "owner": "Meta", "what": "Encoded tracking data.", "reveals": "Ties the click to your Facebook session.", "severity": "medium" }
+    },
+    "linkedin": {
+      "trk": { "owner": "LinkedIn", "what": "Where on LinkedIn you clicked (a profile, a feed post).", "reveals": "Which part of LinkedIn sent you.", "severity": "low" },
+      "trkinfo": { "owner": "LinkedIn", "what": "Extra click tracking details.", "reveals": "Details of what you clicked.", "severity": "medium" },
+      "trackingid": { "owner": "LinkedIn", "what": "LinkedIn click tracking ID.", "reveals": "Ties your visit to a specific click.", "severity": "medium" },
+      "lipi": { "owner": "LinkedIn", "what": "LinkedIn page view ID.", "reveals": "Ties your visit to the page you clicked from.", "severity": "medium" },
+      "refid": { "owner": "LinkedIn", "what": "LinkedIn reference ID.", "reveals": "Ties your visit to an earlier page or search.", "severity": "medium" },
+      "rcm": { "owner": "LinkedIn", "what": "Encoded member ID of the person who shared.", "reveals": "Who shared the link.", "severity": "high" },
+      "midtoken": { "owner": "LinkedIn", "what": "Token from a LinkedIn email.", "reveals": "Identifies you as the email's recipient.", "severity": "high" },
+      "midsig": { "owner": "LinkedIn", "what": "Signature from a LinkedIn email.", "reveals": "Confirms which recipient you are.", "severity": "high" },
+      "trkemail": { "owner": "LinkedIn", "what": "Which LinkedIn email you clicked in.", "reveals": "The email and the link in it.", "severity": "medium" },
+      "otptoken": { "owner": "LinkedIn", "what": "One-time token from a LinkedIn email.", "reveals": "Identifies you, and can help sign you in. Never share it.", "severity": "high" },
+      "originalsubdomain": { "owner": "LinkedIn", "what": "Your country's LinkedIn subdomain.", "reveals": "Roughly where you are.", "severity": "low" },
+      "original_referer": { "owner": "LinkedIn", "what": "The page you came from.", "reveals": "What you were looking at before.", "severity": "low" },
+      "lici": { "owner": "LinkedIn", "what": "LinkedIn click ID.", "reveals": "Ties your visit to a specific click.", "severity": "medium" },
+      "eid": { "owner": "LinkedIn", "what": "LinkedIn email or event ID.", "reveals": "Which email or event you came from.", "severity": "medium" }
+    },
+    "reddit": {
+      "share_id": { "owner": "Reddit", "what": "Reddit share ID.", "reveals": "Ties the link to your account and this share.", "severity": "high" },
+      "rdt": { "owner": "Reddit", "what": "Reddit click ID.", "reveals": "Ties your visit to a click on Reddit.", "severity": "medium" },
+      "ref_source": { "owner": "Reddit", "what": "Where the share came from.", "reveals": "Which app or page you shared from.", "severity": "low" },
+      "ref_campaign": { "owner": "Reddit", "what": "Share campaign tag.", "reveals": "How the link was shared.", "severity": "low" },
+      "correlation_id": { "owner": "Reddit", "what": "Session tracking ID.", "reveals": "Ties your visit to the rest of your session.", "severity": "medium" }
+    },
+    "tiktok": {
+      "is_from_webapp": { "owner": "TikTok", "what": "Says the link was shared from the website.", "reveals": "Which app you shared from.", "severity": "low" },
+      "sender_device": { "owner": "TikTok", "what": "The device type of the person who shared.", "reveals": "What kind of device you use.", "severity": "low" },
+      "sender_web_id": { "owner": "TikTok", "what": "The sharer's browser ID.", "reveals": "Identifies the browser of the person who shared.", "severity": "high" },
+      "_r": { "owner": "TikTok", "what": "Share flag.", "reveals": "That the link came from a share.", "severity": "low" },
+      "_t": { "owner": "TikTok", "what": "Share token.", "reveals": "Ties the link to this share.", "severity": "high" },
+      "_d": { "owner": "TikTok", "what": "Encoded device information.", "reveals": "Details of the sharer's device.", "severity": "high" },
+      "is_copy_url": { "owner": "TikTok", "what": "Says the link was copied rather than sent.", "reveals": "How you shared it.", "severity": "low" },
+      "share_app_id": { "owner": "TikTok", "what": "Which TikTok app shared it.", "reveals": "Which app you use.", "severity": "low" },
+      "share_link_id": { "owner": "TikTok", "what": "ID of this share.", "reveals": "Ties everyone who opens the link to your share.", "severity": "high" },
+      "share_item_id": { "owner": "TikTok", "what": "The shared video's ID, repeated.", "reveals": "Nothing new.", "severity": "low" },
+      "share_author_id": { "owner": "TikTok", "what": "The video creator's ID, repeated.", "reveals": "Nothing new.", "severity": "low" },
+      "sec_user_id": { "owner": "TikTok", "what": "The sharer's account ID.", "reveals": "Who shared the link.", "severity": "high" },
+      "sec_uid": { "owner": "TikTok", "what": "The sharer's account ID.", "reveals": "Who shared the link.", "severity": "high" },
+      "social_sharing": { "owner": "TikTok", "what": "Where it was shared to.", "reveals": "Which app you sent it with.", "severity": "low" },
+      "u_code": { "owner": "TikTok", "what": "The sharer's user code.", "reveals": "Who shared the link.", "severity": "high" },
+      "tt_from": { "owner": "TikTok", "what": "How it was shared (copy, WhatsApp…).", "reveals": "Which app you sent it with.", "severity": "low" },
+      "timestamp": { "owner": "TikTok", "what": "When the link was shared.", "reveals": "The exact time you shared it.", "severity": "medium" },
+      "checksum": { "owner": "TikTok", "what": "Checks the share data wasn't changed.", "reveals": "Nothing on its own.", "severity": "low" },
+      "refer": { "owner": "TikTok", "what": "Where the share came from.", "reveals": "Which page you shared from.", "severity": "low" },
+      "enter_from": { "owner": "TikTok", "what": "Where you came from inside TikTok.", "reveals": "The page you were on.", "severity": "low" },
+      "enter_method": { "owner": "TikTok", "what": "How you opened the video.", "reveals": "How you got there.", "severity": "low" },
+      "web_id": { "owner": "TikTok", "what": "Browser ID.", "reveals": "Recognises your browser.", "severity": "high" },
+      "preview_pb": { "owner": "TikTok", "what": "Preview setting.", "reveals": "Nothing much.", "severity": "low" },
+      "sharer_language": { "owner": "TikTok", "what": "The sharer's language.", "reveals": "Which language you use.", "severity": "low" }
+    },
+    "pinterest": {
+      "invite_code": { "owner": "Pinterest", "what": "Invite code of the person who shared.", "reveals": "Who shared the link.", "severity": "high" },
+      "sender": { "owner": "Pinterest", "what": "The sharer's user ID.", "reveals": "Who shared the link.", "severity": "high" },
+      "sfo": { "owner": "Pinterest", "what": "Share flag.", "reveals": "That the link came from a share.", "severity": "low" },
+      "nic_v2": { "owner": "Pinterest", "what": "Notification tracking code.", "reveals": "Which notification or email you clicked.", "severity": "medium" },
+      "nic_v3": { "owner": "Pinterest", "what": "Notification tracking code.", "reveals": "Which notification or email you clicked.", "severity": "medium" }
+    },
+    "snapchat": {
+      "share_id": { "owner": "Snap", "what": "Snapchat share ID.", "reveals": "Ties the link to your account and this share.", "severity": "high" }
+    },
+    "twitch": {
+      "tt_medium": { "owner": "Amazon", "what": "How the link was shared (for example from the mobile site).", "reveals": "Which app you shared from.", "severity": "low" },
+      "tt_content": { "owner": "Amazon", "what": "What was shared (a video, a clip).", "reveals": "Nothing new.", "severity": "low" }
+    },
+    "tumblr": {
+      "source": { "owner": "Automattic", "what": "Where on Tumblr it was shared from.", "reveals": "Which page you shared from.", "severity": "low" }
+    },
+    "quora": {
+      "share": { "owner": "Quora", "what": "Share flag.", "reveals": "That the link came from a share.", "severity": "low" },
+      "ch": { "owner": "Quora", "what": "Share channel.", "reveals": "Which app you shared with.", "severity": "low" },
+      "oid": { "owner": "Quora", "what": "The sharer's user ID.", "reveals": "Who shared the link.", "severity": "high" },
+      "srid": { "owner": "Quora", "what": "Share referral ID.", "reveals": "Ties the link to the person who shared it.", "severity": "high" },
+      "target_type": { "owner": "Quora", "what": "What kind of page was shared.", "reveals": "Nothing new.", "severity": "low" },
+      "__nsrc__": { "owner": "Quora", "what": "Notification source.", "reveals": "Which notification or email you clicked.", "severity": "medium" },
+      "__sncid__": { "owner": "Quora", "what": "Notification campaign ID.", "reveals": "Which notification or email you clicked.", "severity": "medium" },
+      "__snid3__": { "owner": "Quora", "what": "Notification ID.", "reveals": "Ties your visit to a notification sent to you.", "severity": "high" }
+    },
+    "vimeo": {
+      "share": { "owner": "Vimeo", "what": "Share flag.", "reveals": "That the link came from a share.", "severity": "low" },
+      "fl": { "owner": "Vimeo", "what": "Where the link was shared from.", "reveals": "Which page you shared from.", "severity": "low" },
+      "fe": { "owner": "Vimeo", "what": "Which share feature was used.", "reveals": "How you shared it.", "severity": "low" }
+    },
+    "soundcloud": {
+      "si": { "owner": "SoundCloud", "what": "SoundCloud share ID.", "reveals": "Ties the link to your account and this share.", "severity": "high" }
+    },
+    "apple": {
+      "uo": { "owner": "Apple", "what": "Where the link was made.", "reveals": "Which app or page it came from.", "severity": "low" },
+      "at": { "owner": "Apple", "what": "Affiliate token.", "reveals": "Who earns a commission if you buy.", "severity": "medium" },
+      "ct": { "owner": "Apple", "what": "Campaign token.", "reveals": "Which campaign or post sent you.", "severity": "low" },
+      "itscg": { "owner": "Apple", "what": "App Store campaign code.", "reveals": "Which campaign sent you.", "severity": "low" },
+      "itsct": { "owner": "Apple", "what": "App Store campaign code.", "reveals": "Which campaign sent you.", "severity": "low" }
+    },
+    "substack": {
+      "r": { "owner": "Substack", "what": "Referral code: the sharer's Substack user ID.", "reveals": "Who shared the link, so they get credit if you subscribe.", "severity": "high" },
+      "triedredirect": { "owner": "Substack", "what": "Redirect flag.", "reveals": "Nothing much.", "severity": "low" },
+      "showwelcomeonshare": { "owner": "Substack", "what": "Pop-up flag.", "reveals": "Nothing much.", "severity": "low" },
+      "isfreemail": { "owner": "Substack", "what": "Whether the email you got it in uses a free mail provider.", "reveals": "A detail about your email address.", "severity": "medium" },
+      "publication_id": { "owner": "Substack", "what": "The newsletter's ID, repeated.", "reveals": "Nothing new.", "severity": "low" },
+      "post_id": { "owner": "Substack", "what": "The post's ID, repeated.", "reveals": "Nothing new.", "severity": "low" }
+    },
+    "medium": {
+      "source": { "owner": "Medium", "what": "Where you clicked (a list, an email digest).", "reveals": "Which page or email sent you; email links can carry a code for your account.", "severity": "medium" },
+      "gi": { "owner": "Medium", "what": "Medium tracking ID.", "reveals": "Ties your visit to a session.", "severity": "medium" }
+    },
+    "steam": {
+      "snr": { "owner": "Valve", "what": "Where in Steam you clicked.", "reveals": "Which page and spot you came from.", "severity": "low" }
+    },
+    "figma": {
+      "t": { "owner": "Figma", "what": "Figma share token.", "reveals": "Ties the link to this share.", "severity": "medium" },
+      "fuid": { "owner": "Figma", "what": "The sharer's Figma user ID.", "reveals": "Who shared the link.", "severity": "high" }
+    },
+    "amazon": {
+      "ref": { "owner": "Amazon", "what": "Where on Amazon you clicked.", "reveals": "The page and spot you came from.", "severity": "low" },
+      "ref_": { "owner": "Amazon", "what": "Where on Amazon you clicked.", "reveals": "The page and spot you came from.", "severity": "low" },
+      "tag": { "owner": "Amazon", "what": "Affiliate tag.", "reveals": "Who earns a commission if you buy.", "severity": "medium" },
+      "crid": { "owner": "Amazon", "what": "Search session ID.", "reveals": "Ties the product to the search you did.", "severity": "medium" },
+      "qid": { "owner": "Amazon", "what": "When the search was done.", "reveals": "The time of your search.", "severity": "low" },
+      "sr": { "owner": "Amazon", "what": "The product's place in the search results.", "reveals": "How you found it.", "severity": "low" },
+      "sprefix": { "owner": "Amazon", "what": "What you had typed in the search box.", "reveals": "Your search, as you typed it.", "severity": "medium" },
+      "psc": { "owner": "Amazon", "what": "Selected product option flag.", "reveals": "Nothing much.", "severity": "low" },
+      "content-id": { "owner": "Amazon", "what": "The page section you clicked.", "reveals": "Where on the page you were.", "severity": "low" },
+      "pf_rd_": { "owner": "Amazon", "what": "Page placement tracking.", "reveals": "Which banner or block you clicked.", "severity": "low" },
+      "pd_rd_": { "owner": "Amazon", "what": "Recommendation tracking.", "reveals": "Which recommendation you clicked.", "severity": "low" }
+    }
+  },
+  "pathRewrites": {
+    "amazon": { "owner": "Amazon", "what": "The product name and click details in the path.", "reveals": "Where you clicked. The product page works the same without it.", "severity": "low" }
+  },
+  "textFragment": { "owner": "Your browser", "what": "A text highlight (#:~:text=).", "reveals": "The exact words you were reading or quoting.", "severity": "low" },
+  "redirects": {
+    "outlook-safelinks": { "name": "Outlook Safe Links", "owner": "Microsoft", "what": "Outlook rewrites links in email so they pass through Microsoft first.", "reveals": "Microsoft logs every click, and the wrapper can include your email address and company.", "severity": "high" },
+    "google": { "name": "Google redirect", "owner": "Google", "what": "Google search result link.", "reveals": "Google logs which result you clicked.", "severity": "medium" },
+    "bing": { "name": "Bing redirect", "owner": "Microsoft", "what": "Bing search result link.", "reveals": "Microsoft logs which result you clicked.", "severity": "medium" },
+    "duckduckgo": { "name": "DuckDuckGo redirect", "owner": "DuckDuckGo", "what": "DuckDuckGo result link.", "reveals": "Hides where you came from; harmless, but not needed.", "severity": "low" },
+    "facebook": { "name": "Facebook link shim", "owner": "Meta", "what": "Facebook sends outgoing links through l.facebook.com.", "reveals": "Meta logs the click and adds a click ID.", "severity": "medium" },
+    "instagram": { "name": "Instagram link shim", "owner": "Meta", "what": "Instagram sends outgoing links through l.instagram.com.", "reveals": "Meta logs the click.", "severity": "medium" },
+    "threads": { "name": "Threads link shim", "owner": "Meta", "what": "Threads sends outgoing links through its own redirect.", "reveals": "Meta logs the click.", "severity": "medium" },
+    "linkedin": { "name": "LinkedIn redirect", "owner": "LinkedIn", "what": "LinkedIn's safety and redirect page.", "reveals": "LinkedIn logs the click.", "severity": "medium" },
+    "youtube": { "name": "YouTube redirect", "owner": "Google", "what": "Links in YouTube descriptions and comments.", "reveals": "Google logs the click.", "severity": "medium" },
+    "reddit": { "name": "Reddit redirect", "owner": "Reddit", "what": "Reddit's outgoing link redirect.", "reveals": "Reddit logs the click.", "severity": "medium" },
+    "tiktok": { "name": "TikTok redirect", "owner": "TikTok", "what": "Links from TikTok profiles.", "reveals": "TikTok logs the click.", "severity": "medium" },
+    "tumblr": { "name": "Tumblr redirect", "owner": "Automattic", "what": "Tumblr's outgoing link redirect.", "reveals": "Tumblr logs the click.", "severity": "medium" },
+    "medium": { "name": "Medium redirect", "owner": "Medium", "what": "Medium's outgoing link redirect.", "reveals": "Medium logs the click.", "severity": "medium" },
+    "steam": { "name": "Steam link filter", "owner": "Valve", "what": "Steam's warning page for outside links.", "reveals": "Valve logs the click.", "severity": "low" },
+    "slack": { "name": "Slack redirect", "owner": "Salesforce", "what": "Slack's outgoing link redirect.", "reveals": "Slack logs the click.", "severity": "medium" }
+  },
+  "kept": {
+    "youtube": {
+      "v": "The video. Without it the link goes nowhere.",
+      "t": "Where the video starts. You chose that, so it stays.",
+      "list": "The playlist the video is in.",
+      "index": "The video's place in the playlist."
+    },
+    "figma": {
+      "node-id": "The frame or layer the link points to.",
+      "m": "Opens the file in Dev Mode.",
+      "page-id": "The page in the board.",
+      "starting-point-node-id": "Where the prototype starts."
+    },
+    "medium": { "sk": "A friend link: lets people read a paywalled story." },
+    "vimeo": { "h": "The key for a private video. Without it the video won't play." },
+    "apple": { "i": "The song within the album." },
+    "amazon": { "keywords": "Your search words, used to highlight them on the page." },
+    "*": "Not a known tracker. Unhook leaves parts it doesn't recognise, so the link keeps working."
+  }
+}

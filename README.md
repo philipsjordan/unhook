@@ -54,6 +54,20 @@ The rules are data, not code: [`Sources/UnhookCore/Resources/rules.json`](Source
 
 Known gaps: Mailchimp and HubSpot click-tracking links (`list-manage.com/track/click`, `hubspotlinks.com`) don't contain the destination, so they can't be unwrapped without visiting them. Their parameters on the landing page (`mc_cid`, `_hsenc`, `__hstc` …) are removed. Substack and Medium rules only cover their own domains, not publications on custom domains.
 
+## Website
+
+`site/` is the website: a static [Astro](https://astro.build) site where anyone can paste a link and see what it gives away. It cleans links in the browser with `site/src/lib/cleaner.ts`, a TypeScript port of the Swift cleaner that reads the same `rules.json` and passes the same `cases.json` (meant for the Raycast extension too). What each tracker does, in plain words, lives in [`trackers.json`](Sources/UnhookCore/Resources/trackers.json) next to the rules. The site loads nothing from other servers: no analytics, no cookies, fonts and logos served from the site itself.
+
+```bash
+cd site
+npm install
+npm run dev     # http://localhost:5190
+npm test        # every case in cases.json, through the TypeScript cleaner
+npm run build   # static site in site/dist
+```
+
+The download link, Homebrew command, GitHub URL and app name are in `site/src/config.ts` (placeholders for now). See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) for the logos and fonts.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/Icon.astro';
+import { platforms, everywhere } from '../lib/platforms.ts';
+import { config } from '../config.ts';
+
+const groups = [
+  { id: 'sites', title: 'Sites and apps', items: platforms.filter((p) => p.kind === 'site') },
+  { id: 'redirects', title: 'Link redirects', note: 'Links that pass through a service first. Unhook goes straight to the real destination.', items: platforms.filter((p) => p.kind === 'redirect') },
+  { id: 'tools', title: 'Ad, analytics and email tools', note: 'Their tags are removed on every site.', items: platforms.filter((p) => p.kind === 'tool') },
+];
+const sevOrder = { high: 0, medium: 1, low: 2 } as const;
+---
+<Base title="Platforms" description={`Every platform ${config.appName} cleans links from, and exactly what it removes.`}>
+  <section class="page-head">
+    <div class="wrap section-head">
+      <p class="eyebrow">Platforms</p>
+      <h1>What {config.appName} removes, everywhere.</h1>
+      <p class="lead">{platforms.length} sites, apps and ad tools. Anything not listed here stays in your links. Missing one?</p>
+      <div><a class="btn btn-secondary sq" href={config.requestPlatformURL}>Request a platform <Icon name="arrow-up-right" /></a></div>
+    </div>
+  </section>
+
+  {groups.map((g) => (
+    <section class="group" aria-labelledby={`${g.id}-title`}>
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id={`${g.id}-title`}>{g.title}</h2>
+          {g.note && <p class="sub">{g.note}</p>}
+        </div>
+        <ul class="plat-list">
+          {g.items.map((p) => (
+            <li class="card sq plat-card" id={p.id}>
+              <div class="plat-card-head">
+                <span class="plat-logo sq">{p.logo ? <Logo path={p.logo} /> : <span class="plat-initial">{p.name[0]}</span>}</span>
+                <div>
+                  <h3>{p.name}</h3>
+                  {p.domains.length > 0 && <p class="small sub">{p.domains.join(', ')}</p>}
+                </div>
+              </div>
+              {p.removes.length > 0 && (
+                <ul class="params">
+                  {[...p.removes].sort((a, b) => sevOrder[a.info?.severity ?? 'low'] - sevOrder[b.info?.severity ?? 'low']).map((r) => (
+                    <li title={r.info ? `${r.info.what} ${r.info.reveals}` : undefined}>
+                      <code>{r.name.endsWith('_') ? `${r.name}*` : r.name}</code>
+                      {r.info && <span class={`dot dot-${r.info.severity}`} aria-label={`${r.info.severity} risk`}></span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {p.rewrites && <p class="small sub">Also shortens product links to <code>/dp/…</code></p>}
+              {p.unwraps.length > 0 && <p class="small sub">Unwraps {p.unwraps.join(', ')}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  ))}
+
+  <section class="group" aria-labelledby="everywhere-title">
+    <div class="wrap">
+      <div class="group-head">
+        <h2 id="everywhere-title">Removed from every link</h2>
+        <p class="sub">Whatever site the link points to. Hover a tag for what it does.</p>
+      </div>
+      <ul class="params params-big">
+        {everywhere.map((r) => (
+          <li title={r.info ? `${r.info.owner}: ${r.info.what} ${r.info.reveals}` : undefined}>
+            <code>{r.name}</code>
+            {r.info && <span class={`dot dot-${r.info.severity}`} aria-label={`${r.info.severity} risk`}></span>}
+          </li>
+        ))}
+      </ul>
+      <p class="legend small sub">
+        <span><span class="dot dot-high"></span> identifies you or the sharer</span>
+        <span><span class="dot dot-medium"></span> ties your visit to a session, email or search</span>
+        <span><span class="dot dot-low"></span> says how you got there</span>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head { padding-bottom: 24px; }
+  .page-head h1 { font-size: clamp(32px, 5vw, 48px); }
+  .group { padding-block: 32px; }
+  .group-head { display: grid; gap: 6px; margin-bottom: 20px; }
+  .plat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .plat-card { --r: 16px; display: grid; gap: 14px; align-content: start; scroll-margin-top: 90px; }
+  .plat-card-head { display: flex; gap: 12px; align-items: center; }
+  .plat-card-head p { word-break: break-word; }
+  .plat-logo { --r: 10px; flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: var(--bg-2); }
+  .plat-initial { font-weight: 600; color: var(--fg-2); }
+  .params { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .params li { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 7px; background: var(--bg-2); font-size: 12.5px; cursor: default; }
+  .params-big li { height: 30px; font-size: 13px; }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+  .dot-high { background: var(--red-fg); }
+  .dot-medium { background: var(--amber-fg); }
+  .dot-low { background: var(--fg-3); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; }
+  .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+</style>

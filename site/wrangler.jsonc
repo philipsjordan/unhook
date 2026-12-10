@@ -1,0 +1,10 @@
+// Cloudflare Workers static assets: serves the built site from dist/. Not deployed yet.
+// To deploy later: `npm run build && npx wrangler deploy` (needs `npx wrangler login` once).
+{
+  "name": "unhook-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

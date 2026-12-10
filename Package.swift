@@ -13,7 +13,8 @@ let package = Package(
         .target(
             name: "UnhookCore",
             path: "Sources/UnhookCore",
-            exclude: ["Resources/cases.json"], // test data, read by the tests (and a future Raycast extension)
+            // test data and the tracker explanations: read by the tests, the website and (later) Raycast, not by the app
+            exclude: ["Resources/cases.json", "Resources/trackers.json"],
             resources: [.copy("Resources/rules.json")]
         ),
         // The menu bar app.

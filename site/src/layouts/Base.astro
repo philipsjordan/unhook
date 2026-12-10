@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { config } from '../config.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title,
+  description = `${config.appName} removes tracking from every link you copy. Paste a link to see what it gives away about you.`,
+} = Astro.props;
+const pageTitle = title ? `${title} · ${config.appName}` : `${config.appName}: links without the tracking`;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const canonical = new URL(Astro.url.pathname, config.siteURL).href;
+const nav = [
+  { href: '/platforms', label: 'Platforms' },
+  { href: '/raycast', label: 'Raycast' },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{pageTitle}</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={canonical}>
+  <meta property="og:title" content={pageTitle}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:type" content="website">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/" aria-label={`${config.appName} home`}>
+        <span class="brand-mark sq"><Icon name="link" /></span>
+        {config.appName}
+      </a>
+      {nav.map((n) => <a class="nav-link sq" href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+      <a class="nav-link sq gh" href={config.githubURL}>GitHub</a>
+      <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><Icon name="download" />Download</a>
+    </div>
+  </header>
+  <main id="main">
+    <slot />
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <nav aria-label="Footer">
+        <a href={config.githubURL}>GitHub</a>
+        <a href="/privacy">Privacy</a>
+        <a href={config.changelogURL}>Changelog</a>
+        <a href="/platforms">Platforms</a>
+        <a href="/raycast">Raycast</a>
+      </nav>
+      <p>Built with systm &amp; Moji by <a href={config.authorURL}>byjordan.xyz</a></p>
+    </div>
+  </footer>
+  <script>
+    // a hairline under the nav once the page scrolls
+    const nav = document.querySelector('.nav');
+    const onScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 4);
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  </script>
+</body>
+</html>

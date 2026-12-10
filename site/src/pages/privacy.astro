@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import { config } from '../config.ts';
+---
+<Base title="Privacy" description={`What ${config.appName} and this website do with your data: nothing.`}>
+  <section>
+    <article class="narrow prose">
+      <p class="eyebrow">Privacy</p>
+      <h1>We don’t collect anything.</h1>
+      <p class="lead">Not in the app, not on this website. Here’s exactly what happens.</p>
+
+      <h2>This website</h2>
+      <ul>
+        <li><strong>Links you paste stay in your browser.</strong> The cleaner runs on this page. Nothing you paste is sent anywhere or added to the page address.</li>
+        <li><strong>No cookies, no analytics, no ads.</strong> The site doesn’t store anything on your device.</li>
+        <li><strong>Nothing loads from other sites.</strong> Fonts, logos and scripts are all served from here. Check your browser’s network tab.</li>
+        <li><strong>The server.</strong> Like any website, the server that sends you these pages sees your IP address to do so. We don’t add tracking or read those logs.</li>
+      </ul>
+
+      <h2>The Mac app</h2>
+      <ul>
+        <li><strong>It never goes online.</strong> There’s no network code in it: no updates check, no crash reports, no analytics.</li>
+        <li><strong>It reads your clipboard only when it changes,</strong> and only to look for a single link. Anything a password manager marks as concealed is skipped without being read.</li>
+        <li><strong>It stores your settings and a count</strong> of trackers removed, on your Mac. Nothing else.</li>
+        <li><strong>The original link stays in memory for a minute,</strong> so Restore can put it back. Then it’s gone.</li>
+        <li><strong>It’s open source,</strong> so you can check all of this in the <a href={config.githubURL}>code</a>.</li>
+      </ul>
+
+      <h2>Raycast extension</h2>
+      <p>When it’s out, it works the same way: on your Mac, with the same rules, offline.</p>
+
+      <h2>Questions</h2>
+      <p>Open an issue on <a href={config.githubURL}>GitHub</a>.</p>
+    </article>
+  </section>
+</Base>
+
+<style>
+  .prose { display: grid; gap: 16px; }
+  .prose h1 { font-size: clamp(32px, 5vw, 44px); }
+  .prose h2 { font-size: 22px; margin-top: 24px; }
+  .prose ul { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--fg-2); }
+  .prose li strong { color: var(--fg); font-weight: 600; }
+  .prose p { color: var(--fg-2); }
+  .prose a { color: var(--accent-fg); }
+</style>

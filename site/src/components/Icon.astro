@@ -1,0 +1,33 @@
+---
+// A Moji icon, inlined: 24×24 grid, 2px stroke in currentColor. Decorative unless given a label.
+import { icons } from '../lib/icons.ts';
+
+interface Props {
+  name: string;
+  size?: number;
+  label?: string;
+  class?: string;
+}
+const { name, size = 16, label, class: className } = Astro.props;
+const nodes = icons[name] ?? [];
+---
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class={className}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+>
+  {nodes.map(([tag, attrs]) => {
+    const Tag = tag as any;
+    return <Tag {...attrs} />;
+  })}
+</svg>

@@ -1,0 +1,59 @@
+---
+// Two rows of platform logos moving in opposite directions. Pauses on hover; still with reduced motion.
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { platforms } from '../lib/platforms.ts';
+import { config } from '../config.ts';
+
+const rows = [
+  platforms.filter((p) => p.kind !== 'tool'),
+  platforms.filter((p) => p.kind === 'tool'),
+];
+---
+<section class="marquee-section" aria-labelledby="platforms-title">
+  <div class="wrap section-head center">
+    <p class="eyebrow">Platforms</p>
+    <h2 id="platforms-title">Works with {platforms.length} sites, apps and ad tools</h2>
+    <p class="lead">Social apps, shops, search engines, newsletters and the ad networks behind them. Anything Unhook doesn’t know stays as it is.</p>
+    <div class="marquee-links">
+      <a class="btn btn-secondary sq" href="/platforms">See what it removes per platform <Icon name="arrow-right" /></a>
+      <a class="btn btn-ghost sq" href={config.requestPlatformURL}>Request one</a>
+    </div>
+  </div>
+  <div class="marquee-rows">
+    {rows.map((row, i) => (
+      <div class={`marquee ${i % 2 ? 'reverse' : ''}`}>
+        <ul class="marquee-track" aria-label={i ? 'Ad, analytics and email tools' : 'Sites and apps'}>
+          {[0, 1].map((copy) =>
+            row.map((p) => (
+              <li class={`plat sq ${p.logo ? '' : 'text-only'}`} aria-hidden={copy ? 'true' : undefined}>
+                {p.logo && <Logo path={p.logo} />}
+                {p.name}
+              </li>
+            )),
+          )}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .marquee-section { overflow: hidden; }
+  .marquee-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  .marquee-rows { display: grid; gap: 12px; }
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .marquee-track { display: flex; gap: 12px; width: max-content; margin: 0; padding: 0; list-style: none; animation: slide 70s linear infinite; }
+  .marquee.reverse .marquee-track { animation-direction: reverse; animation-duration: 60s; }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  @keyframes slide { to { transform: translateX(calc(-50% - 6px)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee { mask-image: none; -webkit-mask-image: none; }
+    .marquee-track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; padding-inline: 24px; }
+    .marquee-track [aria-hidden='true'] { display: none; }
+  }
+</style>

@@ -1,0 +1,315 @@
+---
+// The hero: paste a link (or pick an example), see what it gives away, copy the clean one.
+// Everything happens in this page's script; the link never leaves the browser and never goes into the URL.
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import AppPitch from './AppPitch.astro';
+import { examples } from '../lib/data.ts';
+import { logo } from '../lib/platforms.ts';
+
+const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
+---
+<section class="hero">
+  <div class="narrow hero-inner">
+    <h1>Every link you share is telling on you.</h1>
+    <p class="lead">Links carry hidden tags that say who shared them, with whom and from where. Paste one to see what it gives away.</p>
+
+    <form id="dx-form" class="tray sq dx-form" novalidate autocomplete="off">
+      <div class="dx-field card sq">
+        <Icon name="link" size={20} class="dx-field-icon" />
+        <label for="dx-input" class="visually-hidden">Link to check</label>
+        <input id="dx-input" type="text" inputmode="url" placeholder="Paste a link" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go" />
+        <button class="btn btn-primary sq" type="submit">Clean</button>
+      </div>
+      <p class="dx-note"><Icon name="lock" size={14} /> This runs in your browser. Nothing is sent anywhere.</p>
+    </form>
+
+    <div class="dx-try">
+      <span>Or try one:</span>
+      {chips.map((c) => (
+        <button type="button" class="dx-chip sq" data-url={c.url}>
+          {c.path && <Logo path={c.path} size={14} />}
+          {c.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div id="dx-result" class="narrow dx-result" hidden>
+    <div class="tray sq">
+      <div class="card sq dx-linkcard">
+        <p class="dx-hop" id="dx-hop" hidden></p>
+        <p class="dx-link" id="dx-link" aria-live="off"></p>
+      </div>
+      <p class="dx-summary" id="dx-summary" aria-live="polite"></p>
+    </div>
+
+    <div class="dx-after" id="dx-after">
+      <ul class="dx-findings" id="dx-findings" aria-label="What was removed"></ul>
+      <div class="dx-kept" id="dx-kept-wrap" hidden>
+        <h3 class="eyebrow">Kept, because the link needs it</h3>
+        <ul class="dx-kept-list" id="dx-kept"></ul>
+      </div>
+
+      <div class="dx-copy" id="dx-copy-wrap">
+        <button class="btn btn-accent btn-lg sq" id="dx-copy" type="button">
+          <span class="dx-copy-icon"><Icon name="copy" /></span>
+          <span class="dx-copy-done"><Icon name="check" /></span>
+          <span id="dx-copy-label">Copy clean link</span>
+        </button>
+      </div>
+      <AppPitch />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { cleaner, trackers } from '../lib/data.ts';
+  import { segments } from '../lib/segments.ts';
+  import { findings, summary, explainKept, type Finding } from '../lib/explain.ts';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const form = $<HTMLFormElement>('dx-form');
+  const input = $<HTMLInputElement>('dx-input');
+  const result = $('dx-result');
+  const after = $('dx-after');
+  const hop = $('dx-hop');
+  const linkEl = $('dx-link');
+  const summaryEl = $('dx-summary');
+  const list = $('dx-findings');
+  const keptWrap = $('dx-kept-wrap');
+  const keptList = $('dx-kept');
+  const copyWrap = $('dx-copy-wrap');
+  const copyBtn = $<HTMLButtonElement>('dx-copy');
+  const copyLabel = $('dx-copy-label');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
+
+  let run = 0;
+  let clean = '';
+  const timers: number[] = [];
+  const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function card(f: Finding, i: number) {
+    const li = el('li', 'dx-finding card sq');
+    li.style.setProperty('--i', String(i));
+    const head = el('div', 'dx-finding-head');
+    const title = f.kind === 'redirect' ? `Went through ${f.label} first` : f.kind === 'path' ? f.label : f.label;
+    head.append(el(f.kind === 'param' || f.kind === 'fragment' ? 'code' : 'strong', 'dx-name', title));
+    head.append(el('span', `sev sev-${f.info.severity} sq`, sevLabel[f.info.severity]));
+    li.append(head);
+    li.append(el('p', 'dx-what', `${f.info.owner} · ${f.info.what}`));
+    const reveals = el('p', 'dx-reveals');
+    reveals.append(el('span', 'dx-reveals-label', 'What it gives away: '), f.info.reveals);
+    li.append(reveals);
+    return li;
+  }
+
+  function normalise(text: string) {
+    const t = text.trim();
+    if (t && !/^[a-z][a-z0-9+.-]*:\/\//i.test(t) && /^[\w-]+(\.[\w-]+)+(\/|\?|$)/.test(t)) return 'https://' + t;
+    return t;
+  }
+
+  function show(raw: string, { scroll = true } = {}) {
+    const id = ++run;
+    timers.splice(0).forEach(clearTimeout);
+    const d = cleaner.dissect(normalise(raw));
+    result.hidden = false;
+    result.classList.remove('done');
+    list.replaceChildren();
+    keptList.replaceChildren();
+    linkEl.replaceChildren();
+    hop.hidden = true;
+
+    if (!d) {
+      linkEl.textContent = raw.trim() || 'Nothing pasted yet.';
+      linkEl.classList.add('dx-link-error');
+      summaryEl.textContent = 'That doesn’t look like a web link. Paste one that starts with https://';
+      after.hidden = true;
+      result.classList.add('done');
+      return;
+    }
+    linkEl.classList.remove('dx-link-error');
+    after.hidden = false;
+    clean = d.url;
+
+    if (d.hops.length) {
+      hop.hidden = false;
+      const names = d.hops.map((h) => trackers.redirects[h.id]?.name ?? h.id).join(', then ');
+      hop.replaceChildren(el('span', 'dx-hop-label', `Unwrapped from ${names}`), el('s', 'dx-hop-url', d.input));
+    }
+
+    const spans = segments(d).map((s) => {
+      const span = el('span', `dx-seg dx-${s.role}`, s.text);
+      linkEl.append(span);
+      return span;
+    });
+    const removed = spans.filter((s) => s.classList.contains('dx-removed'));
+    const added = spans.filter((s) => s.classList.contains('dx-added'));
+
+    const found = findings(trackers, d);
+    summaryEl.textContent = summary(found);
+    found.forEach((f, i) => list.append(card(f, i)));
+    const kept = d.keptParams.filter((p) => p.name);
+    keptWrap.hidden = kept.length === 0;
+    kept.forEach((p, i) => {
+      const li = el('li', 'dx-kept-item sq');
+      li.style.setProperty('--i', String(found.length + i));
+      li.append(el('code', 'dx-name', p.raw.split('=')[0]), el('span', '', explainKept(trackers, d.sites, p.name)));
+      keptList.append(li);
+    });
+    copyWrap.hidden = d.removed === 0;
+    copyLabel.textContent = 'Copy clean link';
+    copyBtn.classList.remove('copied');
+
+    const finish = () => {
+      if (id !== run) return;
+      if (linkEl.textContent !== d.url) linkEl.textContent = d.url; // never show anything but the real clean link
+      result.classList.add('done');
+    };
+
+    if (reduce.matches || removed.length === 0) {
+      removed.forEach((s) => s.classList.add('gone'));
+      added.forEach((s) => s.classList.add('in'));
+      finish();
+    } else {
+      // select every tracking part, then delete them one by one, like select + backspace
+      later(350, () => removed.forEach((s) => s.classList.add('sel')));
+      const step = Math.max(70, Math.min(170, 700 / removed.length));
+      removed.forEach((s, i) => later(1000 + i * step, () => s.classList.add('gone')));
+      const end = 1000 + removed.length * step;
+      later(end, () => added.forEach((s) => s.classList.add('in')));
+      later(end + 150, finish);
+    }
+
+    if (scroll) {
+      const top = result.getBoundingClientRect().top;
+      if (top > innerHeight * 0.55) result.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    show(input.value);
+  });
+  input.addEventListener('paste', () => setTimeout(() => show(input.value), 0));
+  document.querySelectorAll<HTMLButtonElement>('.dx-chip').forEach((chip) =>
+    chip.addEventListener('click', () => {
+      input.value = chip.dataset.url ?? '';
+      show(input.value);
+    }),
+  );
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const t = el('textarea');
+      t.value = text;
+      t.setAttribute('readonly', '');
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.append(t);
+      t.select();
+      const ok = document.execCommand('copy');
+      t.remove();
+      return ok;
+    }
+  }
+
+  copyBtn.addEventListener('click', async () => {
+    if (!clean) return;
+    const ok = await copy(clean);
+    copyLabel.textContent = ok ? 'Copied' : 'Couldn’t copy, select the link above';
+    copyBtn.classList.toggle('copied', ok);
+    window.setTimeout(() => {
+      copyLabel.textContent = 'Copy clean link';
+      copyBtn.classList.remove('copied');
+    }, 1800);
+  });
+</script>
+
+<style is:global>
+  .hero { padding-block: clamp(56px, 9vw, 104px) clamp(40px, 6vw, 64px); }
+  .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; }
+  .hero-inner h1 { max-width: 14ch; }
+  .hero-inner .lead { max-width: 520px; }
+
+  .dx-form { --r: 20px; width: 100%; margin-top: 16px; text-align: left; }
+  .dx-field { --r: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow-lift); }
+  .dx-field:focus-within { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-bg), var(--shadow-lift); }
+  .dx-field-icon { color: var(--fg-3); flex: none; }
+  .dx-field input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; font-size: 17px; }
+  .dx-field input::placeholder { color: var(--fg-3); }
+  .dx-field .btn { height: 44px; --r: 10px; padding: 0 20px; }
+  .dx-note { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px 6px; font-size: 13px; color: var(--fg-2); }
+
+  .dx-try { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--fg-2); }
+  .dx-try > span { margin-right: 2px; }
+  .dx-chip { --r: 8px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; background: var(--bg-2); color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
+  .dx-chip:hover { background: var(--bg-3); }
+  .dx-chip svg { flex: none; }
+
+  .dx-result { display: grid; gap: 24px; padding-top: 16px; scroll-margin-top: 88px; }
+  .dx-result .tray { --r: 20px; }
+  .dx-linkcard { --r: 16px; padding: 20px 22px; }
+  .dx-link { font-family: var(--mono); font-size: 15px; line-height: 1.75; word-break: break-all; color: var(--fg); }
+  .dx-link-error { color: var(--fg-3); }
+  .dx-seg { transition: background-color 0.12s, color 0.12s; border-radius: 3px; }
+  .dx-kept { color: var(--fg); }
+  .dx-removed { color: var(--fg-2); }
+  .dx-removed.sel { background: var(--select); color: var(--fg); }
+  .dx-removed.gone { display: none; }
+  .dx-added { display: none; }
+  .dx-added.in { display: inline; }
+  .dx-hop { display: grid; gap: 4px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .dx-hop-label { font-weight: 500; color: var(--fg); }
+  .dx-hop-url { font-family: var(--mono); font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dx-summary { padding: 12px 18px 8px; font-weight: 500; opacity: 0; transition: opacity 0.25s; }
+  .dx-result.done .dx-summary { opacity: 1; }
+
+  .dx-after { display: grid; gap: 24px; }
+  .dx-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .dx-finding { --r: 14px; display: grid; gap: 6px; padding: 16px 18px; }
+  .dx-finding-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dx-name { font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  strong.dx-name { font-family: var(--font); font-weight: 600; }
+  .dx-what { color: var(--fg-2); font-size: 14px; }
+  .dx-reveals { font-size: 14px; }
+  .dx-reveals-label { color: var(--fg-2); }
+  .dx-kept-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .dx-kept-item { --r: 10px; display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; background: var(--bg-2); color: var(--fg-2); font-size: 14px; }
+  .dx-kept-item .dx-name { color: var(--fg); font-size: 13px; min-width: 2ch; }
+  .dx-copy { display: flex; justify-content: center; }
+  .dx-copy .btn { min-width: 220px; }
+  .dx-copy-icon { display: inline-flex; }
+  .dx-copy-done { display: none; }
+  #dx-copy.copied .dx-copy-icon { display: none; }
+  #dx-copy.copied .dx-copy-done { display: inline-flex; }
+
+  /* cards come in after the link is clean */
+  .dx-after > * { opacity: 0; transform: translateY(6px); transition: opacity 0.3s, transform 0.3s; }
+  .dx-result.done .dx-after > * { opacity: 1; transform: none; }
+  .dx-finding, .dx-kept-item { opacity: 0; transform: translateY(6px); }
+  .dx-result.done .dx-finding, .dx-result.done .dx-kept-item { animation: dx-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; animation-delay: calc(var(--i) * 50ms); }
+  @keyframes dx-in { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .dx-after > *, .dx-finding, .dx-kept-item { opacity: 1; transform: none; animation: none !important; }
+  }
+  @media (max-width: 560px) {
+    .dx-field { padding-left: 12px; }
+    .dx-field-icon { display: none; }
+    .dx-field input { font-size: 16px; }
+    .dx-field .btn { padding: 0 14px; }
+    .dx-link { font-size: 13.5px; }
+  }
+</style>

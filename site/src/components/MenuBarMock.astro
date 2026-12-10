@@ -1,0 +1,43 @@
+---
+// A static picture of the app: the menu bar pill after a clean, and the toast. Drawn in HTML, no screenshots.
+import Icon from './Icon.astro';
+---
+<figure class="mock" aria-label="Unhook in the macOS menu bar, after cleaning a YouTube link">
+  <div class="mock-bar">
+    <span class="mock-apple" aria-hidden="true"></span>
+    <span class="mock-menu">Safari</span>
+    <span class="mock-menu dim">File</span>
+    <span class="mock-menu dim">Edit</span>
+    <span class="mock-spacer"></span>
+    <span class="mock-pill pill"><Icon name="check" size={13} /> youtube.com · 2 removed</span>
+    <span class="mock-time">9:41</span>
+  </div>
+  <div class="mock-desk">
+    <div class="mock-toast pill">
+      <span class="mock-check"><Icon name="check" size={15} /></span>
+      <span class="mock-host">youtube.com</span>
+      <span class="mock-count">2 removed</span>
+      <span class="mock-restore pill">Restore</span>
+    </div>
+  </div>
+  <figcaption class="visually-hidden">The menu bar shows “youtube.com · 2 removed”; a small toast offers Restore.</figcaption>
+</figure>
+
+<style>
+  .mock { --r: 20px; margin: 0; overflow: hidden; border-radius: 20px; background: linear-gradient(160deg, oklch(0.62 0.12 262), oklch(0.5 0.14 300) 60%, oklch(0.58 0.12 20)); box-shadow: inset 0 0 0 1px var(--line); aspect-ratio: 16 / 10; display: flex; flex-direction: column; color: #fff; }
+  .mock-bar { display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 14px; background: oklch(0.2 0 0 / 0.35); backdrop-filter: blur(20px); font-size: 12.5px; font-weight: 500; }
+  .mock-apple { width: 11px; height: 13px; border-radius: 40% 40% 45% 45%; background: #fff; opacity: 0.95; }
+  .mock-menu.dim { opacity: 0.8; font-weight: 400; }
+  .mock-spacer { flex: 1; }
+  .mock-pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px 0 7px; background: oklch(1 0 0 / 0.2); font-size: 12px; }
+  .mock-time { opacity: 0.95; }
+  .mock-desk { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9%; }
+  .mock-toast { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 7px 0 16px; background: oklch(0.16 0 0 / 0.78); backdrop-filter: blur(24px); box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 0.14), 0 10px 30px oklch(0 0 0 / 0.3); font-size: 14px; font-weight: 500; }
+  .mock-check { color: oklch(0.78 0.17 150); display: inline-flex; }
+  .mock-count { color: oklch(1 0 0 / 0.55); }
+  .mock-restore { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; margin-left: 2px; background: oklch(1 0 0 / 0.14); font-size: 13px; font-weight: 600; }
+  @media (max-width: 560px) {
+    .mock-menu.dim { display: none; }
+    .mock-toast { transform: scale(0.86); }
+  }
+</style>
