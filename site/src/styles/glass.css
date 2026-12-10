@@ -2,3 +2,7 @@
    rendered by the library in src/components/liquid-glass. The page itself stays as it is. */
 
 html[data-style='glass'] .dx-chips { gap: 8px; padding: 4px; overflow: visible; }
+
+/* the paste field as a pill, so the round glass Clean button sits in it concentrically */
+html[data-style='glass'] .dx-bar { border-radius: 9999px; corner-shape: round; padding: 6px 6px 6px 22px; }
+html[data-style='glass'] .dx-bar input { height: 46px; }
