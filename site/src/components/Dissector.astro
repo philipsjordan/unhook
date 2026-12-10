@@ -84,7 +84,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 
 <script>
   import { cleaner, trackers } from '../lib/data.ts';
-  import { segments } from '../lib/segments.ts';
+  import { pieces } from '../lib/segments.ts';
   import { findings, summary, explainKept, type Finding } from '../lib/explain.ts';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -100,6 +100,38 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const keptList = $('dx-kept');
   const copyBtn = $<HTMLButtonElement>('dx-copy');
   const copyLabel = $('dx-copy-label');
+  const linkbox = linkEl.parentElement as HTMLElement;
+  const FLIGHT = 640;
+
+  // A tracker's tag flies from where it was in the link to its row in the breakdown, on a slight arc.
+  function fly(label: string, from: DOMRect, to: HTMLElement, land: () => void) {
+    const tag = el('span', 'dx-fly', label);
+    document.body.append(tag);
+    tag.style.left = `${from.left}px`;
+    tag.style.top = `${from.top + from.height / 2 - 12}px`;
+    const target = (to.querySelector('.dx-name') ?? to).getBoundingClientRect();
+    const dx = target.left - from.left, dy = target.top + target.height / 2 - (from.top + from.height / 2);
+    const lift = Math.min(60, Math.abs(dy) * 0.25 + 24);
+    tag.animate(
+      [
+        { transform: 'translate(0, 0) scale(0.6)', opacity: 0 },
+        { transform: `translate(${dx * 0.15}px, ${-lift}px) scale(1.06)`, opacity: 1, offset: 0.25 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.92)`, opacity: 0.9, offset: 0.92 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.8)`, opacity: 0 },
+      ],
+      { duration: FLIGHT, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
+    ).finished.then(() => { tag.remove(); land(); });
+  }
+
+  // A tracker piece closes up: it narrows to nothing (long ones just fade), so the link pulls together.
+  function collapse(s: HTMLElement) {
+    const rects = s.getClientRects();
+    if (rects.length !== 1) { s.classList.add('gone'); return; }
+    s.style.maxWidth = `${rects[0].width}px`;
+    s.classList.add('closing');
+    requestAnimationFrame(() => requestAnimationFrame(() => { s.style.maxWidth = '0px'; }));
+    later(360, () => s.classList.add('gone'));
+  }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
 
@@ -138,6 +170,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   function show(raw: string, { scroll = true } = {}) {
     const id = ++run;
     timers.splice(0).forEach(clearTimeout);
+    document.querySelectorAll('.dx-fly').forEach((t) => t.remove());
     const d = cleaner.dissect(normalise(raw));
     result.hidden = false;
     result.classList.remove('done');
@@ -165,8 +198,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       hop.replaceChildren(el('span', 'dx-hop-label', `Unwrapped from ${names}`), el('s', 'dx-hop-url', d.input));
     }
 
-    const spans = segments(d).map((s) => {
+    // the link, piece by piece: each tracker knows which row of the breakdown it belongs to
+    const spans = pieces(d).map((s) => {
       const span = el('span', `dx-seg dx-${s.role}`, s.text);
+      if (s.finding !== undefined) span.dataset.f = String(s.finding);
       linkEl.append(span);
       return span;
     });
@@ -174,14 +209,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const added = spans.filter((s) => s.classList.contains('dx-added'));
 
     const found = findings(trackers, d);
-    summaryEl.textContent = summary(found);
-    found.forEach((f, i) => list.append(row(f, i)));
+    const final = summary(found);
+    const rows = found.map((f, i) => row(f, i));
+    list.append(...rows);
     after.querySelector('.dx-sec')!.toggleAttribute('hidden', found.length === 0);
     const kept = d.keptParams.filter((p) => p.name);
     keptWrap.hidden = kept.length === 0;
     kept.forEach((p, i) => {
       const li = el('li', 'dx-row dx-row-kept');
-      li.style.setProperty('--i', String(found.length + i));
+      li.style.setProperty('--i', String(i));
       const top = el('div', 'dx-row-top');
       top.append(el('code', 'dx-name', p.raw.split('=')[0]), el('span', 'dx-what', explainKept(trackers, d.sites, p.name)));
       li.append(top);
@@ -190,25 +226,54 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     copyBtn.hidden = d.removed === 0;
     copyLabel.textContent = 'Copy clean link';
     copyBtn.classList.remove('copied');
+    linkbox.classList.remove('scanning', 'clean');
 
     const finish = () => {
       if (id !== run) return;
       if (linkEl.textContent !== d.url) linkEl.textContent = d.url; // never show anything but the real clean link
+      summaryEl.textContent = final;
+      rows.forEach((r) => r.classList.add('in'));
+      if (found.length) linkbox.classList.add('clean');
       result.classList.add('done');
     };
 
-    if (reduce.matches || removed.length === 0) {
+    if (reduce.matches || found.length === 0) {
       removed.forEach((s) => s.classList.add('gone'));
       added.forEach((s) => s.classList.add('in'));
       finish();
     } else {
-      // select every tracking part, then delete them one by one, like select + backspace
-      later(350, () => removed.forEach((s) => s.classList.add('sel')));
-      const step = Math.max(70, Math.min(170, 700 / removed.length));
-      removed.forEach((s, i) => later(1000 + i * step, () => s.classList.add('gone')));
-      const end = 1000 + removed.length * step;
-      later(end, () => added.forEach((s) => s.classList.add('in')));
-      later(end + 150, finish);
+      summaryEl.textContent = 'Looking for trackers…';
+      // 1. scan: a light sweeps along the link and every tracker it passes lights up
+      const SCAN = 900;
+      later(150, () => {
+        linkbox.classList.add('scanning');
+        const box = linkEl.getBoundingClientRect();
+        removed.forEach((s) => {
+          const r = s.getBoundingClientRect();
+          // when the sweep reaches it: by line first, then across
+          const t = ((r.top - box.top) / Math.max(1, box.height)) * 0.35 + ((r.left - box.left) / Math.max(1, box.width)) * 0.65;
+          later(Math.round(t * SCAN), () => s.classList.add('found'));
+        });
+      });
+      // 2. extract: each tracker lifts out of the link as a tag and flies into its row; the link closes up behind it
+      const START = 150 + SCAN + 250;
+      const STEP = Math.max(110, Math.min(220, 1100 / found.length));
+      found.forEach((f, k) => {
+        later(START + k * STEP, () => {
+          const parts = removed.filter((s) => s.dataset.f === String(k));
+          const from = (parts[0] ?? (f.kind === 'redirect' ? hop : linkEl)).getBoundingClientRect();
+          fly(f.label, from, rows[k], () => {
+            if (id !== run) return;
+            rows[k].classList.add('in', 'landed');
+            summaryEl.textContent = `${k + 1} tracker${k ? 's' : ''} removed…`;
+          });
+          parts.forEach(collapse);
+        });
+      });
+      // 3. clean: the link settles, the summary lands, Copy pops in
+      const END = START + (found.length - 1) * STEP + FLIGHT + 120;
+      later(END, () => added.forEach((s) => s.classList.add('in')));
+      later(END + 120, finish);
     }
 
     if (scroll) {
@@ -308,15 +373,37 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .dx-stack { display: grid; gap: 40px; }
   .dx-window { --r: 18px; overflow: hidden; }
   .dx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--line); }
-  .dx-summary { font-size: 14px; font-weight: 500; color: var(--fg); opacity: 0; transition: opacity 0.25s; }
-  .dx-result.done .dx-summary { opacity: 1; }
+  .dx-summary { font-size: 14px; font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
   .dx-linkbox { padding: 20px; border-bottom: 1px solid var(--line); background: oklch(0 0 0 / 0.2); }
   .dx-link { font-family: var(--mono); font-size: 14.5px; line-height: 1.75; word-break: break-all; color: var(--fg); }
   .dx-link-error { color: var(--fg-3); }
   .dx-seg { transition: background-color 0.12s, color 0.12s; border-radius: 3px; }
   .dx-removed { color: var(--fg-3); }
   .dx-removed.sel { background: var(--select); color: var(--fg); }
+  /* found by the scan: lit up red */
+  .dx-removed.found { background: oklch(0.68 0.2 22 / 0.18); color: oklch(0.82 0.13 22); box-shadow: 0 0 0 1px oklch(0.68 0.2 22 / 0.35), 0 0 16px oklch(0.68 0.2 22 / 0.25); }
+  /* lifted out: narrows to nothing so the link closes up */
+  .dx-removed.closing { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s; }
   .dx-removed.gone { display: none; }
+  /* the scan: a soft light sweeping across the link */
+  .dx-linkbox { position: relative; overflow: hidden; }
+  .dx-linkbox.scanning::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: -30%; width: 30%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.07), oklch(0.68 0.2 22 / 0.12), transparent);
+    animation: dx-scan 0.95s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  }
+  @keyframes dx-scan { to { left: 100%; } }
+  /* clean: a green check in front, and a short green glow over the box */
+  .dx-linkbox.clean { animation: dx-clean 1.1s ease-out; }
+  .dx-linkbox.clean .dx-link::before { content: '✓'; display: inline-block; margin-right: 10px; color: oklch(0.78 0.16 152); font-weight: 700; animation: dx-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+  @keyframes dx-clean { 0% { box-shadow: inset 0 0 0 1px oklch(0.75 0.16 152 / 0.6), inset 0 0 40px oklch(0.75 0.16 152 / 0.12); } 100% { box-shadow: inset 0 0 0 1px transparent; } }
+  @keyframes dx-pop { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* a tracker's tag on its way to the breakdown */
+  .dx-fly {
+    position: fixed; z-index: 50; pointer-events: none; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px;
+    font-family: var(--mono); font-size: 12.5px; font-weight: 500; white-space: nowrap; color: #fff;
+    background: oklch(0.6 0.21 22); box-shadow: 0 6px 20px -4px oklch(0.6 0.21 22 / 0.6), inset 0 1px 0 oklch(1 0 0 / 0.25);
+  }
   .dx-added { display: none; }
   .dx-added.in { display: inline; }
   .dx-hop { display: grid; gap: 4px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--line-2); font-size: 13px; }
@@ -342,14 +429,21 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   #dx-copy.copied .dx-copy-icon { display: none; }
   #dx-copy.copied .dx-copy-done { display: inline-flex; color: oklch(0.5 0.15 152); }
 
-  /* rows come in after the link is clean */
-  .dx-row { opacity: 0; transform: translateY(4px); }
-  .dx-result.done .dx-row { animation: dx-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; animation-delay: calc(var(--i) * 40ms); }
+  /* rows: each one appears as its tracker's tag lands in it; the kept ones when the link is clean */
+  .dx-row { opacity: 0; transform: translateY(4px); transition: opacity 0.3s, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .dx-row.in { opacity: 1; transform: none; }
+  .dx-row.landed { animation: dx-land 0.7s ease-out; }
+  @keyframes dx-land { 0% { background: oklch(0.68 0.2 22 / 0.16); } 100% { background: transparent; } }
+  .dx-result.done .dx-row-kept { animation: dx-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; animation-delay: calc(var(--i) * 50ms); }
+  /* Copy waits for the clean link, then pops in */
+  #dx-copy { opacity: 0.35; pointer-events: none; transition: opacity 0.2s; }
+  .dx-result.done #dx-copy { opacity: 1; pointer-events: auto; animation: dx-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
   .dx-sec, .dx-stack > :last-child { opacity: 0; transition: opacity 0.3s 0.1s; }
   .dx-result.done .dx-sec, .dx-result.done .dx-stack > :last-child { opacity: 1; }
   @keyframes dx-in { to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     .dx-row, .dx-sec, .dx-stack > :last-child { opacity: 1; transform: none; animation: none !important; }
+    .dx-linkbox.clean, .dx-linkbox.clean .dx-link::before, .dx-result.done #dx-copy { animation: none; }
   }
   @media (max-width: 600px) {
     .hero { padding-top: 104px; }

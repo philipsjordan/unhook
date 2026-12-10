@@ -55,7 +55,7 @@ html[data-style='systm'] .dx-tray { display: grid; width: min(640px, 100%); marg
 html[data-style='systm'] .dx-bar { --r: 12px; width: 100%; margin: 0; padding: 8px 8px 8px 14px; background: var(--n3); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--line), var(--shadow-soft); }
 html[data-style='systm'] .dx-bar:focus-within { box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.7), 0 0 0 3px oklch(0.56 0.21 262 / 0.2); }
 html[data-style='systm'] .dx-bar .btn { --r: 8px; height: 36px; }
-html[data-style='systm'] .dx-tray-foot { display: block; padding: 8px 10px 4px; font-size: 12px; color: var(--fg-3); }
+html[data-style='systm'] .dx-tray-foot { display: none; }
 html[data-style='systm'] .hero .foot { display: none; }
 
 /* buttons: systm primary is the inverse colour, secondary a hairline surface; 8px corners */
@@ -84,7 +84,7 @@ html[data-style='systm'] .title > span:first-child { font-family: var(--display)
 html[data-style='systm'] .look-switch { border-radius: 10px; background: var(--n2); }
 
 /* the examples live in the tray, under the card: "Or try" and the chips on one line, left aligned */
-html[data-style='systm'] .dx-tray .dx-try { display: flex; align-items: center; justify-items: start; gap: 10px; width: 100%; padding: 10px 10px 2px; }
+html[data-style='systm'] .dx-tray .dx-try { display: flex; align-items: center; justify-items: start; gap: 10px; width: 100%; padding: 10px 10px 6px; }
 html[data-style='systm'] .dx-tray .dx-try-label { flex: none; margin: 0; font-size: 12.5px; }
 html[data-style='systm'] .dx-tray .dx-try-label::after { content: ':'; }
 html[data-style='systm'] .dx-tray .dx-chips { justify-content: flex-start; mask-image: none; -webkit-mask-image: none; }
@@ -93,4 +93,3 @@ html[data-style='systm'] .dx-tray .dx-chips { justify-content: flex-start; mask-
   html[data-style='systm'] .dx-tray .dx-chips { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
 }
 html[data-style='systm'] .dx-tray .dx-chip { height: 26px; padding: 0 9px; font-size: 12.5px; background: var(--n3); }
-html[data-style='systm'] .dx-tray-foot { padding-top: 6px; }
