@@ -16,12 +16,14 @@ text ships with the fonts in `site/public/fonts/LICENSE.txt`.
 ## Plus Jakarta Sans (website only, the clean look)
 
 Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). SIL Open Font
-License 1.1. Self-hosted from `site/public/fonts/PlusJakartaSans-Variable.woff2` (latin subset, via Fontsource).
+License 1.1. Self-hosted from `site/public/fonts/PlusJakartaSans-Variable.woff2` (latin subset, via Fontsource); licence text in
+`site/public/fonts/PlusJakartaSans-LICENSE.txt`.
 
 ## JetBrains Mono (website only, the systm look)
 
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono). SIL Open Font
-License 1.1. Self-hosted from `site/public/fonts/JetBrainsMono-Variable.woff2` (latin subset, via Fontsource).
+License 1.1. Self-hosted from `site/public/fonts/JetBrainsMono-Variable.woff2` (latin subset, via Fontsource); licence text in
+`site/public/fonts/JetBrainsMono-LICENSE.txt`.
 
 ## Moji icons (website only)
 
