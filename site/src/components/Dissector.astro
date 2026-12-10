@@ -251,7 +251,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 <style is:global>
   .hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -72px; padding: clamp(150px, 18vw, 210px) 0 clamp(64px, 8vw, 96px); }
   .hero-threads { display: none; }
-  .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; }
+  .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; position: relative; }
+  /* a soft pool of dark behind the text, so it reads over the hook */
+  .hero-inner::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 40px; width: min(900px, 100%); height: 420px; transform: translateX(-50%);
+    background: radial-gradient(closest-side, oklch(0.07 0 0 / 0.55), transparent); pointer-events: none; }
   /* Geist, set big and tight; a hair lighter than bold reads more refined at this size */
   .hero-inner h1 { font-size: clamp(46px, 7.6vw, 96px); font-weight: 580; line-height: 0.95; letter-spacing: -0.055em; text-shadow: 0 2px 40px oklch(0 0 0 / 0.55); }
   .hero-inner .lead { max-width: 520px; text-shadow: 0 1px 16px oklch(0 0 0 / 0.5); }

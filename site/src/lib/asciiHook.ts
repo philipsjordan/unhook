@@ -102,4 +102,4 @@ export function frame(angle: number): string {
 }
 
 /** The swing: a slow pendulum, in radians, `t` in seconds. */
-export const swing = (t: number) => 0.15 * Math.sin((t * 2 * Math.PI) / 7.5) + 0.02;
+export const swing = (t: number) => 0.24 * Math.sin((t * 2 * Math.PI) / 7.5) + 0.02;
