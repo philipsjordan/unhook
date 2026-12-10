@@ -82,3 +82,15 @@ html[data-style='systm'] .dx-linkbox { background: var(--n2); }
 /* section titles in JetBrains Mono, like the headline */
 html[data-style='systm'] .title > span:first-child { font-family: var(--display); font-weight: 600; letter-spacing: -0.03em; }
 html[data-style='systm'] .look-switch { border-radius: 10px; background: var(--n2); }
+
+/* the examples live in the tray, under the card: "Or try" and the chips on one line, left aligned */
+html[data-style='systm'] .dx-tray .dx-try { display: flex; align-items: center; justify-items: start; gap: 10px; width: 100%; padding: 10px 10px 2px; }
+html[data-style='systm'] .dx-tray .dx-try-label { flex: none; margin: 0; font-size: 12.5px; }
+html[data-style='systm'] .dx-tray .dx-try-label::after { content: ':'; }
+html[data-style='systm'] .dx-tray .dx-chips { justify-content: flex-start; mask-image: none; -webkit-mask-image: none; }
+@media (max-width: 700px) {
+  /* on phones the row scrolls; fade its end so it's clear there's more */
+  html[data-style='systm'] .dx-tray .dx-chips { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
+}
+html[data-style='systm'] .dx-tray .dx-chip { height: 26px; padding: 0 9px; font-size: 12.5px; background: var(--n3); }
+html[data-style='systm'] .dx-tray-foot { padding-top: 6px; }

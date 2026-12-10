@@ -24,7 +24,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <h1>Every link has<br /> a hook in it.</h1>
     <p class="lead">Apps hide tags in the links you share that say who shared them, with whom and from&nbsp;where. Paste one to see them, and get it back clean.</p>
 
-    <!-- the tray only shows in the systm look (Composer: a card in a grey tray with a footer) -->
+    <!-- the tray only shows in the systm look (Composer: a card in a grey tray, the examples and a footer under it);
+         elsewhere it's display: contents, so its children lay out as if it weren't there -->
     <div class="dx-tray">
     <form id="dx-form" class="dx-bar sq" novalidate autocomplete="off">
       <Icon name="link" size={18} class="dx-bar-icon" />
@@ -33,8 +34,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       <span class="dx-keys" aria-hidden="true"><kbd>⌘</kbd><kbd>V</kbd></span>
       {glass ? <GlassSubmit client:load label="Clean" /> : <button class="btn btn-primary sq" type="submit">Clean</button>}
     </form>
-    <p class="dx-tray-foot">Runs in your browser. Nothing is sent anywhere.</p>
-    </div>
 
     <div class="dx-try">
       <p class="dx-try-label">Or try one</p>
@@ -48,6 +47,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
           </button>
         ))}
       </div>
+    </div>
+    <p class="dx-tray-foot">Runs in your browser. Nothing is sent anywhere.</p>
     </div>
     <p class="foot">Runs in your browser. Nothing is sent anywhere.</p>
   </div>
