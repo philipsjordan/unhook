@@ -1,0 +1,76 @@
+---
+// Headline font specimen: the hero line in free (SIL OFL) fonts, set the way the hero would set it, to pick one.
+// A comparison page, not part of the site: noindex, and the font files live in public/fonts/specimen until one
+// is chosen. Every font is self-hosted.
+import Base from '../layouts/Base.astro';
+
+const fonts = [
+  { id: 'geist', name: 'Geist', by: 'Vercel', file: '/fonts/Geist-Variable.woff2', note: 'What the site uses now.', weight: 580, tracking: -0.055 },
+  { id: 'inter', name: 'Inter Display', by: 'Rasmus Andersson', file: '/fonts/specimen/inter-latin-opsz-normal.woff2', note: 'Inter with its display optical size: tighter, crisper at large sizes.', weight: 650, tracking: -0.045, settings: "'opsz' 32" },
+  { id: 'instrument', name: 'Instrument Sans', by: 'Instrument', file: '/fonts/specimen/instrument-sans-latin-standard-normal.woff2', note: 'Slightly condensed and friendly; has a width axis.', weight: 600, tracking: -0.035, settings: "'wdth' 88" },
+  { id: 'bricolage', name: 'Bricolage Grotesque', by: 'Mathieu Triay', file: '/fonts/specimen/bricolage-grotesque-latin-opsz-normal.woff2', note: 'Quirky grotesque with ink traps at display sizes. Lots of character.', weight: 650, tracking: -0.045, settings: "'opsz' 96, 'wdth' 85" },
+  { id: 'funnel', name: 'Funnel Display', by: 'NORD ID', file: '/fonts/specimen/funnel-display-latin-wght-normal.woff2', note: 'Built for headlines; geometric with sharp joins.', weight: 600, tracking: -0.045 },
+  { id: 'host', name: 'Host Grotesk', by: 'Element Type', file: '/fonts/specimen/host-grotesk-latin-wght-normal.woff2', note: 'Neutral, warm grotesk; reads well large and small.', weight: 600, tracking: -0.045 },
+  { id: 'schibsted', name: 'Schibsted Grotesk', by: 'Bakken & Bæck', file: '/fonts/specimen/schibsted-grotesk-latin-wght-normal.woff2', note: 'News-heavy grotesk; firm and serious.', weight: 650, tracking: -0.045 },
+  { id: 'mona', name: 'Mona Sans', by: 'GitHub', file: '/fonts/specimen/mona-sans-latin-standard-normal.woff2', note: 'GitHub’s grotesk; the width axis gives it a compact, techy headline.', weight: 700, tracking: -0.035, settings: "'wdth' 92" },
+  { id: 'space', name: 'Space Grotesk', by: 'Florian Karsten', file: '/fonts/specimen/space-grotesk-latin-wght-normal.woff2', note: 'Space Mono’s grotesk sibling: a nod to the ASCII hook.', weight: 600, tracking: -0.04 },
+  { id: 'apfel', name: 'Apfel Grotezk', by: 'Collletttivo', file: '/fonts/specimen/ApfelGrotezk-Satt.otf', note: 'Odd, rounded-square grotesk with a lot of attitude. Static weights.', weight: 600, tracking: -0.03 },
+];
+const faces = fonts
+  .filter((f) => f.id !== 'apfel')
+  .map((f) => `@font-face { font-family: 'S-${f.id}'; src: url('${f.file}') format('woff2'); font-weight: 100 900; font-display: swap; }`)
+  .concat([
+    "@font-face { font-family: 'S-apfel'; src: url('/fonts/specimen/ApfelGrotezk-Mittel.otf') format('opentype'); font-weight: 500; }",
+    "@font-face { font-family: 'S-apfel'; src: url('/fonts/specimen/ApfelGrotezk-Satt.otf') format('opentype'); font-weight: 600; }",
+    "@font-face { font-family: 'S-apfel'; src: url('/fonts/specimen/ApfelGrotezk-Fett.otf') format('opentype'); font-weight: 700; }",
+  ])
+  .join('\n');
+---
+<Base title="Headline fonts" noindex>
+  <Fragment set:html={`<style>${faces}</style>`} />
+  <section class="spec">
+    <div class="wrap">
+      <h2 class="title"><span>Headline fonts.</span><span>The hero line in free (SIL OFL) fonts, at hero size, on the hero's black. Pick one.</span></h2>
+      <ul class="spec-list">
+        {fonts.map((f, i) => (
+          <li class="spec-item" id={f.id}>
+            <div class="spec-meta">
+              <span class="spec-n">{String(i).padStart(2, '0')}</span>
+              <strong>{f.name}</strong>
+              <span class="spec-by">{f.by} · OFL</span>
+              <span class="spec-note">{f.note}</span>
+            </div>
+            <p class="spec-h1" style={`font-family: 'S-${f.id}'; font-weight: ${f.weight}; letter-spacing: ${f.tracking}em; ${f.settings ? `font-variation-settings: ${f.settings};` : ''}`}>
+              Every link has<br />a hook in it.
+            </p>
+            <p class="spec-weights" style={`font-family: 'S-${f.id}'; ${f.settings ? `font-variation-settings: ${f.settings};` : ''}`}>
+              <span style="font-weight: 400">Aa 400</span>
+              <span style="font-weight: 500">Aa 500</span>
+              <span style="font-weight: 600">Aa 600</span>
+              <span style="font-weight: 700">Aa 700</span>
+              <span class="spec-alt" style={`font-weight: ${f.weight}`}>Unhook · 49 platforms · Copy clean link</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .spec { padding-top: 72px; }
+  .spec-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .spec-item { display: grid; grid-template-columns: 240px 1fr; gap: 12px 40px; padding: 48px 0; border-top: 1px solid var(--line); align-items: start; }
+  .spec-meta { display: grid; gap: 4px; padding-top: 8px; }
+  .spec-n { font-family: var(--mono); font-size: 12px; color: var(--fg-3); }
+  .spec-meta strong { font-size: 17px; font-weight: 500; }
+  .spec-by { font-size: 13px; color: var(--fg-3); }
+  .spec-note { font-size: 13.5px; color: var(--fg-2); margin-top: 6px; max-width: 30ch; }
+  .spec-h1 { margin: 0; font-size: clamp(38px, 5.8vw, 74px); line-height: 0.98; color: #fff; }
+  .spec-weights { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 18px; color: var(--fg-2); }
+  .spec-alt { color: var(--fg); }
+  @media (max-width: 760px) {
+    .spec-item { grid-template-columns: 1fr; }
+    .spec-weights { grid-column: 1; }
+  }
+</style>
