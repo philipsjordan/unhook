@@ -10,7 +10,9 @@ import { logo } from '../lib/platforms.ts';
 const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
 ---
 <section class="hero">
+  <div class="grid-bg" aria-hidden="true"></div>
   <div class="narrow hero-inner">
+    <a class="badge" href="#how"><span class="dot-live"></span><strong>Free for Mac</strong> Cleans every link you copy</a>
     <h1>Every link you share is telling on you.</h1>
     <p class="lead">Links carry hidden tags that say who shared them, with whom and from where. Paste one to see what it gives away.</p>
 
@@ -19,6 +21,7 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
         <Icon name="link" size={20} class="dx-field-icon" />
         <label for="dx-input" class="visually-hidden">Link to check</label>
         <input id="dx-input" type="text" inputmode="url" placeholder="Paste a link" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go" />
+        <span class="dx-keys" aria-hidden="true"><kbd>⌘</kbd><kbd>V</kbd></span>
         <button class="btn btn-primary sq" type="submit">Clean</button>
       </div>
       <p class="dx-note"><Icon name="lock" size={14} /> This runs in your browser. Nothing is sent anywhere.</p>
@@ -239,29 +242,37 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
 </script>
 
 <style is:global>
-  .hero { padding-block: clamp(56px, 9vw, 104px) clamp(40px, 6vw, 64px); }
-  .hero-inner { display: grid; gap: 20px; justify-items: center; text-align: center; }
-  .hero-inner h1 { max-width: 14ch; }
-  .hero-inner .lead { max-width: 520px; }
+  .hero { position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(64px, 10vw, 120px) clamp(48px, 7vw, 80px); }
+  /* the big soft light at the top, like a stage light on the field */
+  .hero { background:
+      radial-gradient(ellipse 42% 38% at 50% -4%, oklch(0.62 0.22 var(--hue) / 0.36), transparent 100%),
+      radial-gradient(ellipse 70% 55% at 50% -10%, oklch(0.6 0.2 calc(var(--hue) + 50) / 0.14), transparent 100%); }
+  .hero-inner { display: grid; gap: 22px; justify-items: center; text-align: center; }
+  .hero-inner h1 { max-width: 13ch; }
+  .hero-inner .lead { max-width: 540px; }
 
   .dx-form { --r: 20px; width: 100%; margin-top: 16px; text-align: left; }
-  .dx-field { --r: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow-lift); }
-  .dx-field:focus-within { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-bg), var(--shadow-lift); }
+  .dx-form { background: oklch(1 0 0 / 0.035); }
+  .dx-field { --r: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; background: linear-gradient(180deg, #15161b, #101115); box-shadow: inset 0 0 0 1px var(--line-2), var(--highlight), var(--shadow-lift); transition: box-shadow 0.2s; }
+  .dx-field:focus-within { box-shadow: inset 0 0 0 1px oklch(0.64 0.2 var(--hue) / 0.8), 0 0 0 4px var(--accent-bg), var(--shadow-lift); }
+  .dx-keys { display: inline-flex; gap: 4px; margin-right: 4px; }
+  .dx-field:focus-within .dx-keys, .dx-field input:not(:placeholder-shown) ~ .dx-keys { display: none; }
   .dx-field-icon { color: var(--fg-3); flex: none; }
-  .dx-field input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; font-size: 17px; }
+  .dx-field input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; outline: none; font-size: 17px; }
   .dx-field input::placeholder { color: var(--fg-3); }
-  .dx-field .btn { height: 44px; --r: 10px; padding: 0 20px; }
+  .dx-field .btn { height: 44px; --r: 10px; padding: 0 22px; }
   .dx-note { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px 6px; font-size: 13px; color: var(--fg-2); }
 
   .dx-try { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--fg-2); }
   .dx-try > span { margin-right: 2px; }
-  .dx-chip { --r: 8px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; background: var(--bg-2); color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
-  .dx-chip:hover { background: var(--bg-3); }
+  .dx-chip { --r: 9999px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 0; border-radius: 9999px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line), var(--highlight); color: var(--fg-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  .dx-chip:hover { background: var(--bg-3); color: var(--fg); }
   .dx-chip svg { flex: none; }
 
   .dx-result { display: grid; gap: 24px; padding-top: 16px; scroll-margin-top: 88px; }
   .dx-result .tray { --r: 20px; }
   .dx-linkcard { --r: 16px; padding: 20px 22px; }
+  .dx-linkcard { background: linear-gradient(180deg, #14151a, #0f1014); }
   .dx-link { font-family: var(--mono); font-size: 15px; line-height: 1.75; word-break: break-all; color: var(--fg); }
   .dx-link-error { color: var(--fg-3); }
   .dx-seg { transition: background-color 0.12s, color 0.12s; border-radius: 3px; }
@@ -287,7 +298,7 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
   .dx-reveals { font-size: 14px; }
   .dx-reveals-label { color: var(--fg-2); }
   .dx-kept-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .dx-kept-item { --r: 10px; display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; background: var(--bg-2); color: var(--fg-2); font-size: 14px; }
+  .dx-kept-item { --r: 10px; display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font-size: 14px; }
   .dx-kept-item .dx-name { color: var(--fg); font-size: 13px; min-width: 2ch; }
   .dx-copy { display: flex; justify-content: center; }
   .dx-copy .btn { min-width: 220px; }
@@ -307,7 +318,7 @@ const chips = examples.map((e) => ({ ...e, path: logo(e.icon) }));
   }
   @media (max-width: 560px) {
     .dx-field { padding-left: 12px; }
-    .dx-field-icon { display: none; }
+    .dx-field-icon, .dx-keys { display: none; }
     .dx-field input { font-size: 16px; }
     .dx-field .btn { padding: 0 14px; }
     .dx-link { font-size: 13.5px; }

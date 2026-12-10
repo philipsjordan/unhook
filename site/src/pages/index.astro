@@ -46,7 +46,7 @@ const faq = [
 
   <Marquee />
 
-  <section class="bg-2" aria-labelledby="what-title">
+  <section class="band" aria-labelledby="what-title">
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">What’s a tracker?</p>
@@ -81,7 +81,7 @@ const faq = [
     </div>
   </section>
 
-  <section aria-labelledby="how-title">
+  <section id="how" class="band" aria-labelledby="how-title">
     <div class="wrap how">
       <div class="how-text">
         <p class="eyebrow">How {config.appName} works</p>
@@ -100,7 +100,7 @@ const faq = [
     </div>
   </section>
 
-  <section class="bg-2" aria-labelledby="privacy-title">
+  <section class="band" aria-labelledby="privacy-title">
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Privacy</p>
@@ -108,8 +108,8 @@ const faq = [
       </div>
       <ul class="promises">
         {promises.map((p) => (
-          <li>
-            <Icon name={p.icon} size={20} />
+          <li class="card sq">
+            <span class="promise-icon sq"><Icon name={p.icon} size={18} /></span>
             <h3>{p.title}</h3>
             <p class="sub">{p.text}</p>
           </li>
@@ -138,46 +138,53 @@ const faq = [
 </Base>
 
 <style>
-  .bg-2 { background: var(--bg-2); }
-  .bg-2 .card { background: var(--surface); }
+  /* sections are split by a hairline that glows in the middle */
+  .band { position: relative; }
+  .band::before { content: ''; position: absolute; top: 0; left: 50%; width: min(900px, 90%); height: 1px; transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.14), oklch(0.7 0.18 var(--hue) / 0.6), oklch(1 0 0 / 0.14), transparent); }
 
   .anatomy { --r: 20px; padding: clamp(20px, 4vw, 32px); display: grid; gap: 24px; }
   .anatomy-link { font-family: var(--mono); font-size: clamp(14px, 2vw, 18px); line-height: 2; word-break: break-all; }
   .an-part sup { font-family: var(--font); font-size: 11px; font-weight: 600; color: var(--fg-3); margin-left: 1px; }
-  .an-tracker { background: var(--red-bg); color: var(--red-fg); border-radius: 4px; padding: 2px 0; }
+  .anatomy { background: linear-gradient(180deg, #14151a, #0e0f13); }
+  .an-tracker { background: var(--red-bg); color: var(--red-fg); border-radius: 4px; padding: 2px 0; box-shadow: 0 0 24px oklch(0.68 0.21 22 / 0.25); }
   .an-tracker sup { color: var(--red-fg); }
   .anatomy-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px 32px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .anatomy-legend li { display: flex; gap: 10px; font-size: 14px; color: var(--fg-2); }
   .anatomy-legend strong { color: var(--fg); font-weight: 600; }
   .anatomy-legend .tracker strong { color: var(--red-fg); }
-  .an-n { --r: 6px; flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--bg-2); font-size: 12px; font-weight: 600; color: var(--fg); }
+  .an-n { --r: 6px; flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--bg-3); box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; font-weight: 600; color: var(--fg); }
   .tracker .an-n { background: var(--red-bg); color: var(--red-fg); }
 
   .harms-title { margin: 48px 0 16px; font-size: 20px; }
   .harms { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
   .harms li { display: grid; gap: 8px; align-content: start; }
-  .harm-icon { --r: 10px; display: grid; place-items: center; width: 36px; height: 36px; background: var(--red-bg); color: var(--red-fg); margin-bottom: 4px; }
+  .harms li { position: relative; overflow: hidden; }
+  .harms li::after { content: ''; position: absolute; inset: -40% -40% auto auto; width: 180px; height: 180px; background: radial-gradient(closest-side, oklch(0.68 0.21 22 / 0.14), transparent); pointer-events: none; }
+  .harm-icon { --r: 10px; display: grid; place-items: center; width: 36px; height: 36px; background: var(--red-bg); color: var(--red-fg); box-shadow: inset 0 0 0 1px oklch(0.68 0.21 22 / 0.25); margin-bottom: 4px; }
   .harms p { font-size: 14px; }
 
   .how { display: grid; gap: 48px; grid-template-columns: 1fr 1.1fr; align-items: center; }
   .how-text { display: grid; gap: 20px; }
   .steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 16px; }
   .steps li { display: flex; gap: 14px; align-items: baseline; }
-  .step-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; transform: translateY(-1px); }
+  .step-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(180deg, oklch(1 0 0 / 0.12), oklch(1 0 0 / 0.05)); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -1px 0 oklch(0 0 0 / 0.4); color: var(--fg); font-size: 13px; font-weight: 600; transform: translateY(-1px); }
   .how-cta { display: grid; gap: 10px; justify-items: start; margin-top: 8px; }
   .how-cta code { color: var(--fg); }
   @media (max-width: 860px) { .how { grid-template-columns: 1fr; } }
 
   .promises { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 24px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .promises li { display: grid; gap: 8px; align-content: start; }
+  .promise-icon { --r: 10px; display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; background: oklch(0.75 0.17 152 / 0.12); color: var(--green-fg); box-shadow: inset 0 0 0 1px oklch(0.75 0.17 152 / 0.25); }
   .promises p { font-size: 14px; }
-  .site-promise { --r: 14px; display: flex; gap: 12px; align-items: flex-start; margin-top: 40px; font-size: 14px; }
+  .site-promise { --r: 14px; display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 14px; color: var(--fg-2); }
+  .site-promise strong { color: var(--fg); }
   .site-promise svg { flex: none; color: var(--green); margin-top: 1px; }
   .site-promise a { color: var(--accent-fg); }
 
   .faq-title { margin-bottom: 24px; }
-  .faq { display: grid; border-top: 1px solid var(--line-2); }
-  .faq details { border-bottom: 1px solid var(--line-2); }
+  .faq { display: grid; gap: 8px; }
+  .faq details { border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), var(--highlight); padding: 0 20px; }
   .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; font-weight: 500; font-size: 16px; cursor: pointer; list-style: none; }
   .faq summary::-webkit-details-marker { display: none; }
   .faq summary svg { flex: none; color: var(--fg-3); transition: transform 0.2s; }
