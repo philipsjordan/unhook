@@ -1,14 +1,21 @@
 ---
 import '../styles/global.css';
+import '../styles/grid.css';
 import Icon from '../components/Icon.astro';
+import AppleLogo from '../components/AppleLogo.astro';
 import { config } from '../config.ts';
 
 interface Props {
   title?: string;
   description?: string;
+  /** Which look to render: the Raycast-style default, or the Vercel-style grid being compared at /grid. */
+  look?: 'raycast' | 'grid';
+  noindex?: boolean;
 }
 const {
   title,
+  look = 'raycast',
+  noindex = false,
   description = `${config.appName} removes tracking from every link you copy. Paste a link to see what it gives away about you.`,
 } = Astro.props;
 const pageTitle = title ? `${title} · ${config.appName}` : `${config.appName}: links without the tracking`;
@@ -17,10 +24,11 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
 const nav = [
   { href: '/platforms', label: 'Platforms' },
   { href: '/raycast', label: 'Raycast' },
+  { href: '/privacy', label: 'Privacy' },
 ];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-style={look}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,6 +40,7 @@ const nav = [
   <meta property="og:url" content={canonical}>
   <meta property="og:type" content="website">
   <meta name="referrer" content="no-referrer">
+  {noindex && <meta name="robots" content="noindex">}
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#07080a">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -40,19 +49,30 @@ const nav = [
 <body>
   <a class="visually-hidden" href="#main">Skip to content</a>
   <header class="nav">
-    <div class="wrap nav-inner">
+    <div class="nav-inner sq">
       <a class="brand" href="/" aria-label={`${config.appName} home`}>
-        <span class="brand-mark sq"><Icon name="link" /></span>
+        <span class="brand-mark"><Icon name="link" size={22} /></span>
         {config.appName}
       </a>
-      {nav.map((n) => <a class="nav-link sq" href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
-      <a class="nav-link sq gh" href={config.githubURL}>GitHub</a>
-      <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><Icon name="download" />Download</a>
+      <nav class="nav-links" aria-label="Main">
+        {nav.map((n) => <a class="nav-link" href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+      </nav>
+      <div class="nav-right">
+        <a class="nav-link gh" href={config.githubURL}>GitHub</a>
+        <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><AppleLogo />Download</a>
+      </div>
     </div>
   </header>
   <main id="main">
     <slot />
   </main>
+  {(path === '/' || path === '/grid') && (
+    <nav class="look-switch" aria-label="Compare looks">
+      <span>Look</span>
+      <a href="/" aria-current={look === 'raycast' ? 'page' : undefined}>Raycast</a>
+      <a href="/grid" aria-current={look === 'grid' ? 'page' : undefined}>Grid</a>
+    </nav>
+  )}
   <footer class="footer">
     <div class="wrap footer-inner">
       <nav aria-label="Footer">
@@ -65,12 +85,5 @@ const nav = [
       <p>Built with systm &amp; Moji by <a href={config.authorURL}>byjordan.xyz</a></p>
     </div>
   </footer>
-  <script>
-    // a hairline under the nav once the page scrolls
-    const nav = document.querySelector('.nav');
-    const onScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 4);
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  </script>
 </body>
 </html>

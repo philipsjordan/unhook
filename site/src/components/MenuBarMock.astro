@@ -1,8 +1,10 @@
 ---
 // A static picture of the app: the menu bar pill after a clean, and the toast. Drawn in HTML, no screenshots.
 import Icon from './Icon.astro';
+import HeroArt from './HeroArt.astro';
 ---
 <figure class="mock" aria-label="Unhook in the macOS menu bar, after cleaning a YouTube link">
+  <HeroArt />
   <div class="mock-bar">
     <span class="mock-apple" aria-hidden="true"></span>
     <span class="mock-menu">Safari</span>
@@ -24,9 +26,9 @@ import Icon from './Icon.astro';
 </figure>
 
 <style>
-  .mock { --r: 20px; margin: 0; overflow: hidden; border-radius: 20px; aspect-ratio: 16 / 10; display: flex; flex-direction: column; color: #fff;
-    background: radial-gradient(70% 90% at 80% 10%, oklch(0.55 0.2 var(--hue) / 0.55), transparent 60%), radial-gradient(60% 80% at 10% 100%, oklch(0.6 0.18 calc(var(--hue) + 60) / 0.35), transparent 60%), #0c0d11;
-    box-shadow: inset 0 0 0 1px var(--line-2), var(--highlight), 0 30px 80px -20px oklch(0.5 0.2 var(--hue) / 0.35); }
+  .mock { --r: 18px; position: relative; isolation: isolate; margin: 0; overflow: hidden; border-radius: 18px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; color: #fff;
+    background: radial-gradient(70% 70% at 50% 40%, oklch(0.3 0.12 var(--hue) / 0.5), transparent 70%), #08080a;
+    box-shadow: inset 0 0 0 1px var(--line); }
   .mock-bar { display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 14px; background: oklch(0.2 0 0 / 0.35); backdrop-filter: blur(20px); font-size: 12.5px; font-weight: 500; }
   .mock-apple { width: 11px; height: 13px; border-radius: 40% 40% 45% 45%; background: #fff; opacity: 0.95; }
   .mock-menu.dim { opacity: 0.8; font-weight: 400; }

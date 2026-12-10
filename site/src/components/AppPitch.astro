@@ -2,19 +2,16 @@
 // "Unhook does this for you": Download on a Mac, "Get it for your Mac" on a phone (share sheet or copied link;
 // there's no email backend).
 import Icon from './Icon.astro';
+import AppleLogo from './AppleLogo.astro';
 import { config } from '../config.ts';
 ---
-<div class="pitch card sq">
-  <div class="pitch-text">
-    <h3>{config.appName} does this automatically, for every link you copy.</h3>
-    <p class="sub small">A small Mac app in your menu bar. Free and open source, macOS {config.minMacOS} or later.</p>
-  </div>
-  <div class="pitch-actions">
-    <a class="btn btn-primary sq pitch-desktop" href={config.downloadURL}><Icon name="download" />Download for Mac</a>
-    <button class="btn btn-primary sq pitch-phone" type="button" data-get-it>
-      <Icon name="laptop" /><span>Get it for your Mac</span>
-    </button>
-  </div>
+<div class="pitch">
+  <p class="title center pitch-title"><span>{config.appName} does this for every link you copy.</span><span>Automatically, in your menu bar.</span></p>
+  <a class="btn btn-primary sq pitch-desktop" href={config.downloadURL}><AppleLogo />Download for Mac</a>
+  <button class="btn btn-primary sq pitch-phone" type="button" data-get-it>
+    <Icon name="laptop" /><span>Get it for your Mac</span>
+  </button>
+  <p class="foot">Free · macOS {config.minMacOS} or later · Open source</p>
 </div>
 
 <script>
@@ -38,8 +35,8 @@ import { config } from '../config.ts';
 </script>
 
 <style>
-  .pitch { --r: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding: 20px 22px; }
-  .pitch-text { display: grid; gap: 4px; max-width: 420px; }
+  .pitch { display: grid; justify-items: center; gap: 14px; text-align: center; }
+  .pitch-title { margin-bottom: 6px; }
   .pitch-phone { display: none; }
   @media (hover: none) and (pointer: coarse) {
     .pitch-desktop { display: none; }

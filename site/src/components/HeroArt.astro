@@ -1,0 +1,75 @@
+---
+// The hero artwork: diagonal beams of light in the accent colour, with cool rims, soft ends and film grain.
+// Pure CSS plus an inline SVG noise filter: no images, nothing loaded from anywhere.
+// Each beam: x = position across (%), w = width (px), y = where it starts (%), h = length (%), o = strength.
+const beams = [
+  { x: 12, w: 2, y: 26, h: 52, o: 0.55, rim: true },
+  { x: 19, w: 3, y: 34, h: 44, o: 0.5, rim: true },
+  { x: 29, w: 64, y: 30, h: 40, o: 0.75 },
+  { x: 37, w: 104, y: 18, h: 56, o: 0.95 },
+  { x: 46, w: 128, y: 10, h: 64, o: 1 },
+  { x: 56, w: 96, y: 16, h: 52, o: 0.9 },
+  { x: 65, w: 56, y: 26, h: 40, o: 0.7 },
+  { x: 77, w: 2, y: 20, h: 54, o: 0.5, rim: true },
+  { x: 85, w: 3, y: 30, h: 40, o: 0.45, rim: true },
+];
+---
+<div class="art" aria-hidden="true">
+  <div class="art-rot">
+    {beams.map((b) => (
+      <span
+        class={`beam ${b.rim ? 'rim' : ''}`}
+        style={`--x:${b.x}%; --w:${b.w}px; --y:${b.y}%; --h:${b.h}%; --o:${b.o}`}
+      ></span>
+    ))}
+  </div>
+  <svg class="art-grain" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
+    <rect width="100%" height="100%" filter="url(#grain)" />
+  </svg>
+</div>
+
+<style>
+  .art {
+    position: absolute; z-index: -1; inset: 0;
+    pointer-events: none; overflow: hidden;
+    /* fade the whole piece into the page at the edges and the bottom */
+    mask-image: radial-gradient(46% 58% at 50% 42%, #000 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(46% 58% at 50% 42%, #000 40%, transparent 100%);
+  }
+  .art-rot {
+    position: absolute; left: 50%; top: 46%;
+    width: 1500px; height: 1500px;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .beam {
+    position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
+    opacity: var(--o);
+    /* a hot core, a sharp lit edge on one side, a cool rim on the other */
+    background: linear-gradient(90deg,
+      oklch(0.3 0.15 calc(var(--hue) - 55) / 0) 0%,
+      oklch(0.4 0.19 calc(var(--hue) - 55) / 0.9) 10%,
+      oklch(0.5 0.23 var(--hue)) 34%,
+      oklch(0.6 0.24 var(--hue)) 80%,
+      oklch(0.68 0.2 var(--hue)) 93%,
+      oklch(0.6 0.2 var(--hue) / 0) 100%);
+    /* soft, dissolving ends */
+    mask-image: linear-gradient(180deg, transparent, #000 30%, #000 62%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 62%, transparent);
+    filter: blur(5px);
+  }
+  .beam.rim {
+    background: oklch(0.6 0.17 calc(var(--hue) - 60));
+    filter: blur(0.8px);
+  }
+  /* film grain over the light, so the beams break up at their edges like the real thing */
+  .art-grain {
+    position: absolute; inset: 0;
+    opacity: 0.38;
+    mix-blend-mode: overlay;
+  }
+  @media (max-width: 700px) {
+    .art-rot { width: 1000px; height: 1000px; top: 40%; }
+    .beam { width: calc(var(--w) * 0.7); }
+  }
+</style>
