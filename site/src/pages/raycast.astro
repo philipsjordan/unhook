@@ -1,57 +1,204 @@
 ---
+// Unhook for Raycast (coming soon): the commands it will have, shown in a command palette you can try (hover, click or
+// the arrow keys), each with what it does and a real before-and-after from the cleaner. In systm's style; the palette
+// is a generic launcher, not a copy of Raycast's own interface.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
+import Logomark from '../components/Logomark.astro';
 import { logo } from '../lib/platforms.ts';
+import { cleaner } from '../lib/data.ts';
 import { config } from '../config.ts';
 
 const raycast = logo('raycast');
+const github = logo('github');
+
+// the before-and-after shown for each command, cleaned at build time with the same rules as the app
+const yt = 'https://www.youtube.com/watch?v=aBcDeFgHiJk&si=Xy12AbCdEfGh3iJk&feature=shared&t=42';
+const ig = 'https://www.instagram.com/reel/DEm0Re3lUnh/?igsh=MWQ1ZGUxMzBkMA%3D%3D&utm_source=ig_web_copy_link';
+const clean = (u: string) => cleaner.dissect(u)?.url ?? u;
+const note = `Look at this: ${ig}`;
+const noteClean = `Look at this: ${clean(ig)}`;
+
 const commands = [
-  { icon: 'clipboard-check', title: 'Paste Clean', hotkey: '⌥ ⌘ V', text: 'Pastes the link on your clipboard without its trackers. Give it a hotkey and use it instead of ⌘V.' },
-  { icon: 'clipboard', title: 'Clean Clipboard', text: 'Cleans the link on your clipboard in place, ready to paste anywhere.' },
-  { icon: 'keyboard', title: 'Clean Selected Text', text: 'Cleans every link in the text you’ve selected, in any app.' },
-  { icon: 'link', title: 'Clean a Link', text: 'Paste a link, see what it gives away, copy the clean one.' },
-  { icon: 'menu', title: 'Menu bar', text: 'A counter, the last cleaned link, and a switch to clean every link you copy automatically.' },
+  {
+    id: 'paste', icon: 'clipboard-check', title: 'Paste Clean', sub: 'Paste without the trackers', hotkey: ['⌥', '⌘', 'V'],
+    what: 'Pastes the link on your clipboard without its trackers. Give it a hotkey and use it instead of ⌘V; your clipboard keeps the original.',
+    before: yt, after: clean(yt),
+  },
+  {
+    id: 'clipboard', icon: 'clipboard', title: 'Clean Clipboard', sub: 'Clean what you copied, in place', hotkey: [],
+    what: 'Cleans the link on your clipboard where it is, so every paste after it is clean, in any app.',
+    before: ig, after: clean(ig),
+  },
+  {
+    id: 'selection', icon: 'keyboard', title: 'Clean Selected Text', sub: 'Every link in the selection', hotkey: ['⌥', '⌘', 'C'],
+    what: 'Cleans every link in the text you have selected, in any app, and leaves the rest of the text as it is.',
+    before: note, after: noteClean,
+  },
+  {
+    id: 'inspect', icon: 'search', title: 'Clean a Link', sub: 'See what a link gives away', hotkey: [],
+    what: 'Paste a link and see each tracker in it, what it reveals and who reads it, then copy the clean one. Like this site, in Raycast.',
+    before: yt, after: clean(yt),
+  },
+  {
+    id: 'menubar', icon: 'menu', title: 'Unhook Menu Bar', sub: 'Clean every link you copy', hotkey: [],
+    what: 'A menu bar item with a counter, the last link it cleaned, and a switch to clean every link you copy automatically, like the Mac app.',
+    before: yt, after: clean(yt),
+  },
 ];
 ---
-<Base title="Raycast" description={`${config.appName} for Raycast: clean links from your keyboard. Coming soon.`}>
-  <section class="rc-hero">
-    <div class="narrow rc-head">
-      <span class="rc-logo sq">{raycast && <Logo path={raycast} size={28} />}</span>
-      <p class="eyebrow">Coming soon</p>
+<Base title="Raycast" description={`${config.appName} for Raycast: clean links from your keyboard with Paste Clean, Clean Clipboard and Clean Selected Text. Coming soon.`}>
+  <div class="rc">
+    <header class="rc-head">
+      <span class="rc-tile">{raycast && <Logo path={raycast} size={26} />}</span>
+      <span class="rc-badge">Coming soon</span>
       <h1>{config.appName} for Raycast</h1>
-      <p class="lead">The same cleaner, from your keyboard. Free, like the app, and using the same rules.</p>
-    </div>
-  </section>
-  <section class="rc-list">
-    <div class="narrow">
-      <ul class="commands">
-        {commands.map((c) => (
-          <li class="card sq">
-            <span class="cmd-icon sq"><Icon name={c.icon} size={18} /></span>
-            <div class="cmd-text">
-              <h3>{c.title} {c.hotkey && <kbd>{c.hotkey}</kbd>}</h3>
-              <p class="sub">{c.text}</p>
-            </div>
+      <p>The same cleaner, from your keyboard. Paste links clean, fix the one you copied, or clean every link in a selection. Free, like the app, and with the same rules.</p>
+    </header>
+
+    <!-- the palette: try the commands -->
+    <div class="pal" data-pal>
+      <div class="pal-search">
+        <Icon name="search" size={16} />
+        <span class="pal-query">unhook<span class="pal-caret"></span></span>
+        <span class="pal-hint">↑↓ to move</span>
+      </div>
+      <ul class="pal-list" role="listbox" aria-label="Unhook commands" tabindex="0">
+        {commands.map((c, i) => (
+          <li class="pal-item" role="option" id={`cmd-${c.id}`} data-cmd={c.id} aria-selected={i === 0 ? 'true' : 'false'}>
+            <span class="pal-icon"><Icon name={c.icon} size={16} /></span>
+            <span class="pal-title">{c.title}</span>
+            <span class="pal-sub">{c.sub}</span>
+            <span class="pal-keys">{c.hotkey.length ? c.hotkey.map((k) => <kbd>{k}</kbd>) : <em>Command</em>}</span>
           </li>
         ))}
       </ul>
-      <p class="rc-note small sub">Hotkeys are suggestions; you set your own in Raycast. Want to know when it’s out? Watch the <a href={config.githubURL}>GitHub repo</a>.</p>
+      <div class="pal-foot">
+        <span class="pal-app"><Logomark size={16} /> {config.appName}</span>
+        <span class="pal-actions"><span>Run <kbd>↵</kbd></span><span class="pal-sep"></span><span>Actions <kbd>⌘</kbd><kbd>K</kbd></span></span>
+      </div>
     </div>
-  </section>
+
+    <!-- what the selected command does, with a real before and after -->
+    {commands.map((c, i) => (
+      <section class="rc-detail" data-detail={c.id} hidden={i !== 0} aria-live="polite">
+        <p class="rc-what"><strong>{c.title}.</strong> {c.what}</p>
+        <div class="rc-ex">
+          <code class="rc-before">{c.before}</code>
+          <code class="rc-after">{c.after}</code>
+        </div>
+      </section>
+    ))}
+
+    <ul class="rc-points">
+      <li><Icon name="check-circle" size={16} /><span><strong>Same rules as the app.</strong> One rules file for the Mac app, this site and the extension: {config.appName} cleans the same links the same way everywhere.</span></li>
+      <li><Icon name="shield" size={16} /><span><strong>Nothing goes online.</strong> Links are cleaned on your Mac. Short links aren't expanded, because that would mean visiting them.</span></li>
+      <li><Icon name="sparkle-large" size={16} /><span><strong>Free and open source.</strong> Hotkeys are only suggestions; set your own in Raycast.</span></li>
+    </ul>
+
+    <div class="rc-cta">
+      <p>Want to know when it's out? Watch the repo, or get the Mac app now: it does all of this already, every time you copy.</p>
+      <div class="rc-cta-actions">
+        <a class="rc-btn rc-btn-2" href={config.githubURL}>{github && <Logo path={github} size={14} />}Watch on GitHub</a>
+        <a class="rc-btn" href="/?install">Get the Mac app</a>
+      </div>
+    </div>
+  </div>
 </Base>
 
-<style>
-  .rc-hero { padding-bottom: 24px; }
-  .rc-head { display: grid; gap: 12px; justify-items: center; text-align: center; }
-  .rc-logo { --r: 14px; display: grid; place-items: center; width: 56px; height: 56px; background: oklch(0.6 0.22 25); color: #fff; margin-bottom: 8px; }
-  .rc-list { padding-top: 16px; }
-  .commands { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .commands li { --r: 16px; display: flex; gap: 14px; align-items: flex-start; }
-  .cmd-icon { --r: 10px; flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--bg-2); }
-  .cmd-text { display: grid; gap: 4px; }
-  .cmd-text h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  kbd { font-family: var(--font); font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 -1px 0 var(--line-2); color: var(--fg-2); }
-  .rc-note { margin-top: 20px; text-align: center; }
-  .rc-note a { color: var(--accent-fg); }
+<script>
+  import { glide } from '../lib/glide.ts';
+  const pal = document.querySelector<HTMLElement>('[data-pal]')!;
+  const list = pal.querySelector<HTMLElement>('.pal-list')!;
+  const items = [...list.querySelectorAll<HTMLElement>('.pal-item')];
+  const details = [...document.querySelectorAll<HTMLElement>('[data-detail]')];
+  // the selected row has its own fill; the glide follows the pointer
+  glide(list, '.pal-item');
+  let at = 0;
+  function select(i: number) {
+    at = (i + items.length) % items.length;
+    items.forEach((it, j) => it.setAttribute('aria-selected', String(j === at)));
+    list.setAttribute('aria-activedescendant', items[at].id);
+    const id = items[at].dataset.cmd;
+    details.forEach((d) => (d.hidden = d.dataset.detail !== id));
+  }
+  items.forEach((it, i) => {
+    it.addEventListener('click', () => select(i));
+    it.addEventListener('pointerenter', (e) => { if ((e as PointerEvent).pointerType !== 'touch') select(i); });
+  });
+  list.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); select(at + 1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); select(at - 1); }
+  });
+  select(0);
+</script>
+
+<style is:global>
+  .rc { width: min(720px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: clamp(48px, 7vw, 88px) 0 80px; }
+  .rc section { padding-block: 0; }
+  .rc-head { display: grid; justify-items: center; gap: 12px; text-align: center; }
+  .rc-tile { --r: 14px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r); background: #ff6363; color: #fff; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.18), inset 0 1px 0 oklch(1 0 0 / 0.25), 0 8px 24px -8px oklch(0.65 0.2 25 / 0.6); }
+  .rc-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: oklch(0.75 0.16 58 / 0.14); color: oklch(0.84 0.12 58); font-size: 12px; font-weight: 600; }
+  .rc-head h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  .rc-head p { margin: 0; max-width: 52ch; color: var(--fg-2); font-size: 15px; line-height: 1.6; text-wrap: balance; }
+
+  /* the palette: a dark launcher window */
+  .pal { --r: 16px; margin-top: 40px; overflow: hidden; border-radius: var(--r); background: oklch(0.19 0 0); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.09), 0 30px 80px -24px oklch(0 0 0 / 0.9); }
+  .pal-search { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid oklch(1 0 0 / 0.07); color: var(--fg-3); }
+  .pal-query { flex: 1; color: var(--fg); font-size: 16px; }
+  .pal-caret { display: inline-block; width: 1.5px; height: 18px; margin-left: 1px; vertical-align: -3px; background: oklch(0.6 0.19 262); animation: caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .pal-hint { font-size: 12px; }
+  .pal-list { position: relative; display: grid; gap: 2px; margin: 0; padding: 6px; list-style: none; outline: none; }
+  .pal-list:focus-visible { box-shadow: inset 0 0 0 2px oklch(0.6 0.19 262 / 0.6); }
+  .pal-item { --r: 10px; position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border-radius: var(--r); cursor: pointer; }
+  .pal-item[aria-selected='true'] { background: oklch(1 0 0 / 0.08); }
+  .pal-list .glide { --r: 10px; border-radius: var(--r); background: oklch(1 0 0 / 0.04); }
+  .pal-icon { --r: 7px; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r); background: oklch(0.3 0 0); color: var(--fg); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08); }
+  .pal-title { font-size: 14px; font-weight: 500; color: var(--fg); white-space: nowrap; }
+  .pal-sub { flex: 1; min-width: 0; overflow: hidden; color: var(--fg-3); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+  .pal-keys { flex: none; display: inline-flex; gap: 3px; }
+  .pal-keys em { color: var(--fg-3); font-size: 12px; font-style: normal; }
+  .pal kbd { --r: 5px; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r); background: oklch(0.27 0 0); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08); color: var(--fg-2); font-family: var(--font); font-size: 11px; font-weight: 500; line-height: 1; }
+  .pal-foot { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px 0 14px; border-top: 1px solid oklch(1 0 0 / 0.07); background: oklch(0.17 0 0); color: var(--fg-3); font-size: 12.5px; }
+  .pal-app { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
+  .pal-actions { display: inline-flex; align-items: center; gap: 12px; }
+  .pal-actions > span:not(.pal-sep) { display: inline-flex; align-items: center; gap: 6px; }
+  .pal-sep { width: 1px; height: 14px; background: oklch(1 0 0 / 0.1); }
+
+  /* the selected command, in words and a before and after */
+  .rc-detail { margin-top: 16px; }
+  .rc-detail[hidden] { display: none; }
+  .rc-what { margin: 0 2px; color: var(--fg-2); font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
+  .rc-what strong { color: var(--fg); font-weight: 600; }
+  .rc-ex { --r: 12px; display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--n2); }
+  .rc-ex code { display: block; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+  .rc-before { color: var(--fg-3); text-decoration: line-through 1px oklch(1 0 0 / 0.25); }
+  .rc-after { color: var(--fg); }
+  .rc-after::before { content: '✓'; margin-right: 8px; color: oklch(0.78 0.16 152); font-family: var(--font); font-weight: 700; }
+
+  .rc-points { display: grid; gap: 14px; margin: 44px 0 0; padding: 0; list-style: none; }
+  .rc-points li { display: flex; gap: 12px; color: var(--fg-2); font-size: 14.5px; line-height: 1.55; }
+  .rc-points svg { flex: none; margin-top: 3px; color: var(--fg-3); }
+  .rc-points strong { color: var(--fg); font-weight: 600; }
+
+  .rc-cta { --r: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 44px; padding: 18px 18px 18px 20px; border-radius: var(--r); background: var(--n2); }
+  .rc-cta p { flex: 1 1 300px; margin: 0; color: var(--fg-2); font-size: 14.5px; line-height: 1.55; }
+  .rc-cta-actions { display: flex; gap: 8px; }
+  .rc-btn { --r: 8px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r); background: var(--n12); color: var(--n1); font-size: 13px; font-weight: 500; text-decoration: none; transition: background-color 0.12s, scale 0.12s; }
+  .rc-btn:hover { background: color-mix(in oklch, var(--n12) 86%, var(--n1)); }
+  .rc-btn:active { scale: 0.97; }
+  .rc-btn-2 { background: var(--n3); color: var(--fg); box-shadow: inset 0 0 0 1px var(--n6); }
+  .rc-btn-2:hover { background: var(--n5); }
+
+  :is(.rc-tile, .pal, .pal-item, .pal-icon, .pal kbd, .rc-ex, .rc-cta, .rc-btn, .pal-list .glide) { border-radius: var(--r); }
+  @supports (corner-shape: superellipse(2)) {
+    :is(.rc-tile, .pal, .pal-item, .pal-icon, .pal kbd, .rc-ex, .rc-cta, .rc-btn, .pal-list .glide) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
+  }
+  @media (max-width: 600px) {
+    .pal-sub, .pal-hint { display: none; }
+    .pal-title { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pal-caret { animation: none; } }
 </style>
