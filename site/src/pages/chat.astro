@@ -234,15 +234,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     return body;
   }
 
-  // One card per tracker: the parameter, how bad; what it is; what it gave away; who reads it
+  // One card per tracker. On top a dark pill: the tracker's name in a chip, its risk beside it. Then what it
+  // tracks, the part that matters, and under that, small: what it's called and who reads it.
   function card(f: Finding, i: number) {
     const li = el('li', 'tcard');
     li.style.setProperty('--i', String(i));
-    const top = el('div', 'tcard-top');
-    top.append(el('code', 'tcard-name', f.kind === 'path' ? 'path' : f.kind === 'redirect' ? f.label : f.label));
-    const sev = el('span', `tcard-sev sev-${f.info.severity}`, sevLabel[f.info.severity]);
-    top.append(sev);
-    li.append(top, el('p', 'tcard-what', f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '')), el('p', 'tcard-reveals', f.info.reveals), el('p', 'tcard-owner', f.info.owner));
+    const pill = el('div', 'tpill');
+    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', `tpill-risk risk-${f.info.severity}`, `${sevLabel[f.info.severity]} risk`));
+    const what = f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '');
+    li.append(pill, el('p', 'tcard-reveals', f.info.reveals), el('p', 'tcard-meta', `${what} · ${f.info.owner}`));
     return li;
   }
 
@@ -489,21 +489,22 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .tcard { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 10px; border-radius: 12px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); animation: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
   @supports (corner-shape: superellipse(2)) { .tcard { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
   @keyframes card-in { from { opacity: 0; translate: 0 6px; scale: 0.98; } }
-  .tcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-  .tcard-name { padding: 1px 6px; border-radius: 6px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 20px; overflow-wrap: anywhere; }
-  .tcard-sev { display: inline-flex; align-items: center; gap: 5px; color: var(--fg-3); font-size: 12px; }
-  .tcard-sev::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .tcard-sev.sev-high { color: oklch(0.78 0.15 22); background: none; }
-  .tcard-sev.sev-medium { color: oklch(0.85 0.12 80); background: none; }
-  .tcard-sev.sev-low { color: var(--fg-3); background: none; }
+  /* the pill: a dark well with the name in a lighter chip, the risk beside it */
+  .tpill { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; max-width: 100%; margin-bottom: 8px; padding: 3px 12px 3px 3px; border-radius: 10px; background: var(--n1); box-shadow: inset 0 0 0 1px var(--line); }
+  .tpill-name { min-width: 0; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tpill-risk { flex: none; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; }
+  .tpill-risk.risk-high { color: oklch(0.78 0.15 22); }
+  .tpill-risk.risk-medium { color: oklch(0.85 0.12 80); }
   .tcard p { margin: 0; }
-  .tcard-what { color: var(--fg); font-size: 13.5px; font-weight: 500; line-height: 1.4; }
-  .tcard-reveals { color: var(--fg-2); font-size: 13px; line-height: 1.45; }
-  .tcard-owner { margin-top: auto !important; padding-top: 6px; color: var(--fg-3); font-size: 12px; }
+  /* what it tracks: the main line */
+  .tcard-reveals { color: var(--fg); font-size: 14px; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
+  /* what it's called and who reads it: small, quiet */
+  .tcard-meta { margin-top: auto !important; padding-top: 8px; color: var(--fg-3); font-size: 12.5px; line-height: 1.4; }
 
   .kept { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .kept li { display: flex; gap: 10px; align-items: baseline; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; }
   .kept .tcard-name { flex: none; color: var(--fg-2); }
+  .tcard-name { padding: 1px 6px; border-radius: 6px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); font-size: 12.5px; line-height: 20px; }
 
   /* one quiet line about the app */
   .pitch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; color: var(--fg-3); font-size: 13.5px; animation: msg-in 0.3s 0.15s both; }
