@@ -9,7 +9,7 @@ import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
 import AppleLogo from '../components/AppleLogo.astro';
 import { examples } from '../lib/data.ts';
-import { logo } from '../lib/platforms.ts';
+import { logo, platforms } from '../lib/platforms.ts';
 import { config } from '../config.ts';
 
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
@@ -44,6 +44,17 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
               </button>
             ))}
           </div>
+      </div>
+      <!-- the platforms it knows: one quiet row drifting by, only until the first link -->
+      <div class="chat-works">
+        <p class="chat-works-label">Works with {platforms.length} sites, apps and ad tools</p>
+        <div class="chat-works-row">
+          <ul class="chat-works-track" aria-label="Sites, apps and ad tools">
+            {[0, 1].map((copy) => platforms.map((pl) => (
+              <li aria-hidden={copy ? 'true' : undefined}>{pl.logo && <Logo path={pl.logo} size={13} />}{pl.name}</li>
+            )))}
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -299,7 +310,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     };
     if (raw) fact('In your link', el('code', 'tdet-raw', raw));
     const name = f.kind === 'redirect' ? `A redirect through ${f.label}` : f.info.what.replace(/\.$/, '');
-    fact('What it is', f.info.owner && f.info.owner !== 'Unknown' ? `${name}, added by ${f.info.owner}.` : `${name}.`);
+    // "added by" only for a real company, not the catch-all owners
+    const by = f.info.owner && !['Unknown', 'Marketing tags'].includes(f.info.owner);
+    fact('What it is', by ? `${name}, added by ${f.info.owner}.` : `${name}.`);
     fact('Why it matters', why[f.info.severity]);
     fact('Without it', without[f.kind]);
     det.append(pill, body);
@@ -994,6 +1007,57 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .banner-switch button { min-width: 30px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--fg-2); font: inherit; font-weight: 500; cursor: pointer; }
   .banner-switch button[aria-pressed='true'] { background: oklch(1 0 0 / 0.1); color: var(--fg); }
   @media (max-width: 760px) { .banner-switch { display: none; } }
+
+  /* ---- The platforms strip: a small label, one row of grey logos drifting by, faded at both ends */
+  .chat-works { display: grid; justify-items: center; gap: 12px; margin-top: 44px; }
+  .chat:not([data-empty]) .chat-works { display: none; }
+  .chat-works-label { margin: 0; font-size: 12.5px; color: var(--fg-3); }
+  .chat-works-row { width: 100%; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+  .chat-works-track { display: flex; gap: 28px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 120s linear infinite; }
+  .chat-works-row:hover .chat-works-track { animation-play-state: paused; }
+  .chat-works-track li { display: inline-flex; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.38); font-size: 13px; white-space: nowrap; }
+  .chat-works-track svg { opacity: 0.9; }
+  @keyframes works { to { transform: translateX(calc(-50% - 14px)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-works-track { animation: none; }
+  }
+
+  /* ---- Pills without borders: a fill alone, a shade lighter on hover and when open */
+  .tdet, .tpill, .trows-kept .tpill { box-shadow: none; }
+  .tdet:hover { box-shadow: none; background: var(--n3); }
+  .tdet[open] { box-shadow: none; background: var(--n3); }
+  .tdet > .tpill { background: none; }
+  .tdet-body { border-top: 0; padding-top: 6px; }
+
+  /* ---- Corners: concentric everywhere (an inner corner is the outer one minus the padding between them),
+     and smoothed like iOS where the browser can (corner-shape: superellipse; the radius grows 1.6x to match). */
+  .composer-card { --r: 14px; }        /* padding 6 */
+  .composer-send { --r: 8px; }
+  .snippet { --r: 14px; }              /* padding 6 */
+  .snippet-copy { --r: 8px; }
+  .tdet, .tpill { --r: 12px; }         /* padding 4 */
+  .tpill-name { --r: 8px; }
+  .split-menu { --r: 12px; }           /* padding 4 */
+  .split-item, .split-menu .glide { --r: 8px; }
+  .banner-switch, body:has(.chat) .look-switch { --r: 10px; }   /* padding 4 */
+  .banner-switch button, body:has(.chat) .look-switch a { --r: 6px; }
+  .msg-bubble { --r: 18px; }
+  .send, .tdet-raw, .fold-count, .param { --r: 6px; }
+  .chat-chip, .fold > summary, .pitch-copy, .pitch-btn-sm, .pitch-btn-md, .split { --r: 8px; }
+  .pitch-btn { --r: 12px; }
+  :is(.composer-card, .composer-send, .snippet, .snippet-copy, .tdet, .tpill, .tpill-name, .split-menu, .split-item, .split-menu .glide,
+    .banner-switch, .banner-switch button, body:has(.chat) .look-switch, body:has(.chat) .look-switch a, .msg-bubble, .send, .tdet-raw,
+    .fold-count, .param, .chat-chip, .fold > summary, .pitch-copy, .pitch-btn, .split) { border-radius: var(--r); }
+  /* the split button's halves follow its inside edge (8px outside, 1px border: 7px) */
+  .split-main { border-radius: 7px 0 0 7px; }
+  .split-more { border-radius: 0 7px 7px 0; }
+  @supports (corner-shape: superellipse(2)) {
+    :is(.composer-card, .composer-send, .snippet, .snippet-copy, .tdet, .tpill, .tpill-name, .split-menu, .split-item, .split-menu .glide,
+      .banner-switch, .banner-switch button, body:has(.chat) .look-switch, body:has(.chat) .look-switch a, .msg-bubble, .send, .tdet-raw,
+      .fold-count, .param, .chat-chip, .fold > summary, .pitch-copy, .pitch-btn, .split) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
+    .split-main { border-radius: calc(7px * 1.6) 0 0 calc(7px * 1.6); corner-shape: superellipse(1.78); }
+    .split-more { border-radius: 0 calc(7px * 1.6) calc(7px * 1.6) 0; corner-shape: superellipse(1.78); }
+  }
 
   /* the look switcher would sit on the docked composer: up top on this page */
   body:has(.chat) .look-switch { top: 76px; bottom: auto; }
