@@ -18,15 +18,6 @@ interface Props {
   glass?: boolean;
 }
 const { glass = false } = Astro.props;
-// app-icon tiles for the platforms strip, in brand colours (black brands get a white tile), like the nav's menu
-const fallbackHex: Record<string, string> = { linkedin: '0A66C2', amazon: 'FF9900', 'outlook-safelinks': '0078D4', bing: '008373', slack: '4A154B', 'microsoft-ads': '00A4EF', 'linkedin-ads': '0A66C2' };
-const tiles = platforms.map((p) => {
-  const hex = p.hex || fallbackHex[p.id] || '3a3a40';
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 40;
-  return { ...p, tile: dark ? '#f2f2f4' : `#${hex}`, ink: dark ? '#0b0b0d' : '#ffffff' };
-});
-const rows = [tiles.filter((_, i) => i % 2 === 0), tiles.filter((_, i) => i % 2 === 1)];
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
 const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
 ---
@@ -63,23 +54,18 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
             ))}
           </div>
       </div>
-      <!-- the platforms it knows: two rows of app-icon tiles drifting by at the bottom, only until the first link.
-           Hover a tile for its name. -->
+      <!-- the platforms it knows: one quiet row of grey logos and names drifting by, the full width of the window,
+           pinned to the bottom, only until the first link -->
       <div class="chat-works">
-        <p class="chat-works-label" aria-live="polite"><span data-works-label>Works with {platforms.length} sites, apps and ad tools</span></p>
-        {rows.map((row, i) => (
-          <div class={`chat-works-row ${i ? 'reverse' : ''}`}>
-            <ul class="chat-works-track" aria-label={i ? 'More sites and tools' : 'Sites, apps and ad tools'}>
-              {/* four copies: half the track (two copies, ~1100px) is wider than most windows, so the loop never shows a gap */}
-              {[0, 1, 2, 3].map((copy) => row.map((pl) => (
-                <li class="wtile" style={`--tile:${pl.tile}; --ink:${pl.ink}`} data-name={pl.name} aria-hidden={copy ? 'true' : undefined} title={pl.name}>
-                  {pl.logo ? <Logo path={pl.logo} size={15} /> : <b>{pl.name[0]}</b>}
-                  <span class="visually-hidden">{pl.name}</span>
-                </li>
-              )))}
-            </ul>
-          </div>
-        ))}
+        <p class="chat-works-label">Works with {platforms.length} sites, apps and ad tools</p>
+        <div class="chat-works-row">
+          <ul class="chat-works-track" aria-label="Sites, apps and ad tools">
+            {/* two copies: one copy (~4800px) is wider than any window, so the loop never shows a gap */}
+            {[0, 1].map((copy) => platforms.map((pl) => (
+              <li aria-hidden={copy ? 'true' : undefined}>{pl.logo && <Logo path={pl.logo} size={13} />}{pl.name}</li>
+            )))}
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -732,13 +718,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const chip = (e.target as Element).closest<HTMLElement>('.chat-chip, .dx-chip');
     if (chip?.dataset.url) handle(chip.dataset.url);
   });
-  // the platforms strip: hovering a tile puts its name in the label
-  const worksLabel = document.querySelector<HTMLElement>('[data-works-label]');
-  const worksText = worksLabel?.textContent ?? '';
-  document.querySelectorAll<HTMLElement>('.wtile').forEach((t) => {
-    t.addEventListener('pointerenter', () => { if (worksLabel) worksLabel.textContent = t.dataset.name ?? worksText; });
-    t.addEventListener('pointerleave', () => { if (worksLabel) worksLabel.textContent = worksText; });
-  });
   input.focus({ preventScroll: true });
 </script>
 
@@ -1063,24 +1042,16 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .turn-divider { height: 1px; margin: 10px 0; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); animation: msg-in 0.3s both; }
 
 
-  /* ---- The platforms strip: two rows of brand-coloured app-icon tiles drifting in opposite directions, the full
-     width of the window, pinned to the bottom of the empty page and faded at the sides. Muted until you hover; a tile's name shows in the label. */
-  .chat-works { position: fixed; left: 0; right: 0; bottom: 22px; z-index: 1; display: grid; justify-items: center; gap: 12px; }
+  /* ---- The platforms strip: a small label over one row of grey logos and names drifting by, the full width of the
+     window, faded at its edges, pinned to the bottom of the empty page */
+  .chat-works { position: fixed; left: 0; right: 0; bottom: 26px; z-index: 1; display: grid; justify-items: center; gap: 12px; }
   .chat:not([data-empty]) .chat-works { display: none; }
-  .chat-works-label { margin: 0 0 2px; min-height: 18px; font-size: 12.5px; color: var(--fg-3); transition: color 0.15s; }
-  .chat-works:hover .chat-works-label { color: var(--fg-2); }
-  .chat-works-row { width: 100%; overflow: hidden; padding: 4px 0; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .chat-works-track { display: flex; gap: 10px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 150s linear infinite; }
-  .chat-works-row.reverse .chat-works-track { animation-direction: reverse; animation-duration: 170s; }
-  .chat-works:hover .chat-works-track { animation-play-state: paused; }
-  @keyframes works { to { transform: translateX(calc(-50% - 5px)); } }
-  .wtile { --r: 9px; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r); background: var(--tile); color: var(--ink);
-    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.18), 0 4px 10px -4px oklch(0 0 0 / 0.6);
-    filter: grayscale(0.85) brightness(0.55); transition: filter 0.25s, scale 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }
-  .chat-works:hover .wtile { filter: grayscale(0.3) brightness(0.8); }
-  .chat-works .wtile:hover { filter: none; scale: 1.12; }
-  .wtile b { font-size: 13px; font-weight: 700; }
-  @supports (corner-shape: superellipse(2)) { .wtile { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); } }
+  .chat-works-label { margin: 0; font-size: 12.5px; color: var(--fg-3); }
+  .chat-works-row { width: 100%; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .chat-works-track { display: flex; gap: 28px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 120s linear infinite; }
+  .chat-works-row:hover .chat-works-track { animation-play-state: paused; }
+  .chat-works-track li { display: inline-flex; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.38); font-size: 13px; white-space: nowrap; }
+  @keyframes works { to { transform: translateX(calc(-50% - 14px)); } }
   @media (max-height: 640px) { .chat-works { display: none; } }
   @media (prefers-reduced-motion: reduce) { .chat-works-track { animation: none; } }
 
