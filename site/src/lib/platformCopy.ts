@@ -168,6 +168,10 @@ export function pageFor(p: Platform): PlatformPage {
     a: p.kind === 'redirect' ? 'Yes. You go straight to the page the link was pointing at.' : `Yes. ${kept.length ? `The parts the link needs stay (${list(kept.map((k) => k.name))}), and the page opens the same.` : `The page opens exactly the same; only the tracking ${n === 1 ? 'tag is' : 'tags are'} removed.`}`,
   });
   faq.push({
+    q: 'What does Unhook cost?',
+    a: 'Nothing. Privacy should never cost you anything, so Unhook is free and open source: no account, no ads, no tracking of its own, and it never goes online.',
+  });
+  faq.push({
     q: pick(p.id, 'faq', [`How do I remove ${p.name} tracking automatically?`, `Can I clean ${links(p.name)} without pasting them?`]),
     a: `Unhook sits in your Mac's menu bar and cleans every link the moment you copy it, ${p.name} links included. It's free and open source, and it never goes online.`,
   });

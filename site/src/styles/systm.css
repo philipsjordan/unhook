@@ -55,3 +55,6 @@ html[data-style='systm'] .key { --r: 8px; background: var(--n3); box-shadow: ins
 /* section titles in JetBrains Mono, like the headline */
 html[data-style='systm'] .title > span:first-child { font-family: var(--display); font-weight: 600; letter-spacing: -0.03em; }
 html[data-style='systm'] .look-switch { border-radius: 10px; background: var(--n2); }
+
+/* the slogan in the footer */
+html[data-style='systm'] .footer-slogan { margin: 0; color: var(--fg-2); font-family: var(--display); font-size: 13px; font-weight: 600; letter-spacing: -0.02em; }

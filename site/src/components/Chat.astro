@@ -37,10 +37,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   <div class="ambient" aria-hidden="true"></div>
   <div class="chat" id="chat" data-empty>
     <div class="chat-intro">
-      <!-- laurels: only things that are true (cleaning takes ~0.2–0.5 ms in the browser, measured) -->
+      <!-- laurels: only things that are true (the site makes no requests; the app never goes online) -->
       <div class="chat-laurels">
         <Laurel small="Removes trackers from" big={`${platforms.length} platforms`} href="/platforms" />
-        <Laurel small="Cleans a link in" big="under 1 ms" />
+        <Laurel small="Works" big="100% offline" />
       </div>
       <!-- "link" sits in a chip with the link icon, like a link you'd paste. Hover it: the chain comes apart, and a
            tracker tail slides out of the word and is cut off again -->
@@ -551,7 +551,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const status = statusLine(li);
     follow();
     await wait(300);
-    await words(status, ['Unhook is free and open source. Install it with Homebrew, with your agent, or download the app.']);
+    await words(status, ['Privacy should never cost you anything, so Unhook is free and open source. Install it with Homebrew, with your agent, or download the app.']);
     li.append(copySnippet(brew, '$'));
     const actions = el('div', 'get-actions');
     let dl: HTMLElement;
