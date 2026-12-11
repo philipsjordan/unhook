@@ -264,6 +264,58 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 
   // One row per tracker: a dark pill with the tracker's name in a chip and what it does beside it; the risk to
   // the right, outside the pill.
+  // Moji's signal bars and the word: one, two or three bars lit for low, medium, high
+  function riskBadge(sev: 'low' | 'medium' | 'high') {
+    const risk = el('span', `trisk risk-${sev}`);
+    risk.dataset.level = String({ low: 1, medium: 2, high: 3 }[sev]);
+    const bars = icon('bars');
+    bars.setAttribute('viewBox', '4 7.5 12 14');
+    bars.setAttribute('width', '12');
+    bars.setAttribute('height', '14');
+    risk.append(bars, sevLabel[sev]);
+    risk.setAttribute('aria-label', `${sevLabel[sev]} risk`);
+    return risk;
+  }
+
+  // ---- The tracker card (systm's HoverCard, like the Answer's citations): one floating card, shown above a
+  // struck-out tracker in your message. Its row in "Removed" lights up at the same time.
+  const card = el('div', 'tcard-hover');
+  card.hidden = true;
+  card.setAttribute('role', 'tooltip');
+  document.body.append(card);
+  let linked: HTMLElement | null = null;
+  let hot: HTMLElement | null = null;
+  function showCard(del: HTMLElement, f: Finding, rowEl?: HTMLElement) {
+    hideCard();
+    const pill = el('div', 'tpill tpill-mini');
+    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), riskBadge(f.info.severity));
+    const what = f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '');
+    const by = f.info.owner && !['Unknown', 'Marketing tags'].includes(f.info.owner);
+    card.replaceChildren(pill, el('p', 'tcard-hover-does', f.info.reveals), el('p', 'tcard-hover-meta', by ? `${what} · ${f.info.owner}` : what));
+    card.dataset.for = del.textContent ?? '';
+    card.hidden = false;
+    // above the tracker, centred on it, kept inside the window
+    const r = (del.getClientRects()[0] ?? del.getBoundingClientRect()) as DOMRect;
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+    const above = r.top - h - 10 > 70;
+    card.style.left = `${left}px`;
+    card.style.top = `${above ? r.top - h - 10 : r.bottom + 10}px`;
+    card.dataset.side = above ? 'top' : 'bottom';
+    hot = del;
+    del.classList.add('hot');
+    linked = rowEl ?? null;
+    linked?.classList.add('linked');
+  }
+  function hideCard() {
+    card.hidden = true;
+    hot?.classList.remove('hot');
+    linked?.classList.remove('linked');
+    hot = linked = null;
+  }
+  addEventListener('scroll', hideCard, { passive: true });
+  document.addEventListener('click', hideCard);
+
   // What each level of risk means for the person sharing the link
   const why = {
     high: 'It points back to a person: your account, or the device you shared from. Whoever reads it can tell the link came from you, and connect you to everyone who opens it.',
@@ -286,16 +338,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const pill = el('summary', 'tpill');
     const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
     pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
-    // Moji's signal bars: one, two or three lit for low, medium, high; the rest stay faint
-    const risk = el('span', `trisk risk-${f.info.severity}`);
-    risk.dataset.level = String({ low: 1, medium: 2, high: 3 }[f.info.severity]);
-    const bars = icon('bars');
-    // Moji draws the bars in the lower left of its 24px grid: crop to them, so they fill the space
-    bars.setAttribute('viewBox', '4 7.5 12 14');
-    bars.setAttribute('width', '12');
-    bars.setAttribute('height', '14');
-    risk.append(bars, sevLabel[f.info.severity]);
-    risk.setAttribute('aria-label', `${sevLabel[f.info.severity]} risk`);
+    // Moji's signal bars (cropped to the bars: Moji draws them in the lower left of its 24px grid)
+    const risk = riskBadge(f.info.severity);
     const chev = icon('chevron-s');
     chev.classList.add('tpill-chev');
     pill.append(risk, chev);
@@ -602,7 +646,12 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     await snip.scan(found.length ? 620 : 420);
     await snip.clean();
     if (!d.hops.length && found.length) {
-      bubble.replaceChildren(...pieces(d).map((p) => (p.role === 'removed' ? el('del', '', p.text) : el('span', p.role === 'added' ? 'added' : '', p.text))));
+      bubble.replaceChildren(...pieces(d).map((p) => {
+        if (p.role !== 'removed') return el('span', p.role === 'added' ? 'added' : '', p.text);
+        const del = el('del', '', p.text);
+        del.dataset.f = String(p.finding);
+        return del;
+      }));
     }
     await words(status, found.length ? [`Cleaned in ${took}.`, summary(found)] : [`Checked in ${took}.`, 'Nothing to take out, this link is already clean.']);
     follow();
@@ -613,8 +662,22 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       const list = el('ul', 'trows');
       // the exact text each tracker had in the link, for its "In your link" line
       const raws = found.map((_, k) => pieces(d).filter((q) => q.finding === k).map((q) => q.text).join('').replace(/^[?&#]/, ''));
-      found.forEach((f, i) => list.append(row(f, i, f.kind === 'redirect' ? '' : raws[i])));
+      const rowEls = found.map((f, i) => row(f, i, f.kind === 'redirect' ? '' : raws[i]));
+      list.append(...rowEls);
       body.append(list);
+      // hover (or tap) a struck-out tracker in your message: a card says which tracker it was
+      bubble.querySelectorAll<HTMLElement>('del[data-f]').forEach((del) => {
+        const k = Number(del.dataset.f);
+        if (!found[k]) return;
+        del.tabIndex = 0;
+        del.setAttribute('aria-label', `${del.textContent}: ${found[k].info.what}`);
+        const on = () => showCard(del, found[k], rowEls[k]);
+        del.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') on(); });
+        del.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hideCard(); });
+        del.addEventListener('focus', on);
+        del.addEventListener('blur', hideCard);
+        del.addEventListener('click', (e) => { e.stopPropagation(); card.dataset.for === del.textContent && !card.hidden ? hideCard() : on(); });
+      });
     }
     const kept = d.keptParams.filter((p) => p.name);
     if (kept.length) {
@@ -1021,6 +1084,25 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   @media (prefers-reduced-motion: reduce) {
     .chat-works-track { animation: none; }
   }
+
+  /* ---- Struck-out trackers in your message: hover or tap for the card */
+  .msg-bubble del[data-f] { cursor: help; outline: none; transition: background-color 0.15s, color 0.15s; }
+  .msg-bubble del[data-f]:hover, .msg-bubble del.hot, .msg-bubble del[data-f]:focus-visible { background: oklch(0.68 0.2 22 / 0.24); color: oklch(0.9 0.08 22); }
+  .tcard-hover { --r: 12px; position: fixed; z-index: 60; display: grid; gap: 6px; width: 300px; max-width: calc(100vw - 16px); padding: 12px; border-radius: var(--r);
+    background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 16px 40px -12px oklch(0 0 0 / 0.75); pointer-events: none;
+    animation: card-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+  .tcard-hover[hidden] { display: none; }
+  .tcard-hover[data-side='top'] { transform-origin: bottom center; }
+  .tcard-hover[data-side='bottom'] { transform-origin: top center; }
+  @keyframes card-pop { from { opacity: 0; scale: 0.97; } }
+  .tcard-hover p { margin: 0; }
+  .tpill-mini { display: inline-flex; align-self: start; justify-self: start; gap: 10px; padding: 3px 10px 3px 3px; background: var(--n1); }
+  .tpill-mini .trisk { height: 22px; margin-left: 0; padding-left: 0; }
+  .tcard-hover-does { color: var(--fg); font-size: 13.5px; line-height: 1.45; }
+  .tcard-hover-meta { color: var(--fg-3); font-size: 12.5px; line-height: 1.4; }
+  @supports (corner-shape: superellipse(2)) { .tcard-hover { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
+  /* its row in Removed lights up while the card shows */
+  .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px oklch(0.68 0.2 22 / 0.35); }
 
   /* ---- Pills without borders: a fill alone, a shade lighter on hover and when open */
   .tdet, .tpill, .trows-kept .tpill { box-shadow: none; }
