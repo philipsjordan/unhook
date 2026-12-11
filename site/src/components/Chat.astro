@@ -864,8 +864,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* ---- Layout: a single centred column. Empty, the intro and composer sit in the middle; once you've posted,
      the thread fills the page and the composer docks at the bottom. */
   .chat { display: flex; flex-direction: column; width: min(720px, 100% - 2 * var(--gutter)); min-height: calc(100svh - 65px); margin: 0 auto; }
-  .chat[data-empty] { justify-content: center; padding-bottom: 12vh; }
-  .chat-intro { display: grid; gap: 10px; margin-bottom: 28px; text-align: center; }
+  /* empty: headline up, composer down, the pair centred on the page */
+  .chat[data-empty] { justify-content: center; padding-bottom: 8vh; }
+  .chat-intro { display: grid; gap: 10px; margin-bottom: clamp(40px, 9vh, 88px); text-align: center; }
   .chat-intro .laurel { justify-self: center; margin-bottom: 10px; }
   /* "hook", highlighted like a tracker, gets struck through a moment after the page opens */
   .chat-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
