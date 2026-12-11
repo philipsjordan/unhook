@@ -34,7 +34,33 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   <div class="chat" id="chat" data-empty>
     <div class="chat-intro">
       <!-- "hook" is highlighted like a tracker, then struck through: the line unhooks itself -->
-      <h1>Every link has a <span class="h-hook">hook</span> in it.</h1>
+      <h1>Every link has a <span class="h-hook">hook<!--
+        A scribbled fishing hook drops in on a line, swings, and catches the word; a slash slices through, the hook falls
+        apart and the word is left struck through. Two copies of the drawing, clipped above and below the cut, so the
+        halves can fly apart.
+        --><svg class="h-rig" viewBox="0 0 140 360" aria-hidden="true">
+          <defs>
+            <clipPath id="rig-top"><rect x="-200" y="-400" width="540" height="714" /></clipPath>
+            <clipPath id="rig-bottom"><rect x="-200" y="314" width="540" height="200" /></clipPath>
+          </defs>
+          <g class="rig">
+            <g class="rig-half rig-up" clip-path="url(#rig-top)">
+              <path d="M70 0 V258" class="rig-line" />
+              <circle cx="70" cy="264" r="5.2" />
+              <path d="M70.4 269.5 C69.6 286 70.8 303 70 322 C69.2 349 37 352 35.6 328.5 L42 311.5" />
+              <path d="M42 311.5 L46.5 321" />
+              <g class="rig-sketch"><circle cx="70.8" cy="264.6" r="5" /><path d="M71 270 C70.2 290 71.6 306 70.6 322.6 C69.6 348 38.2 351 36.6 329 L42.6 312.4" /></g>
+            </g>
+            <g class="rig-half rig-down" clip-path="url(#rig-bottom)">
+              <path d="M70 0 V258" class="rig-line" />
+              <circle cx="70" cy="264" r="5.2" />
+              <path d="M70.4 269.5 C69.6 286 70.8 303 70 322 C69.2 349 37 352 35.6 328.5 L42 311.5" />
+              <path d="M42 311.5 L46.5 321" />
+              <g class="rig-sketch"><circle cx="70.8" cy="264.6" r="5" /><path d="M71 270 C70.2 290 71.6 306 70.6 322.6 C69.6 348 38.2 351 36.6 329 L42.6 312.4" /></g>
+            </g>
+          </g>
+          <path class="rig-slash" d="M-70 318 Q 70 309 214 302" pathLength="100" />
+        </svg></span> in it.</h1>
       <p>Paste a link and I’ll pull the trackers out, then show you what each one gave away. It never leaves your browser.</p>
     </div>
 
@@ -846,7 +872,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  @media (prefers-reduced-motion: reduce) { .h-hook, .h-hook::after { animation-duration: 0s; animation-delay: 0s; } }
+  @media (prefers-reduced-motion: reduce) { .h-hook, .h-hook::after { animation-duration: 0s; animation-delay: 0s; } .h-rig { display: none; } }
 
   /* ---- Layout: a single centred column. Empty, the intro and composer sit in the middle; once you've posted,
      the thread fills the page and the composer docks at the bottom. */
@@ -854,10 +880,31 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat[data-empty] { justify-content: center; padding-bottom: 12vh; }
   .chat-intro { display: grid; gap: 10px; margin-bottom: 28px; text-align: center; }
   /* "hook", highlighted like a tracker, gets struck through a moment after the page opens */
-  .h-hook { position: relative; padding: 0 0.08em; border-radius: 6px; background: oklch(0.68 0.2 22 / 0.16); color: oklch(0.86 0.1 22); animation: h-lit 0.6s 0.3s ease-out both; }
-  .h-hook::after { content: ''; position: absolute; left: -0.04em; right: -0.04em; top: 54%; height: 0.07em; border-radius: 1px; background: oklch(0.7 0.19 22); transform-origin: left; animation: h-strike 0.5s 1.3s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  /* "hook": a fishing hook drops in and catches it (0.3–1.1s), the word tugs and turns red; a slash slices through
+     (1.75s), the hook's halves fly apart and the word is left struck through */
+  .h-hook { position: relative; padding: 0 0.08em; border-radius: 6px; background: oklch(0.68 0.2 22 / 0.16); color: oklch(0.86 0.1 22);
+    animation: h-lit 0.4s 1.05s ease-out both, h-tug 0.45s 1.05s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .h-hook::after { content: ''; position: absolute; left: -0.06em; right: -0.06em; top: 55%; height: 0.07em; border-radius: 1px; background: oklch(0.7 0.19 22); transform-origin: left; rotate: -1.2deg; animation: h-strike 0.14s 1.76s ease-out both; }
   @keyframes h-lit { from { background: transparent; color: inherit; } }
+  @keyframes h-tug { 0% { translate: 0 0; } 35% { translate: 0 -0.09em; } 100% { translate: 0 0; } }
   @keyframes h-strike { from { transform: scaleX(0); } }
+  .h-rig { position: absolute; left: 50%; bottom: -26px; z-index: -1; width: 140px; height: 360px; translate: -50% 0; overflow: visible; pointer-events: none; }
+  .h-rig .rig-half { fill: none; stroke: #ff9f2e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .h-rig .rig-line { stroke: oklch(1 0 0 / 0.35); stroke-width: 1.2; }
+  .h-rig .rig-sketch { stroke-width: 1.1; opacity: 0.5; }
+  /* drop in on a spring and swing to rest from the top of the line */
+  .h-rig .rig { transform-box: view-box; transform-origin: 70px 0; animation: rig-drop 0.85s 0.25s cubic-bezier(0.22, 1.25, 0.4, 1) both, rig-swing 1.2s 0.25s ease-out both; }
+  @keyframes rig-drop { from { translate: 0 -380px; } }
+  @keyframes rig-swing { 0% { rotate: 7deg; } 35% { rotate: -4deg; } 65% { rotate: 1.6deg; } 100% { rotate: 0deg; } }
+  /* after the cut: the top half and the line snap back up, the bend tumbles away */
+  .h-rig .rig-up { animation: rig-up 0.6s 1.82s cubic-bezier(0.5, 0, 0.75, 0) both; }
+  .h-rig .rig-down { transform-box: fill-box; transform-origin: center; animation: rig-fall 0.9s 1.8s cubic-bezier(0.4, 0, 0.9, 0.6) both; }
+  @keyframes rig-up { to { translate: 0 -420px; opacity: 0; } }
+  @keyframes rig-fall { 0% { translate: 0 0; rotate: 0deg; } 20% { translate: 6px -8px; } 100% { translate: 34px 150px; rotate: 70deg; opacity: 0; } }
+  /* the slash: a bright streak whips through and fades, Fruit Ninja style */
+  .h-rig .rig-slash { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 46 160; stroke-dashoffset: 46; opacity: 0;
+    filter: drop-shadow(0 0 6px oklch(0.85 0.12 60 / 0.9)); animation: rig-slash 0.42s 1.7s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  @keyframes rig-slash { 0% { stroke-dashoffset: 46; opacity: 1; stroke-width: 1; } 40% { stroke-width: 3.5; opacity: 1; } 100% { stroke-dashoffset: -110; opacity: 0; stroke-width: 1.5; } }
   .chat-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
   .chat-intro p { margin: 0 auto; max-width: 46ch; color: var(--fg-2); font-size: 15px; line-height: 1.55; text-wrap: balance; }
   .chat:not([data-empty]) .chat-intro { display: none; }
