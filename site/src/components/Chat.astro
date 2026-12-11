@@ -18,6 +18,14 @@ interface Props {
   glass?: boolean;
 }
 const { glass = false } = Astro.props;
+// the strip's logos light up in their brand colour on hover (black brands light up white)
+const brandFallback: Record<string, string> = { linkedin: '0A66C2', amazon: 'FF9900', 'outlook-safelinks': '0078D4', bing: '008373', slack: '4A154B', 'microsoft-ads': '00A4EF', 'linkedin-ads': '0A66C2' };
+const brand = (p: (typeof platforms)[number]) => {
+  const hex = p.hex || brandFallback[p.id];
+  if (!hex) return '#ffffff';
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60 ? '#ffffff' : `#${hex}`;
+};
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
 const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
 ---
@@ -62,7 +70,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
           <ul class="chat-works-track" aria-label="Sites, apps and ad tools">
             {/* two copies: one copy (~4800px) is wider than any window, so the loop never shows a gap */}
             {[0, 1].map((copy) => platforms.map((pl) => (
-              <li aria-hidden={copy ? 'true' : undefined}>{pl.logo && <Logo path={pl.logo} size={13} />}{pl.name}</li>
+              <li aria-hidden={copy ? 'true' : undefined}>
+                {/* each platform's own page (/platforms/<id>); those pages aren't built yet */}
+                <a href={`/platforms/${pl.id}`} style={`--brand:${brand(pl)}`} tabindex={copy ? -1 : undefined}>{pl.logo && <Logo path={pl.logo} size={13} />}{pl.name}</a>
+              </li>
             )))}
           </ul>
         </div>
@@ -1050,7 +1061,12 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat-works-row { width: 100%; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
   .chat-works-track { display: flex; gap: 28px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 120s linear infinite; }
   .chat-works-row:hover .chat-works-track { animation-play-state: paused; }
-  .chat-works-track li { display: inline-flex; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.38); font-size: 13px; white-space: nowrap; }
+  .chat-works-track li { display: flex; }
+  .chat-works-track a { display: inline-flex; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.38); font-size: 13px; white-space: nowrap; text-decoration: none; transition: color 0.2s; }
+  .chat-works-track a svg { transition: color 0.2s, filter 0.2s; }
+  /* hover lights it up: the logo in its brand colour with a soft glow, the name in white */
+  .chat-works-track a:hover, .chat-works-track a:focus-visible { color: #fff; outline: none; }
+  .chat-works-track a:hover svg, .chat-works-track a:focus-visible svg { color: var(--brand); filter: drop-shadow(0 0 8px color-mix(in oklch, var(--brand) 55%, transparent)); }
   @keyframes works { to { transform: translateX(calc(-50% - 14px)); } }
   @media (max-height: 640px) { .chat-works { display: none; } }
   @media (prefers-reduced-motion: reduce) { .chat-works-track { animation: none; } }
