@@ -1,6 +1,7 @@
 // Every platform Unhook cleans, built from rules.json at build time. Logos come from simple-icons (CC0), inlined
 // into the page; brands that aren't in simple-icons show as a plain name.
 import * as simpleIcons from 'simple-icons';
+import logosJSON from '@iconify-json/logos/icons.json';
 import { rules, trackers } from './data.ts';
 import type { Info } from './explain.ts';
 
@@ -78,7 +79,7 @@ const tools: { id: string; name: string; icon?: string; params: string[] }[] = [
   { id: 'vero', name: 'Vero', params: ['vero_id', 'vero_conv'] },
   { id: 'matomo', name: 'Matomo', icon: 'matomo', params: ['pk_', 'mtm_'] },
   { id: 'impact', name: 'Impact', params: ['irclickid'] },
-  { id: 'aliexpress', name: 'AliExpress', params: ['spm', 'scm'] },
+  { id: 'aliexpress', name: 'AliExpress', icon: 'aliexpress', params: ['spm', 'scm'] },
 ];
 
 const bySlug = new Map<string, { path: string; hex: string }>();
@@ -86,7 +87,29 @@ for (const icon of Object.values(simpleIcons) as { slug?: string; path?: string;
   if (icon && icon.slug && icon.path) bySlug.set(icon.slug, { path: icon.path, hex: icon.hex ?? '' });
 }
 export const logo = (slug?: string) => (slug ? bySlug.get(slug)?.path : undefined);
+
+// Brands simple-icons no longer carries, from the svg-logos set (@iconify-json/logos, CC0), made one colour: every
+// shape joined into one path, drawn in currentColor like the rest. Their canvas isn't 24×24, so the path is written
+// "@<width> <height>|<d>" and Logo.astro reads the size from it.
+const logos = logosJSON as unknown as { width?: number; height?: number; icons: Record<string, { body: string; width?: number; height?: number }> };
+const mono = (name: string) => {
+  const icon = logos.icons[name];
+  if (!icon) return undefined;
+  const d = [...icon.body.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((m) => m[1]).join(' ');
+  return `@${icon.width ?? logos.width ?? 256} ${icon.height ?? logos.height ?? 256}|${d}`;
+};
+const extraLogos: Record<string, string> = {
+  linkedin: 'linkedin-icon',
+  'linkedin-ads': 'linkedin-icon',
+  slack: 'slack-icon',
+  'microsoft-ads': 'microsoft-icon',
+  'outlook-safelinks': 'microsoft-icon',
+  bing: 'bing',
+};
 export const brandHex = (slug?: string) => (slug ? bySlug.get(slug)?.hex : undefined);
+
+// fill in a logo for brands simple-icons doesn't have
+const withLogo = <T extends { id: string; logo?: string }>(p: T): T => (p.logo || !extraLogos[p.id] ? p : { ...p, logo: mono(extraLogos[p.id]) });
 
 const globalInfo = (name: string): Info | undefined => trackers.global[name] ?? trackers.prefixes[name];
 
@@ -95,7 +118,7 @@ function domainsOf(r: { domains?: string[]; hostPattern?: string }, fallback: st
   return [`${fallback}.* (every country)`];
 }
 
-export const platforms: Platform[] = [
+export const platforms: Platform[] = ([
   ...rules.sites.map((s) => {
     const [name, slug] = siteNames[s.id] ?? [s.id];
     return {
@@ -126,7 +149,7 @@ export const platforms: Platform[] = [
     removes: t.params.map((n) => ({ name: n, info: globalInfo(n) })),
     unwraps: [],
   })),
-];
+] as Platform[]).map(withLogo);
 
 /** Parameters removed on every site, whatever platform they come from. */
 export const everywhere = [

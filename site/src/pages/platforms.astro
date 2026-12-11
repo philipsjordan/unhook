@@ -66,7 +66,7 @@ const filters = [
         <li class="pl-row" id={p.id} data-kind={p.kind} data-search={p.search} data-prefixes={p.prefixes}>
           <details>
             <summary>
-              <span class="tile" style={`--tile:${p.tile}; --ink:${p.ink}`}>{p.logo ? <Logo path={p.logo} size={15} /> : <b>{p.name[0]}</b>}</span>
+              <span class="tile" style={`--tile:${p.tile}; --ink:${p.ink}`}>{p.logo ? <Logo path={p.logo} size={15} /> : <Icon name="globe" size={15} />}</span>
               <span class="pl-name">
                 <strong>{p.name}</strong>
                 {p.domains.length > 0 && <span class="pl-domains">{p.domains.join(', ')}</span>}

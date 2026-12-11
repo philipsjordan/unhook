@@ -8,6 +8,12 @@ their owners. They're shown only to say which platforms Unhook cleans links from
 Brands Simple Icons doesn't carry (LinkedIn, Amazon, Outlook, Bing, Slack and some ad and email tools) appear as plain
 text.
 
+## SVG Logos (website only)
+
+LinkedIn, Slack, Microsoft and Bing marks for the platforms simple-icons no longer carries, from svg-logos by Gil
+Barbara (https://github.com/gilbarbara/logos), via `@iconify-json/logos`. CC0 1.0. Drawn in one colour on the site.
+The marks are trademarks of their owners and are used only to name the platform each one stands for.
+
 ## Geist and Geist Mono (website only)
 
 Copyright (c) 2023 Vercel, in collaboration with basement.studio. Licensed under the SIL Open Font License 1.1; the full

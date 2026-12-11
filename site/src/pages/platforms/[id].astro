@@ -41,7 +41,7 @@ const faqLD = JSON.stringify({
     <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="/platforms">Platforms</a><span aria-hidden="true">/</span><span>{p.name}</span></nav>
 
     <header class="pp-head">
-      <span class="tile pp-tile" style={`--tile:${tile}; --ink:${ink}`}>{p.logo ? <Logo path={p.logo} size={22} /> : <b>{p.name[0]}</b>}</span>
+      <span class="tile pp-tile" style={`--tile:${tile}; --ink:${ink}`}>{p.logo ? <Logo path={p.logo} size={22} /> : <Icon name="globe" size={22} />}</span>
       <div>
         <h1>{page.h1}</h1>
         <p class="pp-meta">{kindLabel}{p.domains.length > 0 && <> · {p.domains.join(', ')}</>}</p>
