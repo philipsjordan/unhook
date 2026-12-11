@@ -1,8 +1,9 @@
 ---
-// A minimal take on the page: a chat. Paste a link in the composer, it posts as your message, and the replies
-// come in: a "Processing link" loader, then the clean link with Copy under it, then one short message per tracker
-// saying what it was and what it did. Built from systm's chat parts (Composer, UserMessage, SendStatus,
-// ThinkingLoader, Answer, CopyButton), ported to plain CSS and a small script, in systm's dark theme.
+// A minimal take on the page: a chat. Paste a link in the composer and it posts as your message. One compact reply
+// answers: the link in a snippet, scanned while it loads (a light runs round its edge and across it, the trackers
+// light up and fall out), then the clean link with its copy button inside, how long that took, and a collapsible
+// set of cards, one per tracker. Built from systm's chat parts (Composer card, UserMessage, SendStatus,
+// ThinkingLoader, Answer, Snippet, CopyButton, Accordion), ported to plain CSS and a small script, systm dark.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
@@ -52,6 +53,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <span data-i="copy"><Icon name="copy" size={14} /></span>
     <span data-i="check"><Icon name="check" size={14} /></span>
     <span data-i="apple"><AppleLogo /></span>
+    <span data-i="chevron"><Icon name="chevron-down" size={14} /></span>
   </template>
   <span id="chat-download" data-url={config.downloadURL} hidden></span>
 </Base>
@@ -80,11 +82,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     if (text !== undefined) e.textContent = text;
     return e;
   }
-  const icon = (name: string) => (icons.querySelector(`[data-i="${name}"]`)!.firstElementChild as Element).cloneNode(true);
+  const icon = (name: string) => (icons.querySelector(`[data-i="${name}"]`)!.firstElementChild as Element).cloneNode(true) as Element;
 
   // Keep the newest message in view, unless the reader has scrolled up to read something
   function follow() {
-    const nearBottom = innerHeight + scrollY > document.documentElement.scrollHeight - 220;
+    const nearBottom = innerHeight + scrollY > document.documentElement.scrollHeight - 260;
     if (nearBottom) scrollTo({ top: document.documentElement.scrollHeight, behavior: still.matches ? 'auto' : 'smooth' });
   }
 
@@ -92,6 +94,13 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const t = text.trim();
     if (t && !/^[a-z][a-z0-9+.-]*:\/\//i.test(t) && /^[\w-]+(\.[\w-]+)+(\/|\?|$)/.test(t)) return 'https://' + t;
     return t;
+  }
+
+  async function clip(text: string) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const t = el('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+    }
   }
 
   // ---- Your message: the grey bubble on the right, a status chip under it (systm UserMessage + SendStatus)
@@ -113,105 +122,128 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     return bubble;
   }
 
-  // ---- A reply on the left: no bubble, like systm's Answer
-  function reply(cls = '') {
-    const li = el('li', `msg msg-ai ${cls}`.trim());
-    log.append(li);
-    return li;
-  }
-
-  // systm ThinkingLoader: stairs and a shimmering label that says what it's doing
-  function loader(into: HTMLElement, label?: string) {
+  // ---- The status line: systm's morph loader and a shimmering label, later the answer itself
+  function statusLine(into: HTMLElement) {
+    const row = el('div', 'status');
     const l = el('span', 'loader');
     l.setAttribute('role', 'status');
-    const stairs = el('span', 'loader-stairs');
-    stairs.append(el('i'), el('i'), el('i'));
-    l.append(stairs);
-    const text = label ? el('span', 'loader-label', label) : null;
-    if (text) l.append(text);
-    into.append(l);
-    follow();
-    return {
-      say: (s: string) => text && (text.textContent = s),
-      done: () => l.remove(),
-    };
+    l.append(el('span', 'loader-morph'), el('span', 'loader-label', 'Processing link'));
+    row.append(l);
+    into.append(row);
+    return row;
   }
 
-  // Words ripple in one by one, then a single glint passes over the finished text (systm Answer)
-  function words(into: HTMLElement, parts: (string | Node)[]) {
-    const p = el('p', 'answer');
+  // Words ripple in one by one, then a single glint passes over them (systm Answer)
+  function words(into: HTMLElement, parts: (string | Node)[], cls = 'answer') {
+    const p = el('p', cls);
     let w = 0;
     for (const part of parts) {
-      if (typeof part !== 'string') {
-        const wrap = el('span', 'w');
-        wrap.style.setProperty('--w', String(w++));
-        wrap.append(part);
-        p.append(wrap, ' ');
-        continue;
-      }
-      for (const word of part.split(/\s+/).filter(Boolean)) {
-        const s = el('span', 'w', word);
+      const list = typeof part === 'string' ? part.split(/\s+/).filter(Boolean) : [part];
+      for (const item of list) {
+        const s = el('span', 'w');
         s.style.setProperty('--w', String(w++));
+        s.append(item);
         p.append(s, ' ');
       }
     }
-    into.append(p);
-    const total = still.matches ? 0 : w * 12 + 240;
-    setTimeout(() => p.setAttribute('data-glint', ''), total);
-    follow();
+    into.replaceChildren(p);
+    setTimeout(() => p.setAttribute('data-glint', ''), still.matches ? 0 : w * 12 + 200);
     return wait(w * 12 + 60);
   }
 
-  // The clean link in a card, Copy underneath (systm CopyButton: the icon turns into a drawn check)
-  function linkCard(into: HTMLElement, url: string) {
-    const card = el('div', 'linkcard');
-    const code = el('code', 'linkcard-url', url);
-    card.append(code);
-    const actions = el('div', 'actions');
-    const copy = el('button', 'copy');
+  // ---- The link in a systm Snippet: scanned while it loads, then the clean link with its copy button inside
+  function snippet(into: HTMLElement, d: NonNullable<ReturnType<typeof cleaner.dissect>>) {
+    const box = el('div', 'snippet');
+    box.dataset.state = 'scanning';
+    const mark = el('span', 'snippet-mark');
+    mark.append(el('span', 'snippet-spin'), icon('check'));
+    const code = el('code', 'snippet-code');
+    const parts = pieces(d).map((p) => {
+      const s = el('span', p.role === 'removed' ? 'cut' : p.role === 'added' ? 'add' : '', p.text);
+      code.append(s);
+      return s;
+    });
+    const divider = el('span', 'snippet-divider');
+    const copy = el('button', 'snippet-copy');
     copy.type = 'button';
-    const ic = el('span', 'copy-icons');
-    const c1 = icon('copy') as Element; c1.classList.add('copy-copy');
-    const c2 = icon('check') as Element; c2.classList.add('copy-check');
-    c2.querySelectorAll('path, polyline').forEach((n) => n.setAttribute('pathLength', '1'));
-    ic.append(c1, c2);
-    const label = el('span', 'copy-label', 'Copy link');
-    copy.append(ic, label);
+    copy.setAttribute('aria-label', 'Copy clean link');
+    copy.title = 'Copy';
+    copy.disabled = true;
+    const c1 = icon('copy'); c1.classList.add('copy-copy');
+    const c2 = icon('check'); c2.classList.add('copy-check');
+    c2.querySelectorAll('path').forEach((n) => n.setAttribute('pathLength', '1'));
+    copy.append(c1, c2);
     let t = 0;
     copy.addEventListener('click', async () => {
-      if (!(await clip(url))) { label.textContent = 'Couldn’t copy'; return; }
+      if (!(await clip(d.url))) return;
       copy.setAttribute('data-copied', '');
-      label.textContent = 'Copied';
+      code.removeAttribute('data-shimmer');
+      void code.offsetWidth;
+      code.setAttribute('data-shimmer', '');
+      copy.setAttribute('aria-label', 'Copied');
       clearTimeout(t);
-      t = window.setTimeout(() => { copy.removeAttribute('data-copied'); label.textContent = 'Copy link'; }, 1800);
+      t = window.setTimeout(() => { copy.removeAttribute('data-copied'); copy.setAttribute('aria-label', 'Copy clean link'); }, 1600);
     });
-    actions.append(copy);
-    into.append(card, actions);
+    box.append(mark, code, divider, copy);
+    into.append(box);
     follow();
+
+    const cuts = parts.filter((s) => s.classList.contains('cut'));
+    const adds = parts.filter((s) => s.classList.contains('add'));
+    return {
+      // a light band crosses the link; each tracker lights up as it passes
+      async scan(ms: number) {
+        box.style.setProperty('--scan', `${ms}ms`);
+        box.setAttribute('data-sweep', '');
+        const b = code.getBoundingClientRect();
+        cuts.forEach((s) => {
+          const r = s.getBoundingClientRect();
+          const at = ((r.top - b.top) / Math.max(1, b.height)) * 0.3 + ((r.left - b.left) / Math.max(1, b.width)) * 0.7;
+          setTimeout(() => s.classList.add('found'), still.matches ? 0 : Math.round(at * ms));
+        });
+        await wait(ms + 80);
+      },
+      // the trackers fall out and the link closes up; the loader turns into a check, copy wakes up
+      async clean() {
+        cuts.forEach((s, i) => {
+          if (still.matches || s.getClientRects().length !== 1) { s.classList.add('gone'); return; }
+          s.style.maxWidth = `${s.getBoundingClientRect().width}px`;
+          setTimeout(() => { s.classList.add('falling'); requestAnimationFrame(() => (s.style.maxWidth = '0px')); }, i * 50);
+          setTimeout(() => s.classList.add('gone'), i * 50 + 320);
+        });
+        await wait(cuts.length * 50 + 300);
+        adds.forEach((s) => s.classList.add('in'));
+        if (code.textContent !== d.url) code.textContent = d.url; // never anything but the real clean link
+        box.dataset.state = 'clean';
+        box.removeAttribute('data-sweep');
+        copy.disabled = false;
+      },
+    };
   }
 
-  async function clip(text: string) {
-    try { await navigator.clipboard.writeText(text); return true; } catch {
-      const t = el('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
-      document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
-    }
+  // ---- A collapsible section (systm Accordion, plain): a row with a chevron, the content under it
+  function fold(into: HTMLElement, title: string, count: number, hint: string, open: boolean) {
+    const det = el('details', 'fold');
+    det.open = open;
+    const sum = el('summary');
+    sum.append(icon('chevron'), el('span', 'fold-title', title), el('span', 'fold-count', String(count)));
+    if (hint) sum.append(el('span', 'fold-hint', hint));
+    const body = el('div', 'fold-body');
+    det.append(sum, body);
+    into.append(det);
+    return body;
   }
 
-  // One message per tracker: its name, what it is, who owns it and how bad; then what it gave away
-  function trackerMessage(f: Finding) {
-    const li = reply('msg-tracker');
-    const head: (string | Node)[] = [];
-    if (f.kind === 'redirect') head.push('It went through', el('strong', '', f.label), 'first, so I unwrapped it.');
-    else if (f.kind === 'path') head.push(el('strong', '', 'The product name and click path'), 'in the address.');
-    else head.push(el('code', 'param', f.label), el('strong', '', f.info.what));
-    const tag = el('span', 'tag');
-    tag.append(el('span', 'tag-owner', f.info.owner), el('span', `sev sev-${f.info.severity}`, sevLabel[f.info.severity]));
-    return { li, run: async () => {
-      await words(li, [...head, ...f.info.reveals.split(' ')]);
-      li.append(tag);
-      tag.classList.add('in');
-      follow();
-    } };
+  // One card per tracker: the parameter, how bad; what it is; what it gave away; who reads it
+  function card(f: Finding, i: number) {
+    const li = el('li', 'tcard');
+    li.style.setProperty('--i', String(i));
+    const top = el('div', 'tcard-top');
+    top.append(el('code', 'tcard-name', f.kind === 'path' ? 'path' : f.kind === 'redirect' ? f.label : f.label));
+    const sev = el('span', `tcard-sev sev-${f.info.severity}`, sevLabel[f.info.severity]);
+    top.append(sev);
+    li.append(top, el('p', 'tcard-what', f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '')), el('p', 'tcard-reveals', f.info.reveals), el('p', 'tcard-owner', f.info.owner));
+    return li;
   }
 
   async function handle(raw: string) {
@@ -222,6 +254,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     chat.removeAttribute('data-empty');
     input.value = '';
     const bubble = postUser(raw.trim());
+
     // the real work, timed: it takes a fraction of a millisecond
     const t0 = performance.now();
     const d = cleaner.dissect(normalise(raw));
@@ -230,67 +263,53 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const took = ms < 0.1 ? 'under 0.1 ms' : `${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms`;
     await wait(140);
 
-    const r = reply();
-    const l = loader(r, 'Processing link');
+    const li = el('li', 'msg msg-ai');
+    log.append(li);
+    const status = statusLine(li);
+    follow();
     if (!d) {
-      await wait(300);
-      l.done();
-      await words(r, ['That doesn’t look like a web link. Paste one that starts with', el('code', 'param', 'https://')]);
+      await wait(450);
+      await words(status, ['That doesn’t look like a web link. Paste one that starts with', el('code', 'tcard-name', 'https://')]);
       return finish();
     }
-    await wait(340); // just long enough to see that it happened
-    l.done();
 
-    // your message shows what came out: the trackers crossed through
+    const snip = snippet(li, d);
+    await snip.scan(found.length ? 620 : 420);
+    await snip.clean();
     if (!d.hops.length && found.length) {
       bubble.replaceChildren(...pieces(d).map((p) => (p.role === 'removed' ? el('del', '', p.text) : el('span', p.role === 'added' ? 'added' : '', p.text))));
     }
+    await words(status, found.length ? [`Cleaned in ${took}.`, summary(found)] : [`Checked in ${took}.`, 'Nothing to take out, this link is already clean.']);
+    follow();
 
-    if (!found.length) {
-      await words(r, [`Checked in ${took}.`, 'Nothing to take out: this link is already clean.']);
-      linkCard(r, d.url);
-      return finish();
+    if (found.length) {
+      const owners = [...new Set(found.map((f) => f.info.owner))];
+      const body = fold(li, 'Removed', found.length, owners.slice(0, 3).join(', '), true);
+      const grid = el('ul', 'tcards');
+      found.forEach((f, i) => grid.append(card(f, i)));
+      body.append(grid);
     }
-    await words(r, [`Cleaned in ${took}.`, summary(found)]);
-    linkCard(r, d.url);
-
-    for (const f of found) {
-      await wait(160);
-      await trackerMessage(f).run();
-    }
-
     const kept = d.keptParams.filter((p) => p.name);
     if (kept.length) {
-      await wait(160);
-      const k = reply('msg-kept');
-      // "I left v and t alone", "I left a, b and c alone"
-      const names = kept.flatMap((p, i) => {
-        const item = el('span');
-        item.append(el('code', 'param', p.raw.split('=')[0]), i < kept.length - 2 ? ',' : '');
-        return i === kept.length - 2 ? [item, 'and'] : [item];
-      });
-      await words(k, ['I left', ...names, 'alone. The link needs', kept.length === 1 ? 'it:' : 'them:']);
+      const body = fold(li, 'Kept', kept.length, 'the link needs these', false);
       const ul = el('ul', 'kept');
       kept.forEach((p) => {
         const row = el('li');
-        row.append(el('code', 'param', p.raw.split('=')[0]), el('span', '', explainKept(trackers, d.sites, p.name)));
+        row.append(el('code', 'tcard-name', p.raw.split('=')[0]), el('span', '', explainKept(trackers, d.sites, p.name)));
         ul.append(row);
       });
-      k.append(ul);
-      follow();
+      body.append(ul);
     }
-
-    if (!pitched) {
+    if (!pitched && found.length) {
       pitched = true;
-      await wait(260);
-      const p = reply('msg-pitch');
-      await words(p, ['Unhook does this for every link you copy, right in your menu bar. Free, for macOS 14 or later.']);
-      const a = el('a', 'btn btn-primary btn-sm sq');
+      const p = el('p', 'pitch');
+      const a = el('a', 'pitch-link');
       a.href = downloadURL;
       a.append(icon('apple'), 'Download for Mac');
-      p.append(a);
-      follow();
+      p.append('Unhook does this for every link you copy.', a);
+      li.append(p);
     }
+    follow();
     finish();
   }
 
@@ -321,7 +340,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
   .chat-intro p { margin: 0 auto; max-width: 46ch; color: var(--fg-2); font-size: 15px; line-height: 1.55; text-wrap: balance; }
   .chat:not([data-empty]) .chat-intro { display: none; }
-  .chat-log { flex: 1; display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 40px 0 28px; list-style: none; }
+  .chat-log { flex: 1; display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 64px 0 28px; list-style: none; }
   .chat[data-empty] .chat-log { display: none; }
   .chat-dock { position: sticky; bottom: 0; z-index: 5; padding: 12px 0 20px; background: linear-gradient(transparent, var(--bg) 22px); }
   .chat[data-empty] .chat-dock { position: static; background: none; }
@@ -367,53 +386,130 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   @keyframes send-fill { from { transform: scaleX(0); } }
   .send svg { width: 12px; height: 12px; }
 
-  .msg-ai { align-items: flex-start; gap: 10px; font-size: 15px; line-height: 24px; }
+  .msg-ai { align-items: stretch; gap: 10px; font-size: 15px; line-height: 24px; }
+
+  /* the status line: loader, then the answer */
+  .status { min-height: 24px; }
   .answer { position: relative; margin: 0; color: var(--fg); text-wrap: pretty; }
-  .answer .w { display: inline-block; animation: word-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--w) * 12ms); }
+  .answer .w { display: inline-block; animation: word-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--w) * 12ms); }
   @keyframes word-in { from { opacity: 0; translate: 0 2px; filter: blur(2px); } }
-  .answer strong { font-weight: 600; }
   .answer[data-glint]::after {
     content: ''; position: absolute; inset: -2px -6px; border-radius: 6px; pointer-events: none;
     background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.07) 50%, transparent 65%) 0 0 / 300% 100% no-repeat;
     animation: glint 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
   @keyframes glint { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-  .param { padding: 1px 6px; border-radius: 6px; background: oklch(0.68 0.2 22 / 0.13); color: oklch(0.82 0.12 22); font-family: var(--mono); font-size: 13px; }
 
-  /* systm ThinkingLoader: stairs + shimmer */
-  .loader { display: inline-flex; align-items: center; gap: 8px; height: 24px; color: var(--fg-2); font-size: 14px; }
-  .loader-stairs { display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; width: 12px; height: 12px; }
-  .loader-stairs i { width: 5px; height: 2px; border-radius: 1px; background: currentColor; opacity: 0.45; animation: stair 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-  .loader-stairs i:nth-child(2) { animation-delay: 0.13s; }
-  .loader-stairs i:nth-child(3) { animation-delay: 0.26s; }
-  @keyframes stair { 0%, 70%, 100% { width: 5px; opacity: 0.45; } 30% { width: 12px; opacity: 1; } }
-  .loader-label { background: linear-gradient(90deg, var(--fg-3) 0 38%, #fff 50%, var(--fg-3) 62% 100%) 0 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  /* systm ThinkingLoader, morph: a smoothed square rounds into a circle as it turns; the label shimmers */
+  .loader { display: inline-flex; align-items: center; gap: 9px; height: 24px; font-size: 14px; }
+  .loader-morph { width: 9px; height: 9px; margin: 1.5px; border-radius: 2.5px; background: var(--fg-2); animation: morph 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+  @keyframes morph { 0% { rotate: 0deg; border-radius: 2.5px; } 50% { rotate: 90deg; border-radius: 50%; scale: 0.8; } 100% { rotate: 180deg; border-radius: 2.5px; } }
+  .loader-label { background: linear-gradient(90deg, var(--fg-3) 0 38%, #fff 50%, var(--fg-3) 62% 100%) 0 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 
-  /* The clean link and its Copy button */
-  .linkcard { width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); animation: msg-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .linkcard-url { display: block; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
-  .linkcard-url::before { content: '✓'; margin-right: 8px; color: oklch(0.78 0.16 152); font-family: var(--font); font-weight: 700; }
-  .actions { display: flex; gap: 2px; margin: -4px 0 0 -6px; animation: msg-in 0.35s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .copy { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 7px; border: 0; border-radius: 8px; background: transparent; color: var(--fg-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
-  .copy:hover { background: oklch(1 0 0 / 0.07); color: var(--fg); }
-  .copy-icons { display: inline-grid; place-items: center; }
-  .copy-icons > svg { grid-area: 1 / 1; }
+  /* ---- systm Snippet: the link on a field with a hairline edge, the copy button inside at the end */
+  @property --beam { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  .snippet {
+    position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 12px;
+    border-radius: 12px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line);
+    animation: msg-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: box-shadow 0.4s;
+  }
+  @supports (corner-shape: superellipse(2)) { .snippet { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
+  /* scanning: a light trail runs round the edge… */
+  .snippet::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; padding: 1px; border-radius: inherit; corner-shape: inherit; pointer-events: none;
+    background: conic-gradient(from var(--beam), transparent 0 62%, oklch(0.6 0.19 262 / 0.6) 80%, oklch(0.92 0.05 262) 88%, transparent 92%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .snippet[data-state='scanning']::before { opacity: 1; animation: beam 1.1s linear infinite; }
+  @keyframes beam { to { --beam: 360deg; } }
+  /* …and a soft band of light crosses the link once */
+  .snippet::after { content: ''; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, transparent 30%, oklch(0.7 0.1 262 / 0.12) 46%, oklch(1 0 0 / 0.1) 50%, transparent 66%) 0 0 / 300% 100% no-repeat; }
+  .snippet[data-sweep]::after { opacity: 1; animation: sweep var(--scan, 600ms) cubic-bezier(0.4, 0, 0.6, 1) both; }
+  @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+  /* clean: a short green breath on the edge */
+  .snippet[data-state='clean'] { animation: clean-breath 1s ease-out; }
+  @keyframes clean-breath { 0% { box-shadow: inset 0 0 0 1px oklch(0.78 0.16 152 / 0.6), 0 0 0 3px oklch(0.78 0.16 152 / 0.12); } 100% { box-shadow: inset 0 0 0 1px var(--line); } }
+
+  /* the mark in front: a spinning ring while scanning, a check when clean */
+  .snippet-mark { position: relative; flex: none; display: grid; place-items: center; width: 16px; height: 16px; align-self: center; }
+  .snippet-mark > * { grid-area: 1 / 1; }
+  .snippet-spin { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid oklch(1 0 0 / 0.14); border-top-color: var(--fg-2); animation: spin 0.7s linear infinite; transition: opacity 0.2s, scale 0.2s; }
+  @keyframes spin { to { rotate: 360deg; } }
+  .snippet-mark svg { color: oklch(0.78 0.16 152); opacity: 0; scale: 0.4; transition: opacity 0.2s, scale 0.35s cubic-bezier(0.34, 1.5, 0.64, 1); }
+  .snippet[data-state='clean'] .snippet-spin { opacity: 0; scale: 0.5; }
+  .snippet[data-state='clean'] .snippet-mark svg { opacity: 1; scale: 1; }
+
+  .snippet-code { flex: 1; min-width: 0; padding: 4px 0; font-family: var(--mono); font-size: 13.5px; line-height: 1.55; color: var(--fg); overflow-wrap: anywhere; }
+  .snippet[data-state='scanning'] .snippet-code { color: var(--fg-2); }
+  .snippet-code .cut { transition: color 0.2s, background-color 0.2s; border-radius: 3px; }
+  .snippet-code .cut.found { color: oklch(0.84 0.12 22); background: oklch(0.68 0.2 22 / 0.18); box-shadow: 0 0 12px oklch(0.68 0.2 22 / 0.25); }
+  .snippet-code .cut.falling { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; opacity: 0; translate: 0 -6px; filter: blur(2px); transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s, translate 0.3s, filter 0.3s; }
+  .snippet-code .cut.gone { display: none; }
+  .snippet-code .add { display: none; }
+  .snippet-code .add.in { display: inline; color: oklch(0.8 0.13 152); }
+  /* copied: one lighter band of ink passes over the link (systm Snippet) */
+  .snippet-code[data-shimmer] {
+    background: linear-gradient(100deg, var(--fg) 0% 40%, oklch(0.6 0.02 262) 50%, var(--fg) 60% 100%) 100% 0 / 300% 100% no-repeat;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: ink 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  @keyframes ink { to { background-position: 0% 0; } }
+  .snippet-divider { flex: none; align-self: stretch; width: 1px; margin: 6px -6px 6px 0; background: var(--line); }
+  .snippet-copy { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--fg-2); cursor: pointer; transition: background-color 0.15s, color 0.15s, opacity 0.3s; }
+  .snippet-copy:hover { background: oklch(1 0 0 / 0.07); color: var(--fg); }
+  .snippet-copy:disabled { opacity: 0.3; cursor: default; background: transparent; }
+  .snippet-copy > svg { grid-area: 1 / 1; }
   .copy-copy { transition: opacity 0.16s, scale 0.22s, rotate 0.22s; }
-  .copy[data-copied] .copy-copy { opacity: 0; scale: 0.6; rotate: -12deg; }
+  .snippet-copy[data-copied] .copy-copy { opacity: 0; scale: 0.6; rotate: -12deg; }
   .copy-check { opacity: 0; scale: 0.8; color: oklch(0.78 0.16 152); transition: opacity 0.14s, scale 0.26s cubic-bezier(0.34, 1.4, 0.64, 1); }
   .copy-check path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.12s; }
-  .copy[data-copied] .copy-check { opacity: 1; scale: 1; transition-delay: 0.06s; }
-  .copy[data-copied] .copy-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.08s; }
+  .snippet-copy[data-copied] .copy-check { opacity: 1; scale: 1; transition-delay: 0.06s; }
+  .snippet-copy[data-copied] .copy-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.08s; }
 
-  /* A tracker's message: owner and severity in a small tag under it */
-  .tag { display: inline-flex; align-items: center; gap: 8px; margin-top: -4px; font-size: 12.5px; color: var(--fg-3); }
-  .tag.in { animation: msg-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .msg-kept .kept { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .msg-kept .kept li { display: flex; gap: 10px; align-items: baseline; color: var(--fg-2); font-size: 14px; }
-  .msg-kept .param { background: var(--n3); color: var(--fg-2); }
-  .msg-pitch .btn { margin-top: 2px; }
-  .msg-pitch .btn svg { width: 14px; height: 14px; }
+  /* ---- Folds (systm Accordion, plain): a quiet row with a chevron; the content opens smoothly */
+  .chat { interpolate-size: allow-keywords; }
+  .fold { animation: msg-in 0.3s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .fold summary { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; color: var(--fg-2); font-size: 13.5px; font-weight: 500; list-style: none; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary:hover { background: oklch(1 0 0 / 0.05); color: var(--fg); }
+  .fold summary svg { color: var(--fg-3); rotate: -90deg; transition: rotate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .fold[open] summary svg { rotate: 0deg; }
+  .fold-title { color: var(--fg); }
+  .fold-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--n3); color: var(--fg-2); font-size: 11.5px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+  .fold-hint { overflow: hidden; color: var(--fg-3); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+  .fold::details-content { block-size: 0; overflow: clip; transition: block-size 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.3s allow-discrete; }
+  .fold[open]::details-content { block-size: auto; }
+  .fold-body { padding: 6px 0 2px; }
+
+  /* ---- Tracker cards: small, flat, one per tracker */
+  .tcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .tcard { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 10px; border-radius: 12px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); animation: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
+  @supports (corner-shape: superellipse(2)) { .tcard { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
+  @keyframes card-in { from { opacity: 0; translate: 0 6px; scale: 0.98; } }
+  .tcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .tcard-name { padding: 1px 6px; border-radius: 6px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 20px; overflow-wrap: anywhere; }
+  .tcard-sev { display: inline-flex; align-items: center; gap: 5px; color: var(--fg-3); font-size: 12px; }
+  .tcard-sev::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .tcard-sev.sev-high { color: oklch(0.78 0.15 22); background: none; }
+  .tcard-sev.sev-medium { color: oklch(0.85 0.12 80); background: none; }
+  .tcard-sev.sev-low { color: var(--fg-3); background: none; }
+  .tcard p { margin: 0; }
+  .tcard-what { color: var(--fg); font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+  .tcard-reveals { color: var(--fg-2); font-size: 13px; line-height: 1.45; }
+  .tcard-owner { margin-top: auto !important; padding-top: 6px; color: var(--fg-3); font-size: 12px; }
+
+  .kept { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .kept li { display: flex; gap: 10px; align-items: baseline; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; }
+  .kept .tcard-name { flex: none; color: var(--fg-2); }
+
+  /* one quiet line about the app */
+  .pitch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; color: var(--fg-3); font-size: 13.5px; animation: msg-in 0.3s 0.15s both; }
+  .pitch-link { display: inline-flex; align-items: center; gap: 6px; color: var(--fg); font-weight: 500; text-decoration: none; }
+  .pitch-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .pitch-link svg { width: 13px; height: 13px; }
 
   /* the look switcher would sit on the docked composer: up top on this page */
   body:has(.chat) .look-switch { top: 76px; bottom: auto; }
@@ -423,7 +519,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .msg-bubble { max-width: 92%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .msg, .answer .w, .linkcard, .actions, .tag.in, .msg-bubble del { animation: none !important; }
-    .answer[data-glint]::after, .loader-label, .loader-stairs i { animation: none; }
+    .msg, .answer .w, .snippet, .tcard, .fold, .pitch, .msg-bubble del { animation: none !important; }
+    .answer[data-glint]::after, .loader-label, .loader-morph, .snippet-spin, .snippet::before, .snippet::after { animation: none !important; }
+    .fold::details-content { transition: none; }
   }
 </style>
