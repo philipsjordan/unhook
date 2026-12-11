@@ -54,6 +54,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <span data-i="check"><Icon name="check" size={14} /></span>
     <span data-i="apple"><AppleLogo /></span>
     <span data-i="chevron"><Icon name="chevron-down" size={14} /></span>
+    <span data-i="bars"><Icon name="signal-high" size={14} /></span>
   </template>
   <span id="chat-download" data-url={config.downloadURL} hidden></span>
 </Base>
@@ -242,7 +243,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const pill = el('div', 'tpill');
     const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
     pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
-    const risk = el('span', `trisk risk-${f.info.severity}`, sevLabel[f.info.severity]);
+    // Moji's signal bars: one, two or three lit for low, medium, high; the rest stay faint
+    const risk = el('span', `trisk risk-${f.info.severity}`);
+    risk.dataset.level = String({ low: 1, medium: 2, high: 3 }[f.info.severity]);
+    const bars = icon('bars');
+    // Moji draws the bars in the lower left of its 24px grid: crop to them, so they fill the space
+    bars.setAttribute('viewBox', '4 7.5 12 14');
+    bars.setAttribute('width', '12');
+    bars.setAttribute('height', '14');
+    risk.append(bars, sevLabel[f.info.severity]);
     risk.setAttribute('aria-label', `${sevLabel[f.info.severity]} risk`);
     li.append(pill, risk);
     return li;
@@ -307,12 +316,17 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     }
     if (!pitched && found.length) {
       pitched = true;
-      const p = el('p', 'pitch');
-      const a = el('a', 'pitch-link');
+      const card = el('div', 'pitch');
+      const text = el('div', 'pitch-text');
+      text.append(
+        el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'),
+        el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'),
+      );
+      const a = el('a', 'pitch-btn');
       a.href = downloadURL;
       a.append(icon('apple'), 'Download for Mac');
-      p.append('Unhook does this for every link you copy.', a);
-      li.append(p);
+      card.append(text, a);
+      li.append(card);
     }
     follow();
     finish();
@@ -499,8 +513,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .tpill-name { flex: none; max-width: 45%; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tpill-does { min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
   /* the risk: a dot and a word, coloured by how bad it is */
-  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; width: 72px; height: 34px; color: var(--fg-3); font-size: 12.5px; }
-  .trisk::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; width: 76px; height: 34px; color: var(--fg-3); font-size: 12.5px; }
+  .trisk svg { flex: none; overflow: visible; }
+  .trisk[data-level='1'] svg path:nth-child(n + 2),
+  .trisk[data-level='2'] svg path:nth-child(3) { opacity: 0.25; }
   .trisk.risk-high { color: oklch(0.78 0.15 22); }
   .trisk.risk-medium { color: oklch(0.85 0.12 80); }
   @media (max-width: 600px) {
@@ -514,11 +530,23 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .kept .tcard-name { flex: none; color: var(--fg-2); }
   .tcard-name { padding: 1px 6px; border-radius: 6px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); font-size: 12.5px; line-height: 20px; }
 
-  /* one quiet line about the app */
-  .pitch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; color: var(--fg-3); font-size: 13.5px; animation: msg-in 0.3s 0.15s both; }
-  .pitch-link { display: inline-flex; align-items: center; gap: 6px; color: var(--fg); font-weight: 500; text-decoration: none; }
-  .pitch-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .pitch-link svg { width: 13px; height: 13px; }
+  /* the app, in your face: a card with the pitch and a big inverse button (systm primary) */
+  .pitch { display: flex; align-items: center; gap: 16px 24px; margin-top: 6px; padding: 18px 18px 18px 20px; border-radius: 16px;
+    background: radial-gradient(120% 140% at 0% 0%, oklch(0.56 0.21 262 / 0.16), transparent 60%), var(--n2);
+    box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.3), 0 10px 30px -12px oklch(0.56 0.21 262 / 0.35);
+    animation: msg-in 0.4s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @supports (corner-shape: superellipse(2)) { .pitch { border-radius: calc(16px * 1.6); corner-shape: superellipse(1.78); } }
+  .pitch-text { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .pitch p { margin: 0; }
+  .pitch-title { color: #fff; font-family: var(--display); font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
+  .pitch-sub { color: var(--fg-2); font-size: 14px; line-height: 1.5; }
+  .pitch-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 12px; background: var(--n12); color: var(--n1); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 0.15s, transform 0.15s; }
+  .pitch-btn:hover { background: #fff; }
+  .pitch-btn:active { transform: scale(0.98); }
+  .pitch-btn svg { width: 16px; height: 16px; }
+  @media (max-width: 600px) {
+    .pitch { flex-direction: column; align-items: stretch; }
+  }
 
   /* the look switcher would sit on the docked composer: up top on this page */
   body:has(.chat) .look-switch { top: 76px; bottom: auto; }
