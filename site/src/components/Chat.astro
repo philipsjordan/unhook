@@ -781,11 +781,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       ghostText.textContent = '';
       scrollGhost('start');
       // type it
-      for (let i = 1; i <= d.target.length; i += 2) {
+      for (let i = 1; i <= d.target.length; i += 1) {
         if (!alive()) return stopDemo(run);
         ghostText.textContent = d.target.slice(0, i);
         scrollGhost('end');
-        await pause(16);
+        await pause(18);
       }
       // the same text, now in pieces: trackers light up by risk
       ghostText.replaceChildren(...pieces(d).map((p) => {
@@ -794,17 +794,25 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         return sp;
       }));
       scrollGhost('end');
-      await pause(250);
+      await pause(500);
       ghostText.querySelectorAll('.g-cut').forEach((c) => c.classList.add('lit'));
-      await pause(900);
+      await pause(1800);
       if (!alive()) return stopDemo(run);
       // and drop them
-      ghostText.querySelectorAll<HTMLElement>('.g-cut').forEach((c, i) => setTimeout(() => c.classList.add('drop'), i * 70));
-      await pause(500 + found.length * 70);
+      ghostText.querySelectorAll<HTMLElement>('.g-cut').forEach((c, i) => setTimeout(() => c.classList.add('drop'), i * 160));
+      await pause(600 + found.length * 160);
       scrollGhost('start');
-      await pause(1500);
+      await pause(3000);
       ghostText.classList.add('out');
-      await pause(350);
+      await pause(400);
+      // a rest between examples: the field shows its normal placeholder for a while
+      if (!alive()) return stopDemo(run);
+      ghost.hidden = true;
+      input.placeholder = realPlaceholder;
+      await pause(5000);
+      if (!alive()) return stopDemo(run);
+      input.placeholder = '';
+      ghost.hidden = false;
     }
     stopDemo(run);
   }
