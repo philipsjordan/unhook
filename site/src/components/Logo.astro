@@ -7,8 +7,10 @@ interface Props {
   size?: number;
   label?: string;
 }
+// "w h" or "w h x y" (a logo whose drawing doesn't start at 0 0)
+const boxOf = (s: string) => { const [w, h, x = '0', y = '0'] = s.split(' '); return `${x} ${y} ${w} ${h}`; };
 const { path, size = 20, label } = Astro.props;
-const [box, d] = path.startsWith('@') ? [`0 0 ${path.slice(1, path.indexOf('|'))}`, path.slice(path.indexOf('|') + 1)] : ['0 0 24 24', path];
+const [box, d] = path.startsWith('@') ? [boxOf(path.slice(1, path.indexOf('|'))), path.slice(path.indexOf('|') + 1)] : ['0 0 24 24', path];
 ---
 <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={box} fill="currentColor" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
   <path d={d} />

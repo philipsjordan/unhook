@@ -11,9 +11,11 @@ const StrokeSvg = ({ nodes, size = 15 }: { nodes: Moji; size?: number }) => (
   </svg>
 );
 
+// "w h" or "w h x y" (a logo whose drawing doesn't start at 0 0)
+const boxOf = (s: string) => { const [w, h, x = '0', y = '0'] = s.split(' '); return `${x} ${y} ${w} ${h}`; };
 // a logo path, or "@<width> <height>|<d>" for logos on another canvas (see platforms.ts)
 export const Svg = ({ path, size = 15 }: { path: string; size?: number }) => {
-  const [box, d] = path.startsWith('@') ? [`0 0 ${path.slice(1, path.indexOf('|'))}`, path.slice(path.indexOf('|') + 1)] : ['0 0 24 24', path];
+  const [box, d] = path.startsWith('@') ? [boxOf(path.slice(1, path.indexOf('|'))), path.slice(path.indexOf('|') + 1)] : ['0 0 24 24', path];
   return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={box} fill="currentColor" aria-hidden="true"><path d={d} /></svg>;
 };
 

@@ -1,11 +1,11 @@
 ---
-// Platforms: every site, redirect and ad tool Unhook knows, in the chat's language. One column; a search field like
-// the composer and filters; each platform a row (tile, name, domains, how many trackers, its highest risk) that opens
-// to its trackers as the chat's pill rows. Then what is removed from every link. #<id> opens and scrolls to a row,
-// which is where the nav's Platforms menu points.
+// Platforms: every site, redirect and ad tool Unhook knows. The numbers first (how many tags, split by risk), a search
+// field like the composer and filters, then a grid of cards, one per platform (its logo, how many tags and their
+// risk, the first two by name), each opening that platform's page. Then what is removed from every link.
 import Base from '../layouts/Base.astro';
 import '../styles/pills.css';
 import Logo from '../components/Logo.astro';
+import BrandMark from '../components/BrandMark.astro';
 import Icon from '../components/Icon.astro';
 import { platforms, everywhere } from '../lib/platforms.ts';
 import { config } from '../config.ts';
@@ -34,8 +34,20 @@ const rows = platforms.map((p) => {
   const search = [p.name, ...p.domains, ...removes.map((r) => r.name), kindName[p.kind]].join(' ').toLowerCase();
   // prefixes (utm_, mc_…) match any tag that starts with them, so utm_source finds the tools that remove utm_*
   const prefixes = removes.map((r) => r.name.toLowerCase()).filter((n) => n.endsWith('_') || n.endsWith('*')).map((n) => n.replace(/\*$/, '')).join(' ');
-  return { ...p, ...tileOf(p), removes, top, summary, search, prefixes };
+  // how many of its tags are high, medium and low risk, for its little bar
+  const bySev = { high: 0, medium: 0, low: 0 } as Record<Sev, number>;
+  removes.forEach((r) => bySev[(r.info?.severity ?? 'low') as Sev]++);
+  const brand = tileOf(p).tile;
+  return { ...p, ...tileOf(p), brand, removes, top, summary, search, prefixes, bySev };
 });
+// the numbers: every distinct tag Unhook knows (by platform and everywhere), each counted once at its worst risk
+const tagRisk = new Map<string, Sev>();
+const note = (name: string, sev: Sev) => { const k = name.toLowerCase(); const cur = tagRisk.get(k); if (!cur || sevRank[sev] < sevRank[cur]) tagRisk.set(k, sev); };
+rows.forEach((r) => r.removes.forEach((t) => note(t.name, (t.info?.severity ?? 'low') as Sev)));
+everywhere.forEach((t) => note(t.name, (t.info?.severity ?? 'low') as Sev));
+const totals = { all: tagRisk.size, high: 0, medium: 0, low: 0 } as Record<'all' | Sev, number>;
+tagRisk.forEach((sev) => totals[sev]++);
+const most = [...rows].sort((a, b) => b.removes.length - a.removes.length)[0];
 const counts = { all: rows.length, site: rows.filter((r) => r.kind === 'site').length, redirect: rows.filter((r) => r.kind === 'redirect').length, tool: rows.filter((r) => r.kind === 'tool').length };
 const filters = [
   { id: 'all', label: 'All', n: counts.all },
@@ -49,6 +61,15 @@ const filters = [
     <header class="pl-head">
       <h1>{platforms.length} places a link can hook you.</h1>
       <p>Every site, redirect and ad tool {config.appName} knows, and exactly what it takes off. Anything not listed stays in your links.</p>
+      <div class="pl-stats">
+        <div class="pl-stat"><b>{totals.all}</b><span>tracking tags it knows</span></div>
+        <div class="pl-stat"><b>{totals.high}</b><span>point back to you</span></div>
+        <div class="pl-stat"><b>{most.removes.length}</b><span>in one {most.name} link, the most</span></div>
+        <span class="pl-bar pl-bar-big" aria-label={`${totals.high} high, ${totals.medium} medium, ${totals.low} low risk`}>
+          <i data-sev="high" style={`flex:${totals.high}`}></i><i data-sev="medium" style={`flex:${totals.medium}`}></i><i data-sev="low" style={`flex:${totals.low}`}></i>
+        </span>
+        <p class="pl-legend"><span data-sev="high">High {totals.high}</span><span data-sev="medium">Medium {totals.medium}</span><span data-sev="low">Low {totals.low}</span></p>
+      </div>
       <div class="pl-search">
         <Icon name="search" size={16} />
         <label for="pl-q" class="visually-hidden">Search platforms and trackers</label>
@@ -61,45 +82,29 @@ const filters = [
       </div>
     </header>
 
-    <ul class="pl-list" aria-label="Platforms">
+    <ul class="pl-grid" aria-label="Platforms">
       {rows.map((p) => (
-        <li class="pl-row" id={p.id} data-kind={p.kind} data-search={p.search} data-prefixes={p.prefixes}>
-          <details>
-            <summary>
-              <span class="tile" style={`--tile:${p.tile}; --ink:${p.ink}`}>{p.logo ? <Logo path={p.logo} size={15} /> : <Icon name="globe" size={15} />}</span>
-              <span class="pl-name">
-                <strong>{p.name}</strong>
-                {p.domains.length > 0 && <span class="pl-domains">{p.domains.join(', ')}</span>}
-              </span>
-              <span class="pl-count">{p.summary}</span>
-              <span class={`trisk risk-${p.top}`} data-level={level[p.top]} aria-label={`Up to ${sevLabel[p.top].toLowerCase()} risk`}>
-                <svg width="12" height="14" viewBox="4 7.5 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V17" /><path d="M10 20V13" /><path d="M14 20V9" /></svg>
-                {sevLabel[p.top]}
-              </span>
-              <span class="pl-chev"><Icon name="chevron-down" size={14} /></span>
-            </summary>
-            <div class="pl-body">
-              {p.removes.length > 0 && (
-                <ul class="trows">
-                  {p.removes.map((r) => {
-                    const sev = (r.info?.severity ?? 'low') as Sev;
-                    return (
-                      <li class="tpill" data-sev={sev}>
-                        <code class="tpill-name">{label(r.name)}</code>
-                        <span class="tpill-does">{r.info?.reveals ?? 'A tracking parameter.'}</span>
-                        <span class={`trisk risk-${sev}`} data-level={level[sev]} aria-label={`${sevLabel[sev]} risk`}>
-                          <svg width="12" height="14" viewBox="4 7.5 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V17" /><path d="M10 20V13" /><path d="M14 20V9" /></svg>
-                          {sevLabel[sev]}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {p.rewrites && <p class="pl-note">Also shortens product links to <code>/dp/…</code>, without the product name and click path.</p>}
-              {p.unwraps.length > 0 && <p class="pl-note">Unwraps links that pass through <code>{p.unwraps.join(', ')}</code> and goes straight to the real page.</p>}
-            </div>
-          </details>
+        <li class="pl-card-wrap" id={p.id} data-kind={p.kind} data-search={p.search} data-prefixes={p.prefixes}>
+          <a class="pl-card" href={`/platforms/${p.id}`} style={`--brand:${p.brand}`}>
+            <span class="pl-card-top">
+              <span class="pl-mark"><BrandMark name={p.name} logo={p.logo} size={22} /></span>
+              <span class="pl-kind">{kindName[p.kind]}</span>
+            </span>
+            <strong class="pl-card-name">{p.name}</strong>
+            {p.removes.length > 0 ? (
+              <>
+                <span class="pl-bar" aria-label={`${p.bySev.high} high, ${p.bySev.medium} medium, ${p.bySev.low} low risk`}>
+                  {(['high', 'medium', 'low'] as Sev[]).map((sv) => p.bySev[sv] > 0 && <i data-sev={sv} style={`flex:${p.bySev[sv]}`}></i>)}
+                </span>
+                <span class="pl-card-foot">
+                  <span class="pl-card-count">{p.summary}</span>
+                  <span class="pl-card-tags">{p.removes.slice(0, 2).map((t) => <code>{label(t.name)}</code>)}</span>
+                </span>
+              </>
+            ) : (
+              <span class="pl-card-foot"><span class="pl-card-count">{p.summary || 'Shortens links'}</span></span>
+            )}
+          </a>
         </li>
       ))}
     </ul>
@@ -131,7 +136,7 @@ const filters = [
 
 <script>
   const q = document.getElementById('pl-q') as HTMLInputElement;
-  const rows = [...document.querySelectorAll<HTMLElement>('.pl-row')];
+  const rows = [...document.querySelectorAll<HTMLElement>('.pl-card-wrap')];
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('.pl-filters button')];
   const empty = document.querySelector<HTMLElement>('.pl-empty')!;
   let kind = 'all';
@@ -149,8 +154,6 @@ const filters = [
       const ok = (kind === 'all' || r.dataset.kind === kind) && (!term || r.dataset.search!.includes(term) || prefixHit);
       r.hidden = !ok;
       if (ok) shown++;
-      const det = r.querySelector('details')!;
-      if (term.length > 2 && ok && !r.querySelector('strong')!.textContent!.toLowerCase().includes(term)) det.open = true;
     });
     // the tags removed from every link filter along (the kind filter leaves them be)
     let everyShown = 0;
@@ -172,7 +175,7 @@ const filters = [
   // #youtube (from the nav's menu): open that platform and bring it into view
   function openHash() {
     const row = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-    if (!row?.classList.contains('pl-row')) return;
+    if (!row?.classList.contains('pl-card-wrap')) return;
     if (row.hidden) {
       // a filter or search is hiding it: show everything again
       q.value = '';
@@ -180,7 +183,6 @@ const filters = [
       tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.kind === 'all')));
       apply();
     }
-    row.querySelector('details')!.open = true;
     row.classList.add('flash');
     setTimeout(() => row.classList.remove('flash'), 1400);
     requestAnimationFrame(() => row.scrollIntoView({ block: 'center' }));
@@ -209,24 +211,43 @@ const filters = [
   .pl-filters button:hover { background: oklch(1 0 0 / 0.05); color: var(--fg); }
   .pl-filters button[aria-selected='true'] { background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); }
 
-  /* platform rows: tile, name and domains, count, highest risk, chevron; open to their trackers */
-  .pl-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .pl-row { scroll-margin-top: 120px; }
-  .pl-row details { --r: 14px; border-radius: var(--r); background: var(--n2); transition: background-color 0.15s, box-shadow 0.3s; interpolate-size: allow-keywords; }
-  .pl-row details:hover, .pl-row details[open] { background: var(--n3); }
-  .pl-row.flash details { box-shadow: inset 0 0 0 1px oklch(0.75 0.16 58 / 0.7); }
-  .pl-row summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; list-style: none; cursor: pointer; }
-  .pl-row summary::-webkit-details-marker { display: none; }
-  .pl-row summary:focus-visible { outline: 2px solid oklch(0.6 0.19 262); outline-offset: -2px; border-radius: inherit; }
-  .pl-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
-  .pl-name strong { font-size: 15px; font-weight: 600; }
-  .pl-domains { overflow: hidden; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
-  .pl-count { flex: none; color: var(--fg-3); font-size: 13px; }
-  .pl-chev { flex: none; display: grid; color: var(--fg-3); rotate: -90deg; transition: rotate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .pl-row details[open] .pl-chev { rotate: 0deg; }
-  .pl-row details::details-content { block-size: 0; overflow: clip; transition: block-size 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.28s allow-discrete; }
-  .pl-row details[open]::details-content { block-size: auto; }
-  .pl-body { display: grid; gap: 8px; padding: 0 10px 10px 54px; }
+  /* the numbers */
+  .pl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; margin-top: 10px; }
+  .pl-stat { display: grid; gap: 2px; }
+  .pl-stat b { font-family: var(--display); font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+  .pl-stat span { color: var(--fg-3); font-size: 13px; }
+  .pl-bar { display: flex; gap: 2px; height: 4px; overflow: hidden; border-radius: 99px; }
+  .pl-bar i { display: block; min-width: 3px; border-radius: 99px; background: var(--fg-3); }
+  .pl-bar i[data-sev='high'] { background: oklch(0.7 0.19 22); }
+  .pl-bar i[data-sev='medium'] { background: oklch(0.77 0.15 58); }
+  .pl-bar i[data-sev='low'] { background: oklch(1 0 0 / 0.28); }
+  .pl-bar-big { grid-column: 1 / -1; height: 8px; gap: 3px; }
+  .pl-legend { grid-column: 1 / -1; display: flex; gap: 16px; margin: -6px 0 0; color: var(--fg-3); font-size: 12.5px; }
+  .pl-legend span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 2px; background: oklch(1 0 0 / 0.28); }
+  .pl-legend [data-sev='high']::before { background: oklch(0.7 0.19 22); }
+  .pl-legend [data-sev='medium']::before { background: oklch(0.77 0.15 58); }
+
+  /* the cards: logo, kind, name, a little risk bar, how many tags and the first two; they lift and take the brand
+     colour on hover */
+  .pl { width: min(1080px, 100% - 2 * var(--gutter)); }
+  .pl-head { max-width: 720px; }
+  .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .pl-card-wrap { scroll-margin-top: 120px; }
+  .pl-card { --r: 16px; position: relative; display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 14px 14px 12px; border-radius: var(--r); background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); text-decoration: none; transition: background-color 0.2s, box-shadow 0.25s, translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pl-card:hover, .pl-card:focus-visible { translate: 0 -2px; background: var(--n3); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--brand) 45%, transparent), 0 14px 30px -14px color-mix(in oklch, var(--brand) 45%, transparent); outline: none; }
+  .pl-card-wrap.flash .pl-card { box-shadow: inset 0 0 0 1px oklch(0.75 0.16 58 / 0.7); }
+  .pl-card-top { display: flex; align-items: center; justify-content: space-between; }
+  .pl-mark { display: grid; color: var(--fg-2); transition: color 0.2s; }
+  .pl-card:hover .pl-mark, .pl-card:focus-visible .pl-mark { color: var(--brand); }
+  .pl-kind { color: var(--fg-3); font-size: 11.5px; }
+  .pl-card-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .pl-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; min-width: 0; }
+  .pl-card-count { flex: none; color: var(--fg-2); font-size: 12.5px; }
+  .pl-card-tags { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+  .pl-card-tags code { overflow: hidden; padding: 1px 6px; border-radius: 6px; background: var(--n1); color: var(--fg-3); font-family: var(--mono); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+  @supports (corner-shape: superellipse(2)) { .pl-card { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); } }
+  @media (max-width: 600px) { .pl-stats { grid-template-columns: 1fr 1fr; } .pl-stat:nth-child(3) { display: none; } .pl-grid { grid-template-columns: 1fr 1fr; } }
+
   .pl-note { margin: 2px 0 0; color: var(--fg-2); font-size: 13.5px; line-height: 1.5; }
   .pl-note code { font-family: var(--mono); font-size: 12.5px; color: var(--fg); overflow-wrap: anywhere; }
   .pl-every[hidden], .pl-every-item[hidden] { display: none; }
@@ -242,9 +263,9 @@ const filters = [
   .pl-request a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   /* smoothed corners, like iOS */
-  :is(.pl-search, .pl-filters button, .pl-row details) { border-radius: var(--r); }
+  :is(.pl-search, .pl-filters button) { border-radius: var(--r); }
   @supports (corner-shape: superellipse(2)) {
-    :is(.pl-search, .pl-filters button, .pl-row details) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
+    :is(.pl-search, .pl-filters button) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
   }
 
   @media (max-width: 600px) {
@@ -253,6 +274,5 @@ const filters = [
     .pl-body { padding-left: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pl-row details::details-content { transition: none; }
-  }
+    }
 </style>

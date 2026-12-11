@@ -98,6 +98,32 @@ const mono = (name: string) => {
   const d = [...icon.body.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((m) => m[1]).join(' ');
   return `@${icon.width ?? logos.width ?? 256} ${icon.height ?? logos.height ?? 256}|${d}`;
 };
+// Logos from the brands' own press kits (or their own sites), for the ones no free set carries: SVG files in
+// src/assets/brand-logos/<platform id>.svg, read at build time and made one colour the same way. Only shapes are
+// kept (path, polygon, rect, circle); see THIRD_PARTY_NOTICES.md for where each came from.
+const brandFiles = import.meta.glob('../assets/brand-logos/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const shapePaths = (svg: string) => {
+  const out: string[] = [];
+  for (const m of svg.matchAll(/<(path|polygon|rect|circle)\b([^>]*)\/?>/g)) {
+    const [, tag, attrs] = m;
+    const at = (k: string) => attrs.match(new RegExp(`\\s${k}="([^"]*)"`))?.[1];
+    if (/fill="(none|#fff|#ffffff|white)"/i.test(attrs)) continue;
+    if (tag === 'path' && at('d')) out.push(at('d')!);
+    if (tag === 'polygon' && at('points')) { const n = at('points')!.trim().split(/[\s,]+/); out.push(`M${n.slice(0, 2).join(' ')}L${n.slice(2).join(' ')}Z`); }
+    if (tag === 'rect') { const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(at(k) ?? 0)); out.push(`M${x} ${y}h${w}v${h}h${-w}Z`); }
+    if (tag === 'circle') { const [cx, cy, r] = ['cx', 'cy', 'r'].map((k) => Number(at(k) ?? 0)); out.push(`M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`); }
+  }
+  return out.join(' ');
+};
+const fileLogo = (id: string) => {
+  const svg = brandFiles[`../assets/brand-logos/${id}.svg`];
+  if (!svg) return undefined;
+  const box = svg.match(/viewBox="([^"]+)"/)?.[1]?.trim().split(/[\s,]+/).map(Number);
+  if (!box || box.length !== 4) return undefined;
+  // a viewBox that doesn't start at 0 0 is moved there by shifting nothing: Logo.astro uses "0 0 w h", so keep the origin
+  return `@${box[2]} ${box[3]}${box[0] || box[1] ? ` ${box[0]} ${box[1]}` : ''}|${shapePaths(svg)}`;
+};
+
 const extraLogos: Record<string, string> = {
   linkedin: 'linkedin-icon',
   'linkedin-ads': 'linkedin-icon',
@@ -109,7 +135,8 @@ const extraLogos: Record<string, string> = {
 export const brandHex = (slug?: string) => (slug ? bySlug.get(slug)?.hex : undefined);
 
 // fill in a logo for brands simple-icons doesn't have
-const withLogo = <T extends { id: string; logo?: string }>(p: T): T => (p.logo || !extraLogos[p.id] ? p : { ...p, logo: mono(extraLogos[p.id]) });
+const withLogo = <T extends { id: string; logo?: string }>(p: T): T =>
+  p.logo ? p : { ...p, logo: (extraLogos[p.id] ? mono(extraLogos[p.id]) : undefined) ?? fileLogo(p.id) };
 
 const globalInfo = (name: string): Info | undefined => trackers.global[name] ?? trackers.prefixes[name];
 
