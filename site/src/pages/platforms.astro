@@ -1,104 +1,276 @@
 ---
+// Platforms: every site, redirect and ad tool Unhook knows, in the chat's language. One column; a search field like
+// the composer and filters; each platform a row (tile, name, domains, how many trackers, its highest risk) that opens
+// to its trackers as the chat's pill rows. Then what is removed from every link. #<id> opens and scrolls to a row,
+// which is where the nav's Platforms menu points.
 import Base from '../layouts/Base.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import { platforms, everywhere } from '../lib/platforms.ts';
 import { config } from '../config.ts';
 
-const groups = [
-  { id: 'sites', title: 'Sites and apps', items: platforms.filter((p) => p.kind === 'site') },
-  { id: 'redirects', title: 'Link redirects', note: 'Links that pass through a service first. Unhook goes straight to the real destination.', items: platforms.filter((p) => p.kind === 'redirect') },
-  { id: 'tools', title: 'Ad, analytics and email tools', note: 'Their tags are removed on every site.', items: platforms.filter((p) => p.kind === 'tool') },
+type Sev = 'low' | 'medium' | 'high';
+const sevRank: Record<Sev, number> = { high: 0, medium: 1, low: 2 };
+const sevLabel: Record<Sev, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+const level: Record<Sev, number> = { low: 1, medium: 2, high: 3 };
+
+// brand-coloured tiles, as in the nav's menu (black brands get a white tile)
+const fallbackHex: Record<string, string> = { linkedin: '0A66C2', amazon: 'FF9900', 'outlook-safelinks': '0078D4', bing: '008373', slack: '4A154B', 'microsoft-ads': '00A4EF', 'linkedin-ads': '0A66C2' };
+const tileOf = (p: (typeof platforms)[number]) => {
+  const hex = p.hex || fallbackHex[p.id] || '3a3a40';
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 40;
+  return { tile: dark ? '#f2f2f4' : `#${hex}`, ink: dark ? '#0b0b0d' : '#ffffff' };
+};
+const label = (name: string) => (name.endsWith('_') ? `${name}*` : name);
+
+const kindName = { site: 'Site', redirect: 'Redirect', tool: 'Ad tool' } as const;
+const rows = platforms.map((p) => {
+  const removes = [...p.removes].sort((a, b) => sevRank[(a.info?.severity ?? 'low') as Sev] - sevRank[(b.info?.severity ?? 'low') as Sev]);
+  const top = (removes[0]?.info?.severity ?? (p.unwraps.length ? 'medium' : 'low')) as Sev;
+  const count = removes.length;
+  const summary = count ? `${count} tracker${count === 1 ? '' : 's'}` : p.unwraps.length ? 'Unwraps its links' : '';
+  const search = [p.name, ...p.domains, ...removes.map((r) => r.name), kindName[p.kind]].join(' ').toLowerCase();
+  // prefixes (utm_, mc_…) match any tag that starts with them, so utm_source finds the tools that remove utm_*
+  const prefixes = removes.map((r) => r.name.toLowerCase()).filter((n) => n.endsWith('_') || n.endsWith('*')).map((n) => n.replace(/\*$/, '')).join(' ');
+  return { ...p, ...tileOf(p), removes, top, summary, search, prefixes };
+});
+const counts = { all: rows.length, site: rows.filter((r) => r.kind === 'site').length, redirect: rows.filter((r) => r.kind === 'redirect').length, tool: rows.filter((r) => r.kind === 'tool').length };
+const filters = [
+  { id: 'all', label: 'All', n: counts.all },
+  { id: 'site', label: 'Sites', n: counts.site },
+  { id: 'redirect', label: 'Redirects', n: counts.redirect },
+  { id: 'tool', label: 'Ad tools', n: counts.tool },
 ];
-const sevOrder = { high: 0, medium: 1, low: 2 } as const;
 ---
 <Base title="Platforms" description={`Every platform ${config.appName} cleans links from, and exactly what it removes.`}>
-  <section class="page-head">
-    <div class="wrap section-head">
-      <p class="eyebrow">Platforms</p>
-      <h1>What {config.appName} removes, everywhere.</h1>
-      <p class="lead">{platforms.length} sites, apps and ad tools. Anything not listed here stays in your links. Missing one?</p>
-      <div><a class="btn btn-secondary sq" href={config.requestPlatformURL}>Request a platform <Icon name="arrow-up-right" /></a></div>
-    </div>
-  </section>
+  <div class="pl">
+    <header class="pl-head">
+      <h1>{platforms.length} places a link can hook you.</h1>
+      <p>Every site, redirect and ad tool {config.appName} knows, and exactly what it takes off. Anything not listed stays in your links.</p>
+      <div class="pl-search">
+        <Icon name="search" size={16} />
+        <label for="pl-q" class="visually-hidden">Search platforms and trackers</label>
+        <input id="pl-q" type="search" placeholder="Search a site or a tracker, like YouTube or utm_source" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="pl-filters" role="tablist" aria-label="Show">
+        {filters.map((f, i) => (
+          <button type="button" role="tab" data-kind={f.id} aria-selected={i === 0 ? 'true' : 'false'}>{f.label} <span>{f.n}</span></button>
+        ))}
+      </div>
+    </header>
 
-  {groups.map((g) => (
-    <section class="group" aria-labelledby={`${g.id}-title`}>
-      <div class="wrap">
-        <div class="group-head">
-          <h2 id={`${g.id}-title`}>{g.title}</h2>
-          {g.note && <p class="sub">{g.note}</p>}
-        </div>
-        <ul class="plat-list">
-          {g.items.map((p) => (
-            <li class="card sq plat-card" id={p.id}>
-              <div class="plat-card-head">
-                <span class="plat-logo sq">{p.logo ? <Logo path={p.logo} /> : <span class="plat-initial">{p.name[0]}</span>}</span>
-                <div>
-                  <h3>{p.name}</h3>
-                  {p.domains.length > 0 && <p class="small sub">{p.domains.join(', ')}</p>}
-                </div>
-              </div>
+    <ul class="pl-list" aria-label="Platforms">
+      {rows.map((p) => (
+        <li class="pl-row" id={p.id} data-kind={p.kind} data-search={p.search} data-prefixes={p.prefixes}>
+          <details>
+            <summary>
+              <span class="tile" style={`--tile:${p.tile}; --ink:${p.ink}`}>{p.logo ? <Logo path={p.logo} size={15} /> : <b>{p.name[0]}</b>}</span>
+              <span class="pl-name">
+                <strong>{p.name}</strong>
+                {p.domains.length > 0 && <span class="pl-domains">{p.domains.join(', ')}</span>}
+              </span>
+              <span class="pl-count">{p.summary}</span>
+              <span class={`trisk risk-${p.top}`} data-level={level[p.top]} aria-label={`Up to ${sevLabel[p.top].toLowerCase()} risk`}>
+                <svg width="12" height="14" viewBox="4 7.5 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V17" /><path d="M10 20V13" /><path d="M14 20V9" /></svg>
+                {sevLabel[p.top]}
+              </span>
+              <span class="pl-chev"><Icon name="chevron-down" size={14} /></span>
+            </summary>
+            <div class="pl-body">
               {p.removes.length > 0 && (
-                <ul class="params">
-                  {[...p.removes].sort((a, b) => sevOrder[a.info?.severity ?? 'low'] - sevOrder[b.info?.severity ?? 'low']).map((r) => (
-                    <li title={r.info ? `${r.info.what} ${r.info.reveals}` : undefined}>
-                      <code>{r.name.endsWith('_') ? `${r.name}*` : r.name}</code>
-                      {r.info && <span class={`dot dot-${r.info.severity}`} aria-label={`${r.info.severity} risk`}></span>}
-                    </li>
-                  ))}
+                <ul class="trows">
+                  {p.removes.map((r) => {
+                    const sev = (r.info?.severity ?? 'low') as Sev;
+                    return (
+                      <li class="tpill" data-sev={sev}>
+                        <code class="tpill-name">{label(r.name)}</code>
+                        <span class="tpill-does">{r.info?.reveals ?? 'A tracking parameter.'}</span>
+                        <span class={`trisk risk-${sev}`} data-level={level[sev]} aria-label={`${sevLabel[sev]} risk`}>
+                          <svg width="12" height="14" viewBox="4 7.5 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V17" /><path d="M10 20V13" /><path d="M14 20V9" /></svg>
+                          {sevLabel[sev]}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
-              {p.rewrites && <p class="small sub">Also shortens product links to <code>/dp/…</code></p>}
-              {p.unwraps.length > 0 && <p class="small sub">Unwraps {p.unwraps.join(', ')}</p>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  ))}
+              {p.rewrites && <p class="pl-note">Also shortens product links to <code>/dp/…</code>, without the product name and click path.</p>}
+              {p.unwraps.length > 0 && <p class="pl-note">Unwraps links that pass through <code>{p.unwraps.join(', ')}</code> and goes straight to the real page.</p>}
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+    <p class="pl-empty" hidden>Nothing matches. <a href={config.requestPlatformURL}>Request it</a> and it may be next.</p>
 
-  <section class="group" aria-labelledby="everywhere-title">
-    <div class="wrap">
-      <div class="group-head">
-        <h2 id="everywhere-title">Removed from every link</h2>
-        <p class="sub">Whatever site the link points to. Hover a tag for what it does.</p>
-      </div>
-      <ul class="params params-big">
-        {everywhere.map((r) => (
-          <li title={r.info ? `${r.info.owner}: ${r.info.what} ${r.info.reveals}` : undefined}>
-            <code>{r.name}</code>
-            {r.info && <span class={`dot dot-${r.info.severity}`} aria-label={`${r.info.severity} risk`}></span>}
-          </li>
-        ))}
+    <section class="pl-every" aria-labelledby="every-title">
+      <h2 id="every-title">Removed from every link</h2>
+      <p>Whatever site the link points to.</p>
+      <ul class="trows">
+        {everywhere.map((r) => {
+          const sev = (r.info?.severity ?? 'low') as Sev;
+          return (
+            <li class="tpill pl-every-item" data-sev={sev} data-name={r.name.toLowerCase()}>
+              <code class="tpill-name">{r.name}</code>
+              <span class="tpill-does">{r.info?.reveals ?? 'A tracking parameter.'}</span>
+              <span class={`trisk risk-${sev}`} data-level={level[sev]} aria-label={`${sevLabel[sev]} risk`}>
+                <svg width="12" height="14" viewBox="4 7.5 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V17" /><path d="M10 20V13" /><path d="M14 20V9" /></svg>
+                {sevLabel[sev]}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      <p class="legend small sub">
-        <span><span class="dot dot-high"></span> identifies you or the sharer</span>
-        <span><span class="dot dot-medium"></span> ties your visit to a session, email or search</span>
-        <span><span class="dot dot-low"></span> says how you got there</span>
-      </p>
-    </div>
-  </section>
+    </section>
+
+    <p class="pl-request">Missing a site? <a href={config.requestPlatformURL}>Request it <Icon name="arrow-up-right" size={13} /></a></p>
+  </div>
 </Base>
 
-<style>
-  .page-head { padding-bottom: 24px; }
-  .page-head h1 { font-size: clamp(32px, 5vw, 48px); }
-  .group { padding-block: 32px; }
-  .group-head { display: grid; gap: 6px; margin-bottom: 20px; }
-  .plat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  .plat-card { --r: 16px; display: grid; gap: 14px; align-content: start; scroll-margin-top: 90px; }
-  .plat-card-head { display: flex; gap: 12px; align-items: center; }
-  .plat-card-head p { word-break: break-word; }
-  .plat-logo { --r: 10px; flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: var(--bg-2); }
-  .plat-initial { font-weight: 600; color: var(--fg-2); }
-  .params { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .params li { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 7px; background: var(--bg-2); font-size: 12.5px; cursor: default; }
-  .params-big li { height: 30px; font-size: 13px; }
-  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
-  .dot-high { background: var(--red-fg); }
-  .dot-medium { background: var(--amber-fg); }
-  .dot-low { background: var(--fg-3); }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; }
-  .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+<script>
+  const q = document.getElementById('pl-q') as HTMLInputElement;
+  const rows = [...document.querySelectorAll<HTMLElement>('.pl-row')];
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.pl-filters button')];
+  const empty = document.querySelector<HTMLElement>('.pl-empty')!;
+  let kind = 'all';
+
+  // search and filter together; a search that matches a tracker opens its platform
+  const every = [...document.querySelectorAll<HTMLElement>('.pl-every-item')];
+  const everySection = document.querySelector<HTMLElement>('.pl-every')!;
+  // a tag matches its name, or a prefix it starts with (utm_source matches utm_*)
+  const tagMatch = (name: string, term: string) => name.includes(term) || ((name.endsWith('*') || name.endsWith('_')) && term.startsWith(name.replace(/\*$/, '')));
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach((r) => {
+      const prefixHit = !!term && (r.dataset.prefixes ?? '').split(' ').some((pre) => pre && term.startsWith(pre));
+      const ok = (kind === 'all' || r.dataset.kind === kind) && (!term || r.dataset.search!.includes(term) || prefixHit);
+      r.hidden = !ok;
+      if (ok) shown++;
+      const det = r.querySelector('details')!;
+      if (term.length > 2 && ok && !r.querySelector('strong')!.textContent!.toLowerCase().includes(term)) det.open = true;
+    });
+    // the tags removed from every link filter along (the kind filter leaves them be)
+    let everyShown = 0;
+    every.forEach((e) => {
+      const ok = !term || tagMatch(e.dataset.name!, term);
+      e.hidden = !ok;
+      if (ok) everyShown++;
+    });
+    everySection.hidden = everyShown === 0;
+    empty.hidden = shown + everyShown > 0;
+  }
+  q.addEventListener('input', apply);
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    kind = t.dataset.kind!;
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b === t)));
+    apply();
+  }));
+
+  // #youtube (from the nav's menu): open that platform and bring it into view
+  function openHash() {
+    const row = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    if (!row?.classList.contains('pl-row')) return;
+    if (row.hidden) {
+      // a filter or search is hiding it: show everything again
+      q.value = '';
+      kind = 'all';
+      tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.kind === 'all')));
+      apply();
+    }
+    row.querySelector('details')!.open = true;
+    row.classList.add('flash');
+    setTimeout(() => row.classList.remove('flash'), 1400);
+    requestAnimationFrame(() => row.scrollIntoView({ block: 'center' }));
+  }
+  addEventListener('hashchange', openHash);
+  openHash();
+</script>
+
+<style is:global>
+  .pl { width: min(720px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: clamp(56px, 8vw, 96px) 0 80px; }
+  .pl-head { display: grid; gap: 12px; margin-bottom: 24px; }
+  .pl-head h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  .pl-head > p { margin: 0; max-width: 56ch; color: var(--fg-2); font-size: 15px; line-height: 1.55; }
+
+  /* search: like the chat's composer card */
+  .pl-search { --r: 14px; display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 0 14px; border-radius: var(--r); background: var(--n3); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-soft); color: var(--fg-3); }
+  .pl-search:focus-within { box-shadow: inset 0 0 0 1px var(--line-2), var(--shadow-soft); }
+  .pl-search input { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; }
+  .pl-search input::placeholder { color: var(--fg-3); }
+  .pl-search input::-webkit-search-cancel-button { filter: invert(1) opacity(0.4); }
+
+  /* filters: a quiet segmented row */
+  .pl-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pl-filters button { --r: 8px; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: var(--r); background: transparent; color: var(--fg-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.12s, color 0.12s; }
+  .pl-filters button span { color: var(--fg-3); font-variant-numeric: tabular-nums; }
+  .pl-filters button:hover { background: oklch(1 0 0 / 0.05); color: var(--fg); }
+  .pl-filters button[aria-selected='true'] { background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); }
+
+  /* platform rows: tile, name and domains, count, highest risk, chevron; open to their trackers */
+  .pl-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .pl-row { scroll-margin-top: 120px; }
+  .pl-row details { --r: 14px; border-radius: var(--r); background: var(--n2); transition: background-color 0.15s, box-shadow 0.3s; interpolate-size: allow-keywords; }
+  .pl-row details:hover, .pl-row details[open] { background: var(--n3); }
+  .pl-row.flash details { box-shadow: inset 0 0 0 1px oklch(0.75 0.16 58 / 0.7); }
+  .pl-row summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; list-style: none; cursor: pointer; }
+  .pl-row summary::-webkit-details-marker { display: none; }
+  .pl-row summary:focus-visible { outline: 2px solid oklch(0.6 0.19 262); outline-offset: -2px; border-radius: inherit; }
+  .tile { --r: 8px; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r); background: var(--tile); color: var(--ink);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.2), 0 2px 6px -2px oklch(0 0 0 / 0.6); }
+  .tile b { font-size: 13px; font-weight: 700; }
+  .pl-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .pl-name strong { font-size: 15px; font-weight: 600; }
+  .pl-domains { overflow: hidden; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+  .pl-count { flex: none; color: var(--fg-3); font-size: 13px; }
+  .pl-chev { flex: none; display: grid; color: var(--fg-3); rotate: -90deg; transition: rotate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pl-row details[open] .pl-chev { rotate: 0deg; }
+  .pl-row details::details-content { block-size: 0; overflow: clip; transition: block-size 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.28s allow-discrete; }
+  .pl-row details[open]::details-content { block-size: auto; }
+  .pl-body { display: grid; gap: 8px; padding: 0 10px 10px 54px; }
+  .pl-note { margin: 2px 0 0; color: var(--fg-2); font-size: 13.5px; line-height: 1.5; }
+  .pl-note code { font-family: var(--mono); font-size: 12.5px; color: var(--fg); overflow-wrap: anywhere; }
+  .pl-every[hidden], .pl-every-item[hidden] { display: none; }
+  .pl-empty { margin: 16px 0 0; color: var(--fg-2); font-size: 14px; }
+  .pl-empty a { color: var(--fg); }
+
+  /* the chat's tracker pills, with their risk bars */
+  .trows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .tpill { --r: 12px; display: flex; align-items: flex-start; gap: 10px; padding: 4px 12px 4px 4px; border-radius: var(--r); background: var(--n1); }
+  .pl-every .tpill { background: var(--n2); }
+  .tpill-name { --r: 8px; flex: none; max-width: 45%; padding: 2px 8px; border-radius: var(--r); background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tpill-does { flex: 1; min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
+  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; margin-left: auto; padding-left: 6px; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; }
+  .pl-row summary .trisk { height: auto; width: 74px; padding-left: 0; }
+  .trisk svg { flex: none; overflow: visible; }
+  .trisk[data-level='1'] svg path:nth-child(n + 2), .trisk[data-level='2'] svg path:nth-child(3) { opacity: 0.25; }
+  .trisk.risk-high { color: oklch(0.78 0.15 22); }
+  .trisk.risk-medium { color: oklch(0.82 0.14 58); }
+
+  /* removed everywhere, and the request line */
+  .pl-every { margin-top: 56px; }
+  .pl-every h2 { margin: 0; font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+  .pl-every > p { margin: 4px 0 16px; color: var(--fg-3); font-size: 14px; }
+  .pl-request { margin: 40px 0 0; color: var(--fg-3); font-size: 14px; }
+  .pl-request a { display: inline-flex; align-items: center; gap: 4px; color: var(--fg); font-weight: 500; text-decoration: none; }
+  .pl-request a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* smoothed corners, like iOS */
+  :is(.pl-search, .pl-filters button, .pl-row details, .tile, .tpill, .tpill-name) { border-radius: var(--r); }
+  @supports (corner-shape: superellipse(2)) {
+    :is(.pl-search, .pl-filters button, .pl-row details, .tile, .tpill, .tpill-name) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
+  }
+
+  @media (max-width: 600px) {
+    .pl-count { display: none; }
+    .pl-row summary .trisk { width: auto; }
+    .pl-body { padding-left: 10px; }
+    .tpill { flex-wrap: wrap; }
+    .tpill-name { max-width: 100%; }
+    .tpill .trisk { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pl-row details::details-content { transition: none; }
+  }
 </style>
