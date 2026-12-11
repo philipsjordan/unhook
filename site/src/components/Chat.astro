@@ -517,7 +517,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     return split;
   }
 
-  // "How do I get Unhook?": a short answer. The Homebrew line, then Download for Mac and Install with Claude.
+  // "How do I get Unhook?": a short answer. The Homebrew line, then Install with Claude and Download for Mac.
   async function install() {
     if (busy) return;
     busy = true;
@@ -530,7 +530,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const status = statusLine(li);
     follow();
     await wait(300);
-    await words(status, ['Free, for macOS 14 or later. With Homebrew it’s one line:']);
+    await words(status, ['Unhook is free and open source. Install it with Homebrew, with your agent, or download the app.']);
     li.append(copySnippet(brew, '$'));
     const actions = el('div', 'get-actions');
     let dl: HTMLElement;
@@ -541,7 +541,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       a.append(icon('apple'), 'Download for Mac');
       dl = a;
     }
-    actions.append(dl, agentButton());
+    // in the order the sentence gives them: Homebrew (the line above), your agent, the app (primary, last)
+    actions.append(agentButton(), dl);
     li.append(actions);
     finish();
   }
