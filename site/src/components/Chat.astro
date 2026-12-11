@@ -769,6 +769,18 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const ghostText = ghost?.querySelector<HTMLElement>('.ghost-text');
   const realPlaceholder = input.placeholder;
   let demoRun = 0;
+  // scroll the demo text and fade only the edges that have text hidden past them
+  const scrollGhost = (to: 'end' | 'start') => {
+    if (!ghost) return;
+    ghost.scrollLeft = to === 'end' ? ghost.scrollWidth : 0;
+    ghost.classList.toggle('fade-l', ghost.scrollLeft > 1);
+    ghost.classList.toggle('fade-r', ghost.scrollLeft + ghost.clientWidth < ghost.scrollWidth - 1);
+  };
+  // when the dropped trackers finish closing up, the text may no longer be scrolled: recheck the fades
+  ghost?.addEventListener('transitionend', () => {
+    ghost.classList.toggle('fade-l', ghost.scrollLeft > 1);
+    ghost.classList.toggle('fade-r', ghost.scrollLeft + ghost.clientWidth < ghost.scrollWidth - 1);
+  });
   async function demo() {
     if (!ghost || !ghostText || still.matches) return;
     const run = ++demoRun;
@@ -784,11 +796,12 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       const found = findings(trackers, d);
       ghostText.classList.remove('out');
       ghostText.textContent = '';
+      scrollGhost('start');
       // type it
       for (let i = 1; i <= d.target.length; i += 2) {
         if (!alive()) return stopDemo(run);
         ghostText.textContent = d.target.slice(0, i);
-        ghost.scrollLeft = ghost.scrollWidth;
+        scrollGhost('end');
         await pause(16);
       }
       // the same text, now in pieces: trackers light up by risk
@@ -797,7 +810,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         if (p.finding !== undefined && found[p.finding]) sp.dataset.sev = found[p.finding].info.severity;
         return sp;
       }));
-      ghost.scrollLeft = ghost.scrollWidth;
+      scrollGhost('end');
       await pause(250);
       ghostText.querySelectorAll('.g-cut').forEach((c) => c.classList.add('lit'));
       await pause(900);
@@ -805,7 +818,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       // and drop them
       ghostText.querySelectorAll<HTMLElement>('.g-cut').forEach((c, i) => setTimeout(() => c.classList.add('drop'), i * 70));
       await pause(500 + found.length * 70);
-      ghost.scrollLeft = 0;
+      scrollGhost('start');
       await pause(1500);
       ghostText.classList.add('out');
       await pause(350);
@@ -970,7 +983,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
   /* the demo text sits exactly where you'd type */
   .composer-card { position: relative; }
-  .ghost { position: absolute; left: 14px; right: 120px; top: 50%; translate: 0 -50%; overflow: hidden; white-space: nowrap; pointer-events: none; color: var(--fg-3); font-size: 15px; line-height: 24px; mask-image: linear-gradient(90deg, transparent, #000 24px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px); }
+  .ghost { position: absolute; left: 14px; right: 120px; top: 50%; translate: 0 -50%; overflow: hidden; white-space: nowrap; pointer-events: none; color: var(--fg-3); font-size: 15px; line-height: 24px; }
+  /* fade an edge only when there's text hidden past it */
+  .ghost.fade-l { mask-image: linear-gradient(90deg, transparent, #000 24px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px); }
+  .ghost.fade-r { mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  .ghost.fade-l.fade-r { mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
   .ghost[hidden] { display: none; }
   .ghost-text { display: inline-block; padding-left: 0; transition: opacity 0.3s, translate 0.3s; }
   .ghost-text.out { opacity: 0; translate: 0 -4px; }
