@@ -10,6 +10,7 @@ import AppleLogo from './AppleLogo.astro';
 import GlassSend from './glass/GlassSend.tsx';
 import GlassChip from './glass/GlassChip.tsx';
 import Laurel from './Laurel.astro';
+import BrandMark from './BrandMark.astro';
 import { examples } from '../lib/data.ts';
 import { logo, platforms } from '../lib/platforms.ts';
 import { config } from '../config.ts';
@@ -27,6 +28,8 @@ const brand = (p: (typeof platforms)[number]) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60 ? '#ffffff' : `#${hex}`;
 };
+// each chip's platform (Outlook's is the Safe Links redirect), for its colour and mark
+const platformOf = (id: string) => platforms.find((pl) => pl.id === id) ?? platforms.find((pl) => pl.id === `${id}-safelinks`);
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
 const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
 ---
@@ -63,8 +66,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
             {chips.map((c) => glass ? (
               <GlassChip client:visible url={c.url} label={c.label} icon={c.path} />
             ) : (
-              <button type="button" class="chat-chip" data-url={c.url} style={`--brand:${brand(platforms.find((pl) => pl.id === c.icon) ?? platforms.find((pl) => pl.id === c.id) ?? platforms[0])}`}>
-                {c.path && <Logo path={c.path} size={12} />}
+              <button type="button" class="chat-chip" data-url={c.url} style={`--brand:${brand(platformOf(c.icon ?? c.id) ?? platforms[0])}`}>
+                <BrandMark name={c.label} logo={c.path} size={12} />
                 {c.label}
               </button>
             ))}
@@ -80,7 +83,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
             {[0, 1].map((copy) => platforms.map((pl) => (
               <li aria-hidden={copy ? 'true' : undefined}>
                 {/* each platform's own page (/platforms/<id>); those pages aren't built yet */}
-                <a href={`/platforms/${pl.id}`} style={`--brand:${brand(pl)}`} tabindex={copy ? -1 : undefined}>{pl.logo && <Logo path={pl.logo} size={13} />}{pl.name}</a>
+                <a href={`/platforms/${pl.id}`} style={`--brand:${brand(pl)}`} tabindex={copy ? -1 : undefined}><BrandMark name={pl.name} logo={pl.logo} size={13} />{pl.name}</a>
               </li>
             )))}
           </ul>
@@ -928,7 +931,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
   .chat-chip:hover { background: var(--n4); color: var(--fg); }
   .chat-chip svg { transition: color 0.2s; }
-  .chat-chip:hover svg { color: var(--brand); }
+  .chat-chip:hover :is(svg, .monogram) { color: var(--brand); }
 
   /* ---- Messages */
   .msg { display: flex; flex-direction: column; animation: msg-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -1229,10 +1232,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat-works-row:hover .chat-works-track { animation-play-state: paused; }
   .chat-works-track li { display: flex; }
   .chat-works-track a { display: inline-flex; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.38); font-size: 13px; white-space: nowrap; text-decoration: none; transition: color 0.2s; }
-  .chat-works-track a svg { transition: color 0.2s, filter 0.2s; }
-  /* hover lights it up: the logo in its brand colour with a soft glow, the name in white */
+  .chat-works-track a svg { transition: color 0.2s; }
+  /* hover lights it up: the logo in its brand colour, the name in white */
   .chat-works-track a:hover, .chat-works-track a:focus-visible { color: #fff; outline: none; }
-  .chat-works-track a:hover svg, .chat-works-track a:focus-visible svg { color: var(--brand); filter: drop-shadow(0 0 8px color-mix(in oklch, var(--brand) 55%, transparent)); }
+  .chat-works-track a:hover :is(svg, .monogram), .chat-works-track a:focus-visible :is(svg, .monogram) { color: var(--brand); }
   @keyframes works { to { transform: translateX(calc(-50% - 14px)); } }
   @media (max-height: 640px) { .chat-works { display: none; } }
   @media (prefers-reduced-motion: reduce) { .chat-works-track { animation: none; } }

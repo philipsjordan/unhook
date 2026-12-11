@@ -57,7 +57,7 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
               <p class="menu-head">Sites and apps</p>
               <ul class="menu-grid menu-grid-3">
                 {sites.map((p) => (
-                  <li><a href={`/platforms#${p.id}`}>
+                  <li><a href={`/platforms/${p.id}`}>
                     <span class="tile" style={`--tile:${p.tile}; --ink:${p.ink}`}>{p.logo ? <Logo path={p.logo} size={14} /> : <b>{p.name[0]}</b>}</span>
                     <span class="menu-item-text"><span class="menu-item-name">{p.name}</span><code class="menu-item-sub">{removes(p)}</code></span>
                   </a></li>
@@ -68,7 +68,7 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
               <p class="menu-head">Ad and email tools</p>
               <ul class="menu-grid menu-grid-1">
                 {tools.map((p) => (
-                  <li><a href={`/platforms#${p.id}`}>
+                  <li><a href={`/platforms/${p.id}`}>
                     <span class="tile" style={`--tile:${p.tile}; --ink:${p.ink}`}>{p.logo ? <Logo path={p.logo} size={14} /> : <b>{p.name[0]}</b>}</span>
                     <span class="menu-item-text"><span class="menu-item-name">{p.name}</span><code class="menu-item-sub">{removes(p)}</code></span>
                   </a></li>

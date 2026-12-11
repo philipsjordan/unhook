@@ -4,6 +4,7 @@
 // to its trackers as the chat's pill rows. Then what is removed from every link. #<id> opens and scrolls to a row,
 // which is where the nav's Platforms menu points.
 import Base from '../layouts/Base.astro';
+import '../styles/pills.css';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import { platforms, everywhere } from '../lib/platforms.ts';
@@ -217,9 +218,6 @@ const filters = [
   .pl-row summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; list-style: none; cursor: pointer; }
   .pl-row summary::-webkit-details-marker { display: none; }
   .pl-row summary:focus-visible { outline: 2px solid oklch(0.6 0.19 262); outline-offset: -2px; border-radius: inherit; }
-  .tile { --r: 8px; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r); background: var(--tile); color: var(--ink);
-    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.2), 0 2px 6px -2px oklch(0 0 0 / 0.6); }
-  .tile b { font-size: 13px; font-weight: 700; }
   .pl-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
   .pl-name strong { font-size: 15px; font-weight: 600; }
   .pl-domains { overflow: hidden; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
@@ -235,21 +233,8 @@ const filters = [
   .pl-empty { margin: 16px 0 0; color: var(--fg-2); font-size: 14px; }
   .pl-empty a { color: var(--fg); }
 
-  /* the chat's tracker pills, with their risk bars */
-  .trows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .tpill { --r: 12px; display: flex; align-items: flex-start; gap: 10px; padding: 4px 12px 4px 4px; border-radius: var(--r); background: var(--n1); }
-  .pl-every .tpill { background: var(--n2); }
-  .tpill-name { --r: 8px; flex: none; max-width: 45%; padding: 2px 8px; border-radius: var(--r); background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tpill-does { flex: 1; min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
-  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; margin-left: auto; padding-left: 6px; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; }
-  .pl-row summary .trisk { height: auto; width: 74px; padding-left: 0; }
-  .trisk svg { flex: none; overflow: visible; }
-  .trisk[data-level='1'] svg path:nth-child(n + 2), .trisk[data-level='2'] svg path:nth-child(3) { opacity: 0.25; }
-  .trisk.risk-high { color: oklch(0.78 0.15 22); }
-  .trisk.risk-medium { color: oklch(0.82 0.14 58); }
-
   /* removed everywhere, and the request line */
-  .pl-every { margin-top: 56px; }
+  .pl-every { margin-top: 56px; padding-block: 0; }
   .pl-every h2 { margin: 0; font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
   .pl-every > p { margin: 4px 0 16px; color: var(--fg-3); font-size: 14px; }
   .pl-request { margin: 40px 0 0; color: var(--fg-3); font-size: 14px; }
@@ -257,18 +242,15 @@ const filters = [
   .pl-request a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   /* smoothed corners, like iOS */
-  :is(.pl-search, .pl-filters button, .pl-row details, .tile, .tpill, .tpill-name) { border-radius: var(--r); }
+  :is(.pl-search, .pl-filters button, .pl-row details) { border-radius: var(--r); }
   @supports (corner-shape: superellipse(2)) {
-    :is(.pl-search, .pl-filters button, .pl-row details, .tile, .tpill, .tpill-name) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
+    :is(.pl-search, .pl-filters button, .pl-row details) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
   }
 
   @media (max-width: 600px) {
     .pl-count { display: none; }
     .pl-row summary .trisk { width: auto; }
     .pl-body { padding-left: 10px; }
-    .tpill { flex-wrap: wrap; }
-    .tpill-name { max-width: 100%; }
-    .tpill .trisk { margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     .pl-row details::details-content { transition: none; }

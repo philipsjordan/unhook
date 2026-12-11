@@ -21,7 +21,7 @@ html[data-style='systm'] {
   --n12: oklch(0.95 0 0);
   --hue: 262;
 
-  --bg: var(--n1);
+  --bg: #000; /* the page itself is black; systm's greys are for surfaces on it */
   --panel: var(--n3);
   --panel-2: var(--n2);
   --panel-3: var(--n4);
@@ -45,7 +45,7 @@ html[data-style='systm'] .btn-secondary { background: var(--n3); box-shadow: var
 html[data-style='systm'] .btn-secondary:hover { background: var(--n4); }
 
 /* nav: plain, on the page colour, a hairline under it */
-html[data-style='systm'] .nav { background: oklch(0.17 0 0 / 0.85); }
+html[data-style='systm'] .nav { background: oklch(0 0 0 / 0.8); }
 
 /* cards and panels: systm surface, hairline, soft shadow, 12px */
 html[data-style='systm'] .card,

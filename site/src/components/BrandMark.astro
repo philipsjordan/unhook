@@ -1,0 +1,17 @@
+---
+// A platform's mark at text size: its simple-icons logo, or, for brands simple-icons doesn't carry (LinkedIn, Amazon,
+// Outlook…), a small monogram in the same colour. Both draw in currentColor, so a hover can light them up alike.
+import Logo from './Logo.astro';
+
+interface Props {
+  name: string;
+  logo?: string;
+  size?: number;
+}
+const { name, logo, size = 13 } = Astro.props;
+---
+{logo ? <Logo path={logo} size={size} /> : <span class="monogram" style={`--s:${size}px`} aria-hidden="true">{name[0]}</span>}
+
+<style is:global>
+  .monogram { flex: none; display: inline-grid; place-items: center; width: var(--s); height: var(--s); border-radius: 3.5px; box-shadow: inset 0 0 0 1.3px currentColor; font-size: calc(var(--s) * 0.62); font-weight: 800; line-height: 1; transition: color 0.2s, filter 0.2s; }
+</style>

@@ -1,0 +1,194 @@
+---
+// One page per platform (/platforms/youtube, /platforms/google-ads…): what that platform adds to links, what each
+// tag reveals, a real before-and-after link, what stays, questions people search for, and related platforms. The
+// words come from src/lib/platformCopy.ts, built from the platform's own data, so each page has its own text.
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Logo from '../../components/Logo.astro';
+import BrandMark from '../../components/BrandMark.astro';
+import '../../styles/pills.css';
+import { platforms } from '../../lib/platforms.ts';
+import { pageFor, type Sev } from '../../lib/platformCopy.ts';
+import { config } from '../../config.ts';
+
+export function getStaticPaths() {
+  return platforms.map((p) => ({ params: { id: p.id } }));
+}
+
+const { id } = Astro.params;
+const pl = platforms.find((p) => p.id === id)!;
+const page = pageFor(pl);
+const { p } = page;
+
+const sevLabel: Record<Sev, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+const level: Record<Sev, number> = { low: 1, medium: 2, high: 3 };
+const fallbackHex: Record<string, string> = { linkedin: '0A66C2', amazon: 'FF9900', 'outlook-safelinks': '0078D4', bing: '008373', slack: '4A154B', 'microsoft-ads': '00A4EF', 'linkedin-ads': '0A66C2' };
+const hex = p.hex || fallbackHex[p.id] || '3a3a40';
+const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 40;
+const tile = dark ? '#f2f2f4' : `#${hex}`;
+const ink = dark ? '#0b0b0d' : '#ffffff';
+const kindLabel = { site: 'Site or app', redirect: 'Link redirect', tool: 'Ad, analytics or email tool' }[p.kind];
+
+const faqLD = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+});
+---
+<Base title={page.title} description={page.description}>
+  <article class="pp">
+    <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="/platforms">Platforms</a><span aria-hidden="true">/</span><span>{p.name}</span></nav>
+
+    <header class="pp-head">
+      <span class="tile pp-tile" style={`--tile:${tile}; --ink:${ink}`}>{p.logo ? <Logo path={p.logo} size={22} /> : <b>{p.name[0]}</b>}</span>
+      <div>
+        <h1>{page.h1}</h1>
+        <p class="pp-meta">{kindLabel}{p.domains.length > 0 && <> · {p.domains.join(', ')}</>}</p>
+      </div>
+    </header>
+    <p class="pp-lede">{page.lede}</p>
+
+    {page.trackers.length > 0 && (
+      <section class="pp-sec" aria-labelledby="trackers">
+        <h2 id="trackers">{page.trackersTitle}</h2>
+        <ul class="trows">
+          {page.trackers.map((t) => {
+            const sev = t.info.severity as Sev;
+            return (
+              <li class="tpill" data-sev={sev}>
+                <code class="tpill-name">{t.name}</code>
+                <span class="tpill-does"><strong>{t.info.what.replace(/\.$/, '')}.</strong> {t.info.reveals}</span>
+                <span class={`trisk risk-${sev}`} data-level={level[sev]} aria-label={`${sevLabel[sev]} risk`}>
+                  <svg width="12" height="14" viewBox="4 7.5 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V17" /><path d="M10 20V13" /><path d="M14 20V9" /></svg>
+                  {sevLabel[sev]}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+    {p.kind === 'redirect' && (
+      <section class="pp-sec" aria-labelledby="trackers">
+        <h2 id="trackers">{page.trackersTitle}</h2>
+        <p>Links that pass through <code>{p.unwraps.join(', ')}</code> carry the real address inside them. Unhook takes it out and drops the wrapper.</p>
+      </section>
+    )}
+
+    {page.example && (
+      <section class="pp-sec" aria-labelledby="example">
+        <h2 id="example">Before and after</h2>
+        <div class="pp-ex">
+          <p class="pp-ex-label">The link you'd share</p>
+          <code class="pp-ex-link">{page.example.parts.map((part) => (part.sev ? <span class="pp-cut" data-sev={part.sev}>{part.text}</span> : part.text))}</code>
+          <p class="pp-ex-label">After {config.appName}</p>
+          <code class="pp-ex-link pp-ex-clean">{page.example.clean}</code>
+        </div>
+      </section>
+    )}
+
+    <section class="pp-sec" aria-labelledby="why">
+      <h2 id="why">Why it matters</h2>
+      <p>{page.why}</p>
+      <p>{page.keeps}</p>
+    </section>
+
+    <section class="pp-sec" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="pp-faq">
+        {page.faq.map((f) => (
+          <details>
+            <summary>{f.q}<Icon name="chevron-down" size={14} /></summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="pp-cta" aria-label={`Get ${config.appName}`}>
+      <p><strong>Clean {p.name} links without thinking about it.</strong> {config.appName} does this for every link you copy, from your Mac's menu bar. Free and open source.</p>
+      <div class="pp-cta-actions">
+        <a class="pp-btn pp-btn-2" href="/">Try a link</a>
+        <a class="pp-btn" href="/?install" data-install>Get {config.appName}</a>
+      </div>
+    </section>
+
+    {page.related.length > 0 && (
+      <section class="pp-sec" aria-labelledby="related">
+        <h2 id="related">More {p.kind === 'site' ? 'sites and apps' : p.kind === 'tool' ? 'ad and email tools' : 'redirects'}</h2>
+        <ul class="pp-related">
+          {page.related.map((o) => (
+            <li><a href={`/platforms/${o.id}`}><BrandMark name={o.name} logo={o.logo} size={13} />{o.name}</a></li>
+          ))}
+          <li><a href="/platforms" class="pp-all">All {platforms.length} <Icon name="arrow-right" size={13} /></a></li>
+        </ul>
+      </section>
+    )}
+  </article>
+  <script type="application/ld+json" set:html={faqLD} />
+</Base>
+
+<style is:global>
+  .pp { width: min(720px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: clamp(40px, 6vw, 72px) 0 80px; }
+  .pp-crumbs { display: flex; gap: 8px; margin-bottom: 28px; color: var(--fg-3); font-size: 13px; }
+  .pp-crumbs a { color: var(--fg-2); text-decoration: none; }
+  .pp-crumbs a:hover { color: var(--fg); }
+  .pp-head { display: flex; align-items: center; gap: 16px; }
+  .pp-tile { --r: 12px; width: 52px; height: 52px; }
+  .pp-tile b { font-size: 20px; }
+  .pp-head h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  .pp-meta { margin: 4px 0 0; color: var(--fg-3); font-size: 13px; overflow-wrap: anywhere; }
+  .pp-lede { margin: 20px 0 0; color: var(--fg-2); font-size: 16px; line-height: 1.6; text-wrap: pretty; }
+  .pp section { padding-block: 0; } /* the site's sections are spaced for the old landing page; not here */
+  .pp-sec { margin-top: 44px; }
+  .pp-sec h2 { margin: 0 0 14px; font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: -0.03em; }
+  .pp-sec > p { margin: 0 0 12px; color: var(--fg-2); font-size: 15px; line-height: 1.65; text-wrap: pretty; }
+  .pp-sec code { font-family: var(--mono); font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+  .pp .tpill { background: var(--n2); }
+  .pp .tpill-does strong { font-weight: 600; }
+
+  /* before and after: the shared link with its trackers lit by risk, then the clean one */
+  .pp-ex { --r: 14px; display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--r); background: var(--n2); }
+  .pp-ex-label { margin: 6px 0 0; color: var(--fg-3); font-size: 12px; }
+  .pp-ex-label:first-child { margin-top: 0; }
+  .pp-ex-link { display: block; color: var(--fg-2); font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+  .pp-ex-clean { color: var(--fg); }
+  .pp-ex-clean::before { content: '✓'; margin-right: 8px; color: oklch(0.78 0.16 152); font-family: var(--font); font-weight: 700; }
+  .pp-cut { border-radius: 3px; color: oklch(0.8 0.11 22); background: oklch(0.68 0.2 22 / 0.12); text-decoration: line-through 1.5px oklch(0.68 0.2 22 / 0.8); }
+  .pp-cut[data-sev='medium'] { color: oklch(0.84 0.12 58); background: oklch(0.75 0.16 58 / 0.12); text-decoration-color: oklch(0.75 0.16 58 / 0.8); }
+  .pp-cut[data-sev='low'] { color: oklch(0.74 0 0); background: oklch(1 0 0 / 0.07); text-decoration-color: oklch(1 0 0 / 0.45); }
+
+  /* questions: quiet folds */
+  .pp-faq { display: grid; border-top: 1px solid var(--line); }
+  .pp-faq details { border-bottom: 1px solid var(--line); interpolate-size: allow-keywords; }
+  .pp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 2px; font-size: 15px; font-weight: 500; list-style: none; cursor: pointer; }
+  .pp-faq summary::-webkit-details-marker { display: none; }
+  .pp-faq summary svg { flex: none; color: var(--fg-3); transition: rotate 0.2s; }
+  .pp-faq details[open] summary svg { rotate: 180deg; }
+  .pp-faq details::details-content { block-size: 0; overflow: clip; transition: block-size 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.25s allow-discrete; }
+  .pp-faq details[open]::details-content { block-size: auto; }
+  .pp-faq p { margin: 0 2px 16px; color: var(--fg-2); font-size: 14.5px; line-height: 1.6; }
+
+  /* get it */
+  .pp-cta { --r: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 44px; padding: 18px 18px 18px 20px; border-radius: var(--r); background: var(--n2); }
+  .pp-cta p { flex: 1 1 320px; margin: 0; color: var(--fg-2); font-size: 14.5px; line-height: 1.55; }
+  .pp-cta strong { color: var(--fg); font-weight: 600; }
+  .pp-cta-actions { display: flex; gap: 8px; }
+  .pp-btn { --r: 8px; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--r); background: var(--n12); color: var(--n1); font-size: 13px; font-weight: 500; text-decoration: none; transition: background-color 0.12s, scale 0.12s; }
+  .pp-btn:hover { background: color-mix(in oklch, var(--n12) 86%, var(--n1)); }
+  .pp-btn:active { scale: 0.97; }
+  .pp-btn-2 { background: var(--n3); color: var(--fg); box-shadow: inset 0 0 0 1px var(--n6); }
+  .pp-btn-2:hover { background: var(--n5); }
+
+  /* related platforms: quiet chips that light up in their brand colour */
+  .pp-related { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .pp-related a { --r: 8px; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: var(--r); background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font-size: 13px; text-decoration: none; transition: background-color 0.15s, color 0.15s; }
+  .pp-related a:hover { background: var(--n4); color: var(--fg); }
+
+  :is(.pp-ex, .pp-cta, .pp-btn, .pp-related a, .pp-tile) { border-radius: var(--r); }
+  @supports (corner-shape: superellipse(2)) {
+    :is(.pp-ex, .pp-cta, .pp-btn, .pp-related a, .pp-tile) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pp-faq details::details-content { transition: none; } }
+</style>
