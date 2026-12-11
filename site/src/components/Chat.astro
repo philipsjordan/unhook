@@ -1129,13 +1129,13 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px oklch(0.68 0.2 22 / 0.35); }
 
   /* ---- Tracker numbers: 1, 2, 3 after each struck-out tracker in your message, and on its row and card */
-  .tnum { flex: none; display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--n4); color: var(--fg-2); font-family: var(--font); font-size: 10.5px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-  .msg-bubble .tnum { margin: 0 2px 0 3px; vertical-align: 0.45em; min-width: 14px; height: 14px; padding: 0 3px; background: oklch(0.68 0.2 22 / 0.2); color: oklch(0.85 0.1 22); font-size: 9.5px; text-decoration: none; }
-  .tpill > .tnum { align-self: flex-start; margin: 5px -4px 0 6px; }
-  .tpill-mini > .tnum { align-self: center; margin: 0 -4px 0 4px; }
+  .tnum { flex: none; color: var(--fg-3); font-family: var(--font); font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .msg-bubble .tnum { margin: 0 2px 0 1px; vertical-align: 0.5em; color: oklch(0.78 0.11 22); font-size: 10px; text-decoration: none; }
+  .tpill > .tnum { align-self: flex-start; min-width: 10px; margin: 7px -4px 0 6px; text-align: center; }
+  .tpill-mini > .tnum { align-self: center; margin: 0 -4px 0 5px; }
+  .msg-bubble del.hot + .tnum { color: #fff; }
+  .trow.linked .tnum { color: oklch(0.82 0.12 22); }
   .tpill-mini .tpill-name { max-width: none; }
-  .msg-bubble del.hot + .tnum { background: oklch(0.68 0.2 22 / 0.45); color: #fff; }
-  .trow.linked .tnum { background: oklch(0.68 0.2 22 / 0.35); color: #fff; }
 
   /* ---- Pills without borders: a fill alone, a shade lighter on hover and when open */
   .tdet, .tpill, .trows-kept .tpill { box-shadow: none; }
