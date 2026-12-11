@@ -14,6 +14,13 @@ LinkedIn, Slack, Microsoft and Bing marks for the platforms simple-icons no long
 Barbara (https://github.com/gilbarbara/logos), via `@iconify-json/logos`. CC0 1.0. Drawn in one colour on the site.
 The marks are trademarks of their owners and are used only to name the platform each one stands for.
 
+## Brand marks from the brands' own sites (website only)
+
+`site/src/assets/brand-logos/`: the MailerLite and impact.com icons (each site's own pinned-tab icon, already one
+colour) and the Omeda and Vero symbols (from each site's header logo, cut down to the symbol). Redrawn in one
+colour at icon size. The marks are trademarks of their owners and are used only to name the platform each one
+stands for.
+
 ## Geist and Geist Mono (website only)
 
 Copyright (c) 2023 Vercel, in collaboration with basement.studio. Licensed under the SIL Open Font License 1.1; the full
