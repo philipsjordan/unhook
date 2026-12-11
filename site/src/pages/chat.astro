@@ -51,7 +51,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   <!-- comparison only, like the look switcher: which Download banner to show -->
   <nav class="banner-switch" aria-label="Compare banners">
     <span>Banner</span>
-    {['a', 'b', 'c', 'd'].map((v) => <button type="button" data-v={v} aria-pressed="false">{v.toUpperCase()}</button>)}
+    {['e', 'a', 'b', 'c', 'd'].map((v) => <button type="button" data-v={v} aria-pressed="false">{v.toUpperCase()}</button>)}
   </nav>
 
   <!-- icons the script clones into replies -->
@@ -83,8 +83,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
   let busy = false;
   let pitched: HTMLElement | null = null;
-  let variant = sessionStorage.getItem('chat-banner') ?? 'a';
-  let lastPitch = { n: 2, host: 'youtube.com' };
+  let variant = sessionStorage.getItem('chat-banner-v2') ?? 'e';
+  let lastPitch = { n: 2, host: 'youtube.com', url: '' };
 
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, still.matches ? 0 : ms));
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
@@ -288,11 +288,34 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     k.append(label);
     return k;
   }
-  function banner(v: string, n: number, host: string) {
-    lastPitch = { n, host };
+  function banner(v: string, n: number, host: string, url: string) {
+    lastPitch = { n, host, url };
     const card = el('div', `pitch pitch-${v}`);
     const text = el('div', 'pitch-text');
-    if (v === 'b') {
+    if (v === 'e') {
+      // minimal: the line, then Copy link and Download for Mac (primary)
+      text.append(el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'), el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'));
+      const copy = el('button', 'pitch-copy');
+      copy.type = 'button';
+      const c1 = icon('copy'); c1.classList.add('copy-copy');
+      const c2 = icon('check'); c2.classList.add('copy-check');
+      c2.querySelectorAll('path').forEach((n) => n.setAttribute('pathLength', '1'));
+      const ic = el('span', 'pitch-copy-icons');
+      ic.append(c1, c2);
+      const label = el('span', '', 'Copy link');
+      copy.append(ic, label);
+      let t = 0;
+      copy.addEventListener('click', async () => {
+        if (!(await clip(url))) return;
+        copy.setAttribute('data-copied', '');
+        label.textContent = 'Copied';
+        clearTimeout(t);
+        t = window.setTimeout(() => { copy.removeAttribute('data-copied'); label.textContent = 'Copy link'; }, 1600);
+      });
+      const actions = el('div', 'pitch-actions');
+      actions.append(copy, downloadButton('pitch-btn pitch-btn-md'));
+      card.append(text, actions);
+    } else if (v === 'b') {
       // a slice of the macOS menu bar, with Unhook's toast right after a copy
       const bar = el('div', 'pitch-menubar');
       const left = el('span', 'pitch-menubar-left');
@@ -353,10 +376,10 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
   function setVariant(v: string) {
     variant = v;
-    sessionStorage.setItem('chat-banner', v);
+    sessionStorage.setItem('chat-banner-v2', v);
     document.querySelectorAll<HTMLButtonElement>('.banner-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
     const old = pitched?.querySelector('.pitch');
-    if (old) old.replaceWith(banner(v, lastPitch.n, lastPitch.host));
+    if (old) old.replaceWith(banner(v, lastPitch.n, lastPitch.host, lastPitch.url));
   }
   document.querySelector('.banner-switch')?.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-v]');
@@ -429,7 +452,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     }
     if (!pitched && found.length) {
       pitched = li;
-      li.append(banner(variant, found.length, d.host));
+      li.append(banner(variant, found.length, d.host, d.url));
     }
     follow();
     finish();
@@ -647,6 +670,21 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .pitch-btn-sm { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
   .pitch-app { flex: none; display: block; border-radius: 22%; box-shadow: 0 4px 14px -4px oklch(0.55 0.2 285 / 0.6); }
 
+  /* E: minimal. The line, then two buttons: Copy link (secondary) and Download (primary) */
+  .pitch-e { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
+  .pitch-e .pitch-title { font-family: var(--font); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .pitch-e .pitch-sub { font-size: 13.5px; }
+  .pitch-actions { display: flex; gap: 8px; }
+  .pitch-btn-md { height: 38px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+  .pitch-copy { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: 10px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
+  .pitch-copy:hover { background: var(--n4); }
+  .pitch-copy-icons { display: inline-grid; place-items: center; }
+  .pitch-copy-icons > svg { grid-area: 1 / 1; }
+  .pitch-copy[data-copied] .copy-copy { opacity: 0; scale: 0.6; rotate: -12deg; }
+  .pitch-copy[data-copied] .copy-check { opacity: 1; scale: 1; transition-delay: 0.06s; }
+  .pitch-copy[data-copied] .copy-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.08s; }
+  @supports (corner-shape: superellipse(2)) { .pitch-copy, .pitch-btn-md { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
+
   /* A: a soft blue glow */
   .pitch-a { background: radial-gradient(120% 140% at 0% 0%, oklch(0.56 0.21 262 / 0.16), transparent 60%), var(--n2);
     box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.3), 0 10px 30px -12px oklch(0.56 0.21 262 / 0.35); }
@@ -715,6 +753,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
 
   @media (max-width: 600px) {
+    .pitch-actions > * { flex: 1; justify-content: center; }
     .pitch, .pitch-row { flex-direction: column; align-items: stretch; }
     .pitch-c { flex-direction: row; flex-wrap: wrap; align-items: center; }
     .pitch-c .pitch-btn { width: 100%; }
