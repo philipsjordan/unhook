@@ -4,7 +4,6 @@
 // The menu opens on hover or focus, and on click/tap; Escape and clicking elsewhere close it.
 import Icon from './Icon.astro';
 import Logomark from './Logomark.astro';
-import AppleLogo from './AppleLogo.astro';
 import Logo from './Logo.astro';
 import { platforms, logo } from '../lib/platforms.ts';
 import { config } from '../config.ts';
@@ -32,7 +31,6 @@ const tools = pick(['google-ads', 'meta-ads', 'google-analytics', 'mailchimp', '
 const raycast = logo('raycast');
 const github = logo('github');
 const xLogo = logo('x');
-const apple = logo('apple');
 const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
 ---
 <header class="nav">
@@ -82,12 +80,12 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
       {glass ? (
         <>
           <span class="nav-raycast"><GlassLink client:load href="/raycast" label="Raycast" icon={raycast} material="tinted" className="bg-white/12 text-white" /></span>
-          <span data-install><GlassLink client:load href="/?install" label="Get Unhook" icon={apple} material="tinted" className="bg-white/85 text-black" /></span>
+          <span data-install><GlassLink client:load href="/?install" label="Get Unhook" material="tinted" className="bg-white/85 text-black" /></span>
         </>
       ) : (
         <>
           <a class="btn btn-secondary btn-sm sq nav-raycast" href="/raycast">{raycast && <Logo path={raycast} size={14} />}Raycast</a>
-          <a class="btn btn-primary btn-sm sq" href="/?install" data-install><AppleLogo />Get Unhook</a>
+          <a class="btn btn-primary btn-sm sq" href="/?install" data-install>Get Unhook</a>
         </>
       )}
     </div>

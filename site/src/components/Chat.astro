@@ -405,7 +405,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   // "Get Unhook" continues the chat with the ways to install it (a plain link still works with ⌘-click)
   function downloadButton(cls = 'pitch-btn') {
     if (G) {
-      const g = G.glassButton({ label: 'Get Unhook', icon: icon('apple'), href: downloadURL, primary: true });
+      const g = G.glassButton({ label: 'Get Unhook', href: downloadURL, primary: true });
       g.el.addEventListener('click', (e) => {
         if ((e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey || (e as MouseEvent).shiftKey) return;
         e.preventDefault();
@@ -415,7 +415,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     }
     const a = el('a', cls);
     a.href = downloadURL;
-    a.append(icon('apple'), 'Get Unhook');
+    a.append('Get Unhook');
     a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
