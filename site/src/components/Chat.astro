@@ -317,8 +317,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   function showCard(del: HTMLElement, f: Finding, rowEl?: HTMLElement) {
     hideCard();
     const pill = el('div', 'tpill tpill-mini');
-    const num = el('span', 'tnum', del.dataset.f ? String(Number(del.dataset.f) + 1) : '');
-    pill.append(num, el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), riskBadge(f.info.severity));
+    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), riskBadge(f.info.severity));
     const what = f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '');
     const by = f.info.owner && !['Unknown', 'Marketing tags'].includes(f.info.owner);
     card.replaceChildren(pill, el('p', 'tcard-hover-does', f.info.reveals), el('p', 'tcard-hover-meta', by ? `${what} · ${f.info.owner}` : what));
@@ -367,9 +366,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const det = el('details', 'tdet');
     const pill = el('summary', 'tpill');
     const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
-    const num = el('span', 'tnum', String(i + 1));
-    num.setAttribute('aria-hidden', 'true');
-    pill.append(num, el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
+    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
     // Moji's signal bars (cropped to the bars: Moji draws them in the lower left of its 24px grid)
     const risk = riskBadge(f.info.severity);
     const chev = icon('chevron-s');
@@ -661,17 +658,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     await snip.scan(found.length ? 620 : 420);
     await snip.clean();
     if (!d.hops.length && found.length) {
-      const numbered = new Set<number>();
-      bubble.replaceChildren(...pieces(d).flatMap((p) => {
-        if (p.role !== 'removed') return [el('span', p.role === 'added' ? 'added' : '', p.text)];
+      bubble.replaceChildren(...pieces(d).map((p) => {
+        if (p.role !== 'removed') return el('span', p.role === 'added' ? 'added' : '', p.text);
         const del = el('del', '', p.text);
         del.dataset.f = String(p.finding);
-        // a small number after each tracker (once, if it comes in two pieces), matching its row in Removed
-        if (p.finding === undefined || numbered.has(p.finding)) return [del];
-        numbered.add(p.finding);
-        const n = el('sup', 'tnum', String(p.finding + 1));
-        n.setAttribute('aria-hidden', 'true');
-        return [del, n];
+        return del;
       }));
     }
     await words(status, found.length ? [`Cleaned in ${took}.`, summary(found)] : [`Checked in ${took}.`, 'Nothing to take out, this link is already clean.']);
@@ -1128,13 +1119,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* its row in Removed lights up while the card shows */
   .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px oklch(0.68 0.2 22 / 0.35); }
 
-  /* ---- Tracker numbers: 1, 2, 3 after each struck-out tracker in your message, and on its row and card */
-  .tnum { flex: none; color: var(--fg-3); font-family: var(--font); font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-  .msg-bubble .tnum { margin: 0 2px 0 1px; vertical-align: 0.5em; color: oklch(0.78 0.11 22); font-size: 10px; text-decoration: none; }
-  .tpill > .tnum { align-self: flex-start; min-width: 10px; margin: 7px -4px 0 6px; text-align: center; }
-  .tpill-mini > .tnum { align-self: center; margin: 0 -4px 0 5px; }
-  .msg-bubble del.hot + .tnum { color: #fff; }
-  .trow.linked .tnum { color: oklch(0.82 0.12 22); }
   .tpill-mini .tpill-name { max-width: none; }
 
   /* ---- Pills without borders: a fill alone, a shade lighter on hover and when open */
