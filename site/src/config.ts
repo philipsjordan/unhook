@@ -21,6 +21,12 @@ export const config = {
   /** placeholder: the X account */
   xURL: 'https://x.com/USERNAME',
   minMacOS: '14',
+  /** What "Install with Claude" (and the other AI chats) fill in. Chats can't run commands, so it asks for steps. */
+  get agentPrompt() {
+    return `Help me install Unhook on my Mac. It's a free, open-source menu bar app that removes tracking from links I copy: ${repo}
+
+Keep it short. If I have Homebrew, tell me how to open Terminal and give me the one line to paste: \`${this.brew}\`. Otherwise tell me to download it from ${this.downloadURL}, drag it to Applications and open it. After that: copy any link and Unhook cleans it.`;
+  },
   authorName: 'Jordan Philips',
   authorURL: 'https://byjordan.xyz',
 };

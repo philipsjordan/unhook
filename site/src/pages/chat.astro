@@ -66,14 +66,16 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <span data-i="download"><Icon name="download" size={16} /></span>
     <span data-i="sparkle"><Icon name="sparkle-large" size={16} /></span>
     <span data-i="keyboard"><Icon name="keyboard" size={16} /></span>
+    <span data-i="chevron-s"><Icon name="chevron-down" size={14} /></span>
   </template>
-  <span id="chat-download" data-url={config.downloadURL} data-brew={config.brew} data-repo={config.githubURL} hidden></span>
+  <span id="chat-download" data-url={config.downloadURL} data-brew={config.brew} data-repo={config.githubURL} data-prompt={config.agentPrompt} hidden></span>
 </Base>
 
 <script>
   import { cleaner, trackers } from '../lib/data.ts';
   import { pieces } from '../lib/segments.ts';
   import { findings, summary, explainKept, type Finding } from '../lib/explain.ts';
+  import { agents } from '../lib/agents.ts';
 
   const chat = document.getElementById('chat')!;
   const log = document.getElementById('chat-log')!;
@@ -81,7 +83,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const input = document.getElementById('chat-input') as HTMLInputElement;
   const send = form.querySelector<HTMLButtonElement>('.composer-send')!;
   const icons = (document.getElementById('chat-icons') as HTMLTemplateElement).content;
-  const { url: downloadURL, brew, repo } = document.getElementById('chat-download')!.dataset as { url: string; brew: string; repo: string };
+  const { url: downloadURL, brew, prompt: agentPrompt } = document.getElementById('chat-download')!.dataset as { url: string; brew: string; prompt: string };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
   let busy = false;
@@ -272,11 +274,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
 
   // ---- The Download banner, in a few versions to compare (switch them with "Banner A B C D" on the page)
-  // Download continues the chat with the install options (a plain link still works with ⌘-click or without JS)
+  // "Get Unhook" continues the chat with the ways to install it (a plain link still works with ⌘-click)
   function downloadButton(cls = 'pitch-btn') {
     const a = el('a', cls);
     a.href = downloadURL;
-    a.append(icon('apple'), 'Download for Mac');
+    a.append(icon('apple'), 'Get Unhook');
     a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
@@ -312,62 +314,95 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     return box;
   }
 
-  // One install option: an icon, a name and a short note, then what to do
-  function option(ic: string, name: string, note: string, body: HTMLElement, i: number) {
-    const o = el('div', 'opt');
-    o.style.setProperty('--i', String(i));
-    const head = el('div', 'opt-head');
-    const tile = el('span', 'opt-icon');
-    tile.append(icon(ic));
-    const titles = el('div', 'opt-titles');
-    titles.append(el('strong', '', name), el('span', '', note));
-    head.append(tile, titles);
-    o.append(head, body);
-    return o;
+  // "Install with Claude", ported from the Spacemark site: a split pill. The main part opens claude.ai with the
+  // install prompt filled in; the chevron opens a small menu with the other AI chats. Nothing is sent until the
+  // visitor sends the prompt in that chat.
+  function agentButton() {
+    const [claude, ...others] = agents;
+    const mark = (path: string) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', path); p.setAttribute('fill-rule', 'evenodd'); p.setAttribute('clip-rule', 'evenodd');
+      svg.append(p);
+      return svg;
+    };
+    const split = el('div', 'split');
+    const main = el('a', 'split-main');
+    main.href = claude.href(agentPrompt);
+    main.target = '_blank';
+    main.rel = 'noopener noreferrer';
+    const cm = mark(claude.path); cm.classList.add('split-claude');
+    main.append(cm, el('span', 'split-label', 'Install with Claude'));
+    const more = el('button', 'split-more');
+    more.type = 'button';
+    more.setAttribute('aria-haspopup', 'menu');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-label', 'Install with another AI chat');
+    more.append(icon('chevron-s'));
+    const menu = el('div', 'split-menu');
+    menu.setAttribute('role', 'menu');
+    menu.hidden = true;
+    const items = others.map((a) => {
+      const item = el('a', 'split-item');
+      item.setAttribute('role', 'menuitem');
+      item.href = a.href(agentPrompt);
+      item.target = '_blank';
+      item.rel = 'noopener noreferrer';
+      item.append(mark(a.path), a.label);
+      menu.append(item);
+      return item;
+    });
+    split.append(main, el('span', 'split-div'), more, menu);
+
+    let closing = 0;
+    const isOpen = () => !menu.hidden && !menu.classList.contains('closing');
+    const open = (focus = false) => { clearTimeout(closing); menu.classList.remove('closing'); menu.hidden = false; more.setAttribute('aria-expanded', 'true'); if (focus) items[0]?.focus(); };
+    const close = (refocus = false) => {
+      if (!isOpen()) return;
+      more.setAttribute('aria-expanded', 'false');
+      menu.classList.add('closing');
+      closing = window.setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); }, 100);
+      if (refocus) more.focus();
+    };
+    more.addEventListener('click', () => (isOpen() ? close() : open()));
+    more.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } });
+    menu.addEventListener('keydown', (e) => {
+      const i = items.indexOf(document.activeElement as HTMLAnchorElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    });
+    document.addEventListener('click', (e) => { if (!split.contains(e.target as Node)) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
+    items.forEach((a) => a.addEventListener('click', () => close()));
+    return split;
   }
 
-  // "How do I install Unhook?": the chat answers with the ways to get it
+  // "How do I get Unhook?": a short answer. The Homebrew line, then Download for Mac and Install with Claude.
   async function install() {
     if (busy) return;
     busy = true;
     form.dataset.status = 'responding';
     send.disabled = true;
-    const question = postUser('How do I install Unhook?').parentElement!;
+    postUser('How do I get Unhook?');
     await wait(140);
     const li = el('li', 'msg msg-ai');
     log.append(li);
     const status = statusLine(li);
-    status.querySelector('.loader-label')!.textContent = 'Getting the install options';
     follow();
-    await wait(380);
-    await words(status, ['Three ways, all free, for macOS 14 or later. Once it runs, it lives in your menu bar and cleans every link you copy.']);
-
-    const opts = el('div', 'opts');
-    const dl = el('a', 'pitch-btn pitch-btn-md opt-download');
+    await wait(300);
+    await words(status, ['Free, for macOS 14 or later. With Homebrew it’s one line:']);
+    li.append(copySnippet(brew, '$'));
+    const actions = el('div', 'get-actions');
+    const dl = el('a', 'pitch-btn pitch-btn-sm');
     dl.href = downloadURL;
-    dl.append(icon('download'), 'Download Unhook');
-    opts.append(
-      option('download', 'Download', 'The app, ready to open. Drag it to Applications.', dl, 0),
-      option('keyboard', 'Homebrew', 'One command, and it stays up to date with brew upgrade.', copySnippet(brew, '$'), 1),
-      option(
-        'sparkle',
-        'With an agent',
-        'Paste this into Claude Code, Codex or any coding agent and let it build and install Unhook for you.',
-        copySnippet(
-          `Install Unhook, a macOS menu bar app that removes tracking from links I copy. Clone ${repo}, check that the Xcode command line tools are installed (run xcode-select --install if not), then run ./build.sh --install in the repo. Open /Applications/Unhook.app and confirm its icon shows in the menu bar.`,
-          undefined,
-          'snippet-prompt-box',
-        ),
-        2,
-      ),
-    );
-    li.append(opts);
-    const body = fold(li, 'From source', 1, 'needs Xcode or its command line tools', false);
-    body.append(copySnippet(`git clone ${repo} && cd unhook && ./build.sh --install`, '$'));
-    finish(false);
-    // the reply is tall: bring the question to the top, the options under it
-    requestAnimationFrame(() => question.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' }));
+    dl.append(icon('apple'), 'Download for Mac');
+    actions.append(dl, agentButton());
+    li.append(actions);
+    finish();
   }
+
   function appIcon(size: number) {
     const img = el('img', 'pitch-app');
     img.src = '/favicon.svg';
@@ -386,8 +421,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const card = el('div', `pitch pitch-${v}`);
     const text = el('div', 'pitch-text');
     if (v === 'e') {
-      // minimal: the line, then Copy link and Download for Mac (primary)
-      text.append(el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'), el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'));
+      // minimal: one quiet line and two small buttons, no card
+      text.append(el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'));
       const copy = el('button', 'pitch-copy');
       copy.type = 'button';
       const c1 = icon('copy'); c1.classList.add('copy-copy');
@@ -406,7 +441,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         t = window.setTimeout(() => { copy.removeAttribute('data-copied'); label.textContent = 'Copy link'; }, 1600);
       });
       const actions = el('div', 'pitch-actions');
-      actions.append(copy, downloadButton('pitch-btn pitch-btn-md'));
+      actions.append(copy, downloadButton('pitch-btn pitch-btn-sm'));
       card.append(text, actions);
     } else if (v === 'b') {
       // a slice of the macOS menu bar, with Unhook's toast right after a copy
@@ -760,23 +795,21 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .pitch-btn:hover { background: #fff; }
   .pitch-btn:active { transform: scale(0.98); }
   .pitch-btn svg { width: 16px; height: 16px; }
-  .pitch-btn-sm { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
+  .pitch-btn-sm { height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; gap: 7px; }
+  .pitch-btn-sm svg { width: 14px; height: 14px; }
   .pitch-app { flex: none; display: block; border-radius: 22%; box-shadow: 0 4px 14px -4px oklch(0.55 0.2 285 / 0.6); }
 
-  /* E: minimal. The line, then two buttons: Copy link (secondary) and Download (primary) */
-  .pitch-e { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
-  .pitch-e .pitch-title { font-family: var(--font); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-  .pitch-e .pitch-sub { font-size: 13.5px; }
-  .pitch-actions { display: flex; gap: 8px; }
-  .pitch-btn-md { height: 38px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
-  .pitch-copy { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: 10px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
-  .pitch-copy:hover { background: var(--n4); }
+  /* E: minimal. No card: one quiet line, two small buttons */
+  .pitch-e { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 4px; padding: 0; border-radius: 0; background: none; box-shadow: none; corner-shape: round; }
+  .pitch-e .pitch-title { font-family: var(--font); font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--fg-2); }
+  .pitch-actions { display: flex; gap: 6px; }
+  .pitch-copy { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px 0 9px; border: 0; border-radius: 9px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
+  .pitch-copy:hover { background: oklch(1 0 0 / 0.06); }
   .pitch-copy-icons { display: inline-grid; place-items: center; }
   .pitch-copy-icons > svg { grid-area: 1 / 1; }
   .pitch-copy[data-copied] .copy-copy { opacity: 0; scale: 0.6; rotate: -12deg; }
   .pitch-copy[data-copied] .copy-check { opacity: 1; scale: 1; transition-delay: 0.06s; }
   .pitch-copy[data-copied] .copy-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.08s; }
-  @supports (corner-shape: superellipse(2)) { .pitch-copy, .pitch-btn-md { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
 
   /* A: a soft blue glow */
   .pitch-a { background: radial-gradient(120% 140% at 0% 0%, oklch(0.56 0.21 262 / 0.16), transparent 60%), var(--n2);
@@ -846,6 +879,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
 
   @media (max-width: 600px) {
+    .pitch-actions { width: 100%; }
     .pitch-actions > * { flex: 1; justify-content: center; }
     .pitch, .pitch-row { flex-direction: column; align-items: stretch; }
     .pitch-c { flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -854,23 +888,30 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .pitch-menubar-left span { display: none; }
   }
 
-  /* ---- Install options: icon, name and note, then the action; they arrive one by one */
-  .opts { display: grid; gap: 16px; margin-top: 2px; }
-  .opt { display: grid; gap: 10px; animation: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 90ms + 60ms); }
-  .opt-head { display: flex; align-items: flex-start; gap: 12px; }
-  .opt-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); }
-  @supports (corner-shape: superellipse(2)) { .opt-icon { border-radius: calc(9px * 1.6); corner-shape: superellipse(1.78); } }
-  .opt-titles { display: grid; gap: 1px; font-size: 14px; line-height: 1.45; }
-  .opt-titles strong { color: var(--fg); font-weight: 600; }
-  .opt-titles span { color: var(--fg-2); }
-  .opt > :last-child { margin-left: 44px; }
-  .opt-download { justify-self: start; }
-  .snippet-static { animation: none; }
+  /* ---- Get Unhook: the brew line, then Download and Install with Claude */
+  .snippet-static { animation: msg-in 0.3s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .snippet-prompt { flex: none; align-self: flex-start; padding: 4px 0; color: var(--fg-3); font-family: var(--mono); font-size: 13.5px; line-height: 1.55; user-select: none; }
-  .snippet-prompt-box .snippet-code { font-family: var(--font); font-size: 14px; color: var(--fg-2); }
-  @media (max-width: 600px) {
-    .opt > :last-child { margin-left: 0; }
-    .opt-download { justify-self: stretch; }
+  .get-actions { display: flex; flex-wrap: wrap; gap: 8px; animation: msg-in 0.3s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+  /* Install with Claude: a split pill (Spacemark's), dark. The menu is systm's popover. */
+  .split { position: relative; display: inline-flex; align-items: center; height: 32px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--fg); }
+  .split-main, .split-more { display: inline-flex; align-items: center; height: 100%; border: 0; background: transparent; color: inherit; font: 500 13.5px/1 var(--font); text-decoration: none; cursor: pointer; transition: background-color 0.15s; }
+  .split-main { gap: 7px; padding: 0 10px 0 10px; border-radius: 9px 0 0 9px; }
+  .split-more { justify-content: center; width: 30px; border-radius: 0 9px 9px 0; color: var(--fg-2); }
+  .split-main:hover, .split-more:hover, .split-more[aria-expanded='true'] { background: oklch(1 0 0 / 0.06); }
+  .split-claude { color: #d97757; } /* Claude's own orange */
+  .split-div { width: 1px; height: 16px; background: var(--line-2); }
+  .split-menu { position: absolute; bottom: calc(100% + 6px); left: 0; /* opens upward: the composer is docked below */ z-index: 20; min-width: 190px; padding: 4px; border-radius: 12px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 12px 32px -8px oklch(0 0 0 / 0.7); transform-origin: bottom left; animation: split-in 0.14s cubic-bezier(0.16, 1, 0.3, 1); }
+  .split-menu[hidden] { display: none; }
+  .split-menu.closing { animation: split-out 0.1s ease forwards; pointer-events: none; }
+  @keyframes split-in { from { opacity: 0; scale: 0.97; } }
+  @keyframes split-out { to { opacity: 0; scale: 0.98; } }
+  .split-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; color: var(--fg); font-size: 13.5px; font-weight: 500; line-height: 20px; text-decoration: none; outline: none; }
+  .split-item:hover, .split-item:focus-visible { background: oklch(1 0 0 / 0.07); }
+  .split-item svg { flex: none; color: var(--fg-2); }
+  @supports (corner-shape: superellipse(2)) {
+    .split-menu { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); }
+    .split-item { border-radius: calc(8px * 1.6); corner-shape: superellipse(1.78); }
   }
 
   /* ---- Between one link's conversation and the next: a hairline that fades at its ends */
@@ -891,7 +932,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .msg-bubble { max-width: 92%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .msg, .answer .w, .snippet, .trow, .fold, .pitch, .msg-bubble del, .kk-card { animation: none !important; }
+    .msg, .answer .w, .snippet, .trow, .fold, .pitch, .msg-bubble del, .kk-card, .get-actions, .split-menu { animation: none !important; }
     .answer[data-glint]::after, .loader-label, .loader-morph, .snippet-spin, .snippet::before, .snippet::after { animation: none !important; }
     .fold::details-content { transition: none; }
   }

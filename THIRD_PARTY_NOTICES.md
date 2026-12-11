@@ -25,6 +25,12 @@ Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/
 License 1.1. Self-hosted from `site/public/fonts/JetBrainsMono-Variable.woff2` (latin subset, via Fontsource); licence text in
 `site/public/fonts/JetBrainsMono-LICENSE.txt`.
 
+## Lobe Icons (website only, /chat)
+
+The Claude, ChatGPT, Grok, Perplexity and Le Chat marks on the "Install with…" button, from Lobe Icons by LobeHub
+(https://github.com/lobehub/lobe-icons). MIT License. The marks are trademarks of their owners and are used only to
+name the chat each link opens.
+
 ## Moji icons (website only)
 
 Interface icons from [Moji](https://mojilibrary.com) (smooth set), MIT licensed, by Jordan Philips.
