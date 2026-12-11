@@ -63,8 +63,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <span data-i="bars"><Icon name="signal-high" size={14} /></span>
     <span data-i="clipboard-check"><Icon name="clipboard-check" size={16} /></span>
     <span data-i="shield"><Icon name="shield" size={16} /></span>
+    <span data-i="download"><Icon name="download" size={16} /></span>
+    <span data-i="sparkle"><Icon name="sparkle-large" size={16} /></span>
+    <span data-i="keyboard"><Icon name="keyboard" size={16} /></span>
   </template>
-  <span id="chat-download" data-url={config.downloadURL} hidden></span>
+  <span id="chat-download" data-url={config.downloadURL} data-brew={config.brew} data-repo={config.githubURL} hidden></span>
 </Base>
 
 <script>
@@ -78,7 +81,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const input = document.getElementById('chat-input') as HTMLInputElement;
   const send = form.querySelector<HTMLButtonElement>('.composer-send')!;
   const icons = (document.getElementById('chat-icons') as HTMLTemplateElement).content;
-  const downloadURL = document.getElementById('chat-download')!.dataset.url!;
+  const { url: downloadURL, brew, repo } = document.getElementById('chat-download')!.dataset as { url: string; brew: string; repo: string };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
   let busy = false;
@@ -269,11 +272,101 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
 
   // ---- The Download banner, in a few versions to compare (switch them with "Banner A B C D" on the page)
+  // Download continues the chat with the install options (a plain link still works with ⌘-click or without JS)
   function downloadButton(cls = 'pitch-btn') {
     const a = el('a', cls);
     a.href = downloadURL;
     a.append(icon('apple'), 'Download for Mac');
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      install();
+    });
     return a;
+  }
+
+  // A snippet of text to copy: a command or a prompt, with the copy icon inside (systm Snippet)
+  function copySnippet(text: string, prompt?: string, cls = '') {
+    const box = el('div', `snippet snippet-static ${cls}`.trim());
+    if (prompt) box.append(el('span', 'snippet-prompt', prompt));
+    const code = el('code', 'snippet-code', text);
+    const copy = el('button', 'snippet-copy');
+    copy.type = 'button';
+    copy.setAttribute('aria-label', 'Copy');
+    copy.title = 'Copy';
+    const c1 = icon('copy'); c1.classList.add('copy-copy');
+    const c2 = icon('check'); c2.classList.add('copy-check');
+    c2.querySelectorAll('path').forEach((n) => n.setAttribute('pathLength', '1'));
+    copy.append(c1, c2);
+    let t = 0;
+    copy.addEventListener('click', async () => {
+      if (!(await clip(text))) return;
+      copy.setAttribute('data-copied', '');
+      code.removeAttribute('data-shimmer');
+      void code.offsetWidth;
+      code.setAttribute('data-shimmer', '');
+      clearTimeout(t);
+      t = window.setTimeout(() => copy.removeAttribute('data-copied'), 1600);
+    });
+    box.append(code, el('span', 'snippet-divider'), copy);
+    return box;
+  }
+
+  // One install option: an icon, a name and a short note, then what to do
+  function option(ic: string, name: string, note: string, body: HTMLElement, i: number) {
+    const o = el('div', 'opt');
+    o.style.setProperty('--i', String(i));
+    const head = el('div', 'opt-head');
+    const tile = el('span', 'opt-icon');
+    tile.append(icon(ic));
+    const titles = el('div', 'opt-titles');
+    titles.append(el('strong', '', name), el('span', '', note));
+    head.append(tile, titles);
+    o.append(head, body);
+    return o;
+  }
+
+  // "How do I install Unhook?": the chat answers with the ways to get it
+  async function install() {
+    if (busy) return;
+    busy = true;
+    form.dataset.status = 'responding';
+    send.disabled = true;
+    const question = postUser('How do I install Unhook?').parentElement!;
+    await wait(140);
+    const li = el('li', 'msg msg-ai');
+    log.append(li);
+    const status = statusLine(li);
+    status.querySelector('.loader-label')!.textContent = 'Getting the install options';
+    follow();
+    await wait(380);
+    await words(status, ['Three ways, all free, for macOS 14 or later. Once it runs, it lives in your menu bar and cleans every link you copy.']);
+
+    const opts = el('div', 'opts');
+    const dl = el('a', 'pitch-btn pitch-btn-md opt-download');
+    dl.href = downloadURL;
+    dl.append(icon('download'), 'Download Unhook');
+    opts.append(
+      option('download', 'Download', 'The app, ready to open. Drag it to Applications.', dl, 0),
+      option('keyboard', 'Homebrew', 'One command, and it stays up to date with brew upgrade.', copySnippet(brew, '$'), 1),
+      option(
+        'sparkle',
+        'With an agent',
+        'Paste this into Claude Code, Codex or any coding agent and let it build and install Unhook for you.',
+        copySnippet(
+          `Install Unhook, a macOS menu bar app that removes tracking from links I copy. Clone ${repo}, check that the Xcode command line tools are installed (run xcode-select --install if not), then run ./build.sh --install in the repo. Open /Applications/Unhook.app and confirm its icon shows in the menu bar.`,
+          undefined,
+          'snippet-prompt-box',
+        ),
+        2,
+      ),
+    );
+    li.append(opts);
+    const body = fold(li, 'From source', 1, 'needs Xcode or its command line tools', false);
+    body.append(copySnippet(`git clone ${repo} && cd unhook && ./build.sh --install`, '$'));
+    finish(false);
+    // the reply is tall: bring the question to the top, the options under it
+    requestAnimationFrame(() => question.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' }));
   }
   function appIcon(size: number) {
     const img = el('img', 'pitch-app');
@@ -458,12 +551,12 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     finish();
   }
 
-  function finish() {
+  function finish(scroll = true) {
     busy = false;
     delete form.dataset.status;
     send.disabled = !input.value.trim();
     input.focus({ preventScroll: true });
-    follow();
+    if (scroll) follow();
   }
 
   input.addEventListener('input', () => (send.disabled = busy || !input.value.trim()));
@@ -516,7 +609,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* ---- Messages */
   .msg { display: flex; flex-direction: column; animation: msg-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   @keyframes msg-in { from { opacity: 0; translate: 0 6px; } }
-  .msg-user { align-items: flex-end; }
+  .msg-user { align-items: flex-end; scroll-margin-top: 84px; }
   .msg-bubble { max-width: 84%; padding: 8px 12px; border-radius: 16px; background: var(--n3); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
   .msg-bubble del { color: oklch(0.78 0.11 22); text-decoration: line-through 1.5px oklch(0.68 0.2 22 / 0.8); background: oklch(0.68 0.2 22 / 0.1); border-radius: 3px; animation: strike 0.5s ease-out both; }
   .msg-bubble .added { color: oklch(0.8 0.13 152); }
@@ -759,6 +852,25 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .pitch-c .pitch-btn { width: 100%; }
     .pitch-keys { justify-content: center; }
     .pitch-menubar-left span { display: none; }
+  }
+
+  /* ---- Install options: icon, name and note, then the action; they arrive one by one */
+  .opts { display: grid; gap: 16px; margin-top: 2px; }
+  .opt { display: grid; gap: 10px; animation: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 90ms + 60ms); }
+  .opt-head { display: flex; align-items: flex-start; gap: 12px; }
+  .opt-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); }
+  @supports (corner-shape: superellipse(2)) { .opt-icon { border-radius: calc(9px * 1.6); corner-shape: superellipse(1.78); } }
+  .opt-titles { display: grid; gap: 1px; font-size: 14px; line-height: 1.45; }
+  .opt-titles strong { color: var(--fg); font-weight: 600; }
+  .opt-titles span { color: var(--fg-2); }
+  .opt > :last-child { margin-left: 44px; }
+  .opt-download { justify-self: start; }
+  .snippet-static { animation: none; }
+  .snippet-prompt { flex: none; align-self: flex-start; padding: 4px 0; color: var(--fg-3); font-family: var(--mono); font-size: 13.5px; line-height: 1.55; user-select: none; }
+  .snippet-prompt-box .snippet-code { font-family: var(--font); font-size: 14px; color: var(--fg-2); }
+  @media (max-width: 600px) {
+    .opt > :last-child { margin-left: 0; }
+    .opt-download { justify-self: stretch; }
   }
 
   /* ---- Between one link's conversation and the next: a hairline that fades at its ends */
