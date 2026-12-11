@@ -1,6 +1,6 @@
 ---
 // The floating nav: brand, a Platforms menu (sites and apps on the left, ad and email tools on the right, each
-// with its brand-coloured tile), Privacy and GitHub, then Raycast (secondary) and Download (primary).
+// with its brand-coloured tile), Privacy and GitHub, then Raycast (secondary) and Install (primary: it starts the install answer in the chat).
 // The menu opens on hover or focus, and on click/tap; Escape and clicking elsewhere close it.
 import Icon from './Icon.astro';
 import Logomark from './Logomark.astro';
@@ -82,12 +82,12 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
       {glass ? (
         <>
           <span class="nav-raycast"><GlassLink client:load href="/raycast" label="Raycast" icon={raycast} material="tinted" className="bg-white/12 text-white" /></span>
-          <GlassLink client:load href={config.downloadURL} label="Download" icon={apple} material="tinted" className="bg-white/85 text-black" />
+          <span data-install><GlassLink client:load href="/?install" label="Install" icon={apple} material="tinted" className="bg-white/85 text-black" /></span>
         </>
       ) : (
         <>
           <a class="btn btn-secondary btn-sm sq nav-raycast" href="/raycast">{raycast && <Logo path={raycast} size={14} />}Raycast</a>
-          <a class="btn btn-primary btn-sm sq" href={config.downloadURL}><AppleLogo />Download</a>
+          <a class="btn btn-primary btn-sm sq" href="/?install" data-install><AppleLogo />Install</a>
         </>
       )}
     </div>
