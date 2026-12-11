@@ -1,0 +1,84 @@
+---
+// Logo directions to compare (not part of the site: noindex). Each one in the nav lockup at its real size, and
+// large. A and B break the link like the headline chip's hover; C and D are earlier concepts from design/icons;
+// E is a wordmark alone; F is the headline's link chip as the logo.
+import Base from '../layouts/Base.astro';
+
+const linkA = 'M17.8337 13.591L18.7176 12.7071C19.6982 11.7217 20.248 10.3876 20.2464 8.99739C20.2447 7.60718 19.6917 6.27438 18.7087 5.29135C17.7257 4.30832 16.3929 3.75533 15.0027 3.75367C13.6124 3.752 12.2783 4.30181 11.293 5.28249L10.4091 6.16639';
+const linkB = 'M6.16639 10.4091L5.28249 11.293C4.30181 12.2783 3.752 13.6124 3.75367 15.0027C3.75533 16.3929 4.30832 17.7257 5.29135 18.7087C6.27438 19.6917 7.60718 20.2447 8.99739 20.2464C10.3876 20.248 11.7217 19.6982 12.7071 18.7176L13.591 17.8337';
+const linkBar = 'M9.52515 14.4749L14.4749 9.52515';
+
+const marks = [
+  { id: 'A', name: 'Broken link', note: 'The link icon pulled apart, the bar gone: unhooked. The same move as the headline chip on hover.' },
+  { id: 'B', name: 'Broken link, in a tile', note: 'The same mark on a quiet systm tile, so it also works as the app icon.' },
+  { id: 'C', name: 'Hook with a slash', note: 'The earlier hook-slash concept: a fishing hook, cut.' },
+  { id: 'D', name: 'U-hook monogram', note: 'The earlier u-hook concept: a lowercase u drawn as a fishing hook.' },
+  { id: 'E', name: 'Wordmark only', note: 'No symbol: unhook in JetBrains Mono, lowercase, like the headline.' },
+  { id: 'F', name: 'The link chip', note: 'The headline’s link chip as the logo: the link icon and the name in a chip.' },
+];
+---
+<Base title="Logo directions" noindex>
+  <div class="mk">
+    <h1>Logo directions</h1>
+    <p class="mk-lead">Each one in the nav at its real size, and large. Pick one, or mix.</p>
+    <ul class="mk-list">
+      {marks.map((m) => (
+        <li class="mk-item">
+          <div class="mk-meta"><b>{m.id}</b><strong>{m.name}</strong><span>{m.note}</span></div>
+          <div class="mk-demo">
+            <span class="mk-nav">
+              {m.id === 'A' && <svg class="mk-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d={linkA} transform="translate(1.9 -1.9)" /><path d={linkB} transform="translate(-1.9 1.9)" /></svg>}
+              {m.id === 'B' && <span class="mk-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d={linkA} transform="translate(1.9 -1.9)" /><path d={linkB} transform="translate(-1.9 1.9)" /></svg></span>}
+              {m.id === 'C' && <svg class="mk-sym" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><mask id="cut-nav" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18"><rect width="18" height="18" fill="#fff" /><path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.8" /></mask><g mask="url(#cut-nav)"><circle cx="11.2" cy="2.9" r="1.45" /><path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2" /></g><path d="M2.6 2.6 L15.4 15.4" /></svg>}
+              {m.id === 'D' && <svg class="mk-sym" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="2.7" r="1.45" /><path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2" /><circle cx="13" cy="5.4" r="1.15" fill="currentColor" stroke="none" /></svg>}
+              {m.id === 'F' ? (
+                <span class="mk-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d={linkA} /><path d={linkB} /><path d={linkBar} /></svg>unhook</span>
+              ) : (
+                <span class={m.id === 'E' ? 'mk-word mk-word-lc' : 'mk-word'}>{m.id === 'E' ? 'unhook' : 'Unhook'}</span>
+              )}
+            </span>
+            <span class="mk-big">
+              {(m.id === 'A' || m.id === 'E' || m.id === 'F') && m.id !== 'E' && m.id !== 'F' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={linkA} transform="translate(1.9 -1.9)" /><path d={linkB} transform="translate(-1.9 1.9)" /></svg>}
+              {m.id === 'B' && <span class="mk-tile mk-tile-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={linkA} transform="translate(1.9 -1.9)" /><path d={linkB} transform="translate(-1.9 1.9)" /></svg></span>}
+              {m.id === 'C' && <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><mask id="cut-big" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18"><rect width="18" height="18" fill="#fff" /><path d="M2.6 2.6 L15.4 15.4" stroke="#000" stroke-width="3.6" /></mask><g mask="url(#cut-big)"><circle cx="11.2" cy="2.9" r="1.45" /><path d="M11.2 4.4 V11.2 A3.2 3.2 0 0 1 4.8 11.2 V8.6 M4.8 8.6 L6.5 10.2" /></g><path d="M2.6 2.6 L15.4 15.4" /></svg>}
+              {m.id === 'D' && <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="2.7" r="1.45" /><path d="M5 4.2 V10.6 A4 4 0 0 0 13 10.6 V6.2" /><circle cx="13" cy="5.4" r="1.15" fill="currentColor" stroke="none" /></svg>}
+              {m.id === 'E' && <span class="mk-word mk-word-lc mk-word-big">unhook</span>}
+              {m.id === 'F' && <span class="mk-chip mk-chip-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d={linkA} /><path d={linkB} /><path d={linkBar} /></svg>unhook</span>}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style is:global>
+  .mk { width: min(880px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 64px 0 96px; }
+  .mk h1 { margin: 0; font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -0.04em; }
+  .mk-lead { margin: 8px 0 32px; color: var(--fg-2); }
+  .mk-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .mk-item { --r: 16px; display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: center; padding: 20px; border-radius: var(--r); background: var(--n2); }
+  .mk-meta { display: grid; gap: 4px; }
+  .mk-meta b { color: var(--fg-3); font-family: var(--mono); font-size: 12px; }
+  .mk-meta strong { font-size: 15px; font-weight: 600; }
+  .mk-meta span { color: var(--fg-2); font-size: 13px; line-height: 1.5; }
+  .mk-demo { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 120px; padding: 0 28px; border-radius: 12px; background: #000; color: var(--fg); }
+  .mk-nav { display: inline-flex; align-items: center; gap: 9px; }
+  .mk-sym { width: 24px; height: 24px; }
+  .mk-word { font-family: 'JetBrains Mono', var(--mono); font-size: 16.5px; font-weight: 700; letter-spacing: -0.045em; }
+  .mk-word-lc { font-size: 18px; letter-spacing: -0.06em; }
+  .mk-word-big { font-size: 56px; }
+  .mk-big { display: grid; place-items: center; color: var(--fg); }
+  .mk-big > svg { width: 88px; height: 88px; }
+  .mk-tile { --r: 7px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r); background: linear-gradient(180deg, oklch(0.3 0 0), oklch(0.22 0 0)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.14); }
+  .mk-tile svg { width: 16px; height: 16px; }
+  .mk-tile-big { --r: 24px; width: 96px; height: 96px; }
+  .mk-tile-big svg { width: 54px; height: 54px; }
+  .mk-chip { --r: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 4px 7px; border-radius: var(--r); background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2); font-family: 'JetBrains Mono', var(--mono); font-size: 15.5px; font-weight: 700; letter-spacing: -0.05em; }
+  .mk-chip svg { width: 14px; height: 14px; color: var(--fg-2); }
+  .mk-chip-big { --r: 18px; gap: 12px; padding: 10px 22px 12px 18px; font-size: 44px; }
+  .mk-chip-big svg { width: 34px; height: 34px; }
+  :is(.mk-item, .mk-tile, .mk-chip) { border-radius: var(--r); }
+  @supports (corner-shape: superellipse(2)) { :is(.mk-item, .mk-tile, .mk-chip) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); } }
+  @media (max-width: 760px) { .mk-item { grid-template-columns: 1fr; } }
+</style>
