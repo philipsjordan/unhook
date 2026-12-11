@@ -48,6 +48,12 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     </div>
   </div>
 
+  <!-- comparison only, like the look switcher: which Download banner to show -->
+  <nav class="banner-switch" aria-label="Compare banners">
+    <span>Banner</span>
+    {['a', 'b', 'c', 'd'].map((v) => <button type="button" data-v={v} aria-pressed="false">{v.toUpperCase()}</button>)}
+  </nav>
+
   <!-- icons the script clones into replies -->
   <template id="chat-icons">
     <span data-i="copy"><Icon name="copy" size={14} /></span>
@@ -74,7 +80,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
   let busy = false;
-  let pitched = false;
+  let pitched: HTMLElement | null = null;
+  let variant = sessionStorage.getItem('chat-banner') ?? 'a';
+  let lastPitch = { n: 2, host: 'youtube.com' };
 
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, still.matches ? 0 : ms));
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
@@ -257,6 +265,75 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     return li;
   }
 
+  // ---- The Download banner, in a few versions to compare (switch them with "Banner A B C D" on the page)
+  function downloadButton(cls = 'pitch-btn') {
+    const a = el('a', cls);
+    a.href = downloadURL;
+    a.append(icon('apple'), 'Download for Mac');
+    return a;
+  }
+  function appIcon(size: number) {
+    const img = el('img', 'pitch-app');
+    img.src = '/favicon.svg';
+    img.alt = '';
+    img.width = size;
+    img.height = size;
+    return img;
+  }
+  function key(label: string, wide = false) {
+    const k = el('span', wide ? 'pkey pkey-wide' : 'pkey');
+    k.append(label);
+    return k;
+  }
+  function banner(v: string, n: number, host: string) {
+    lastPitch = { n, host };
+    const card = el('div', `pitch pitch-${v}`);
+    const text = el('div', 'pitch-text');
+    if (v === 'b') {
+      // a slice of the macOS menu bar, with Unhook's toast right after a copy
+      const bar = el('div', 'pitch-menubar');
+      const left = el('span', 'pitch-menubar-left');
+      left.append(icon('apple'), el('b', '', 'Safari'), el('span', '', 'File'), el('span', '', 'Edit'));
+      const toast = el('span', 'pitch-toast');
+      toast.append(appIcon(14), el('span', '', host), el('span', 'pitch-toast-n', `${n} removed`));
+      bar.append(left, toast, el('span', 'pitch-menubar-time', '9:41'));
+      text.append(el('p', 'pitch-title', 'This happens on its own, every time you copy a link.'), el('p', 'pitch-sub', 'Unhook lives in your menu bar. Copy a link anywhere and it’s clean before you paste. Free, for macOS 14 or later.'));
+      const row = el('div', 'pitch-row');
+      row.append(text, downloadButton());
+      card.append(bar, row);
+    } else if (v === 'c') {
+      // slim: one line, icon, button
+      text.append(el('p', 'pitch-title', 'Do this automatically, every time you copy.'), el('p', 'pitch-sub', 'Unhook for Mac · Free · macOS 14 or later'));
+      card.append(appIcon(40), text, downloadButton('pitch-btn pitch-btn-sm'));
+    } else if (v === 'd') {
+      // the gesture: copy, it's clean, paste
+      const keys = el('div', 'pitch-keys');
+      const ok = el('span', 'pkey pkey-ok');
+      ok.append(icon('check'));
+      keys.append(key('⌘'), key('C'), el('span', 'pitch-arrow', '→'), ok, el('span', 'pitch-arrow', '→'), key('⌘'), key('V'));
+      text.append(el('p', 'pitch-title', 'Copy. It’s clean. Paste.'), el('p', 'pitch-sub', 'Unhook does what you just saw automatically, for every link you copy, from your menu bar. Free, for macOS 14 or later.'));
+      const row = el('div', 'pitch-row');
+      row.append(text, downloadButton());
+      card.append(keys, row);
+    } else {
+      text.append(el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'), el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'));
+      card.append(text, downloadButton());
+    }
+    return card;
+  }
+  function setVariant(v: string) {
+    variant = v;
+    sessionStorage.setItem('chat-banner', v);
+    document.querySelectorAll<HTMLButtonElement>('.banner-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    const old = pitched?.querySelector('.pitch');
+    if (old) old.replaceWith(banner(v, lastPitch.n, lastPitch.host));
+  }
+  document.querySelector('.banner-switch')?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-v]');
+    if (b) setVariant(b.dataset.v!);
+  });
+  setVariant(variant);
+
   async function handle(raw: string) {
     if (busy || !raw.trim()) return;
     busy = true;
@@ -264,6 +341,12 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     send.disabled = true;
     chat.removeAttribute('data-empty');
     input.value = '';
+    // a hairline between one link's conversation and the next
+    if (log.children.length) {
+      const hr = el('li', 'turn-divider');
+      hr.setAttribute('role', 'separator');
+      log.append(hr);
+    }
     const bubble = postUser(raw.trim());
 
     // the real work, timed: it takes a fraction of a millisecond
@@ -315,18 +398,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       body.append(ul);
     }
     if (!pitched && found.length) {
-      pitched = true;
-      const card = el('div', 'pitch');
-      const text = el('div', 'pitch-text');
-      text.append(
-        el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'),
-        el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'),
-      );
-      const a = el('a', 'pitch-btn');
-      a.href = downloadURL;
-      a.append(icon('apple'), 'Download for Mac');
-      card.append(text, a);
-      li.append(card);
+      pitched = li;
+      li.append(banner(variant, found.length, d.host));
     }
     follow();
     finish();
@@ -499,29 +572,32 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .fold-title { color: var(--fg); }
   .fold-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--n3); color: var(--fg-2); font-size: 11.5px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
   .fold-hint { overflow: hidden; color: var(--fg-3); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
-  .fold::details-content { block-size: 0; overflow: clip; transition: block-size 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.3s allow-discrete; }
+  .fold::details-content { block-size: 0; overflow: visible clip; /* clip only top and bottom: the risk hangs out to the side */ transition: block-size 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.3s allow-discrete; }
   .fold[open]::details-content { block-size: auto; }
   .fold-body { padding: 6px 0 2px; }
 
   /* ---- Trackers: a list of rows. The pill (a dark well, the name in a lighter chip, what it does beside it),
      then the risk on its own to the right. */
   .trows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .trow { display: flex; align-items: flex-start; gap: 12px; animation: card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
+  .trow { position: relative; display: flex; flex-direction: column; gap: 4px; animation: card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
   @keyframes card-in { from { opacity: 0; translate: 0 4px; } }
   .tpill { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); }
   @supports (corner-shape: superellipse(2)) { .tpill { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
   .tpill-name { flex: none; max-width: 45%; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tpill-does { min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
+  .tpill-does { flex: 1; min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
   /* the risk: a dot and a word, coloured by how bad it is */
-  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; width: 76px; height: 34px; color: var(--fg-3); font-size: 12.5px; }
+  /* the pill is as wide as the snippet; the risk hangs just outside it, in the margin on the right
+     (under the pill where there's no margin) */
+  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; color: var(--fg-3); font-size: 12.5px; }
+  @media (min-width: 940px) {
+    .trisk { position: absolute; top: 0; left: calc(100% + 12px); height: 34px; padding-left: 0; white-space: nowrap; }
+  }
   .trisk svg { flex: none; overflow: visible; }
   .trisk[data-level='1'] svg path:nth-child(n + 2),
   .trisk[data-level='2'] svg path:nth-child(3) { opacity: 0.25; }
   .trisk.risk-high { color: oklch(0.78 0.15 22); }
   .trisk.risk-medium { color: oklch(0.85 0.12 80); }
   @media (max-width: 600px) {
-    .trow { flex-direction: column; align-items: stretch; gap: 4px; }
-    .trisk { height: auto; width: auto; padding-left: 6px; }
   }
 
   .trows-kept .tpill-does { color: var(--fg-2); }
@@ -530,23 +606,69 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .kept .tcard-name { flex: none; color: var(--fg-2); }
   .tcard-name { padding: 1px 6px; border-radius: 6px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); font-size: 12.5px; line-height: 20px; }
 
-  /* the app, in your face: a card with the pitch and a big inverse button (systm primary) */
-  .pitch { display: flex; align-items: center; gap: 16px 24px; margin-top: 6px; padding: 18px 18px 18px 20px; border-radius: 16px;
-    background: radial-gradient(120% 140% at 0% 0%, oklch(0.56 0.21 262 / 0.16), transparent 60%), var(--n2);
-    box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.3), 0 10px 30px -12px oklch(0.56 0.21 262 / 0.35);
+  /* ---- The Download banner. Shared: a card as wide as the snippet, a big inverse button (systm primary) */
+  .pitch { display: flex; align-items: center; gap: 16px 24px; margin-top: 6px; padding: 18px 18px 18px 20px; border-radius: 16px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line);
     animation: msg-in 0.4s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   @supports (corner-shape: superellipse(2)) { .pitch { border-radius: calc(16px * 1.6); corner-shape: superellipse(1.78); } }
   .pitch-text { flex: 1; min-width: 0; display: grid; gap: 4px; }
   .pitch p { margin: 0; }
   .pitch-title { color: #fff; font-family: var(--display); font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
-  .pitch-sub { color: var(--fg-2); font-size: 14px; line-height: 1.5; }
+  .pitch-sub { color: var(--fg-2); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
   .pitch-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 12px; background: var(--n12); color: var(--n1); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 0.15s, transform 0.15s; }
   .pitch-btn:hover { background: #fff; }
   .pitch-btn:active { transform: scale(0.98); }
   .pitch-btn svg { width: 16px; height: 16px; }
+  .pitch-btn-sm { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
+  .pitch-app { flex: none; display: block; border-radius: 22%; box-shadow: 0 4px 14px -4px oklch(0.55 0.2 285 / 0.6); }
+
+  /* A: a soft blue glow */
+  .pitch-a { background: radial-gradient(120% 140% at 0% 0%, oklch(0.56 0.21 262 / 0.16), transparent 60%), var(--n2);
+    box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.3), 0 10px 30px -12px oklch(0.56 0.21 262 / 0.35); }
+
+  /* B: a slice of the menu bar on top, with Unhook's toast */
+  .pitch-b { flex-direction: column; align-items: stretch; gap: 16px; padding: 0 0 18px; overflow: hidden; }
+  .pitch-menubar { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 14px; background: linear-gradient(180deg, oklch(0.3 0.02 262 / 0.9), oklch(0.24 0.02 262 / 0.9)); box-shadow: inset 0 -1px 0 var(--line); font-size: 12.5px; color: var(--fg); }
+  .pitch-menubar-left { display: flex; align-items: center; gap: 14px; margin-right: auto; }
+  .pitch-menubar-left svg { width: 13px; height: 13px; }
+  .pitch-menubar-left span { color: var(--fg-2); }
+  .pitch-menubar-time { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .pitch-toast { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 5px; border-radius: 7px; background: oklch(1 0 0 / 0.1); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08); animation: toast-in 0.5s 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+  .pitch-toast .pitch-app { box-shadow: none; }
+  .pitch-toast-n { color: oklch(0.8 0.14 152); }
+  @keyframes toast-in { from { opacity: 0; translate: 0 -8px; scale: 0.96; } }
+  .pitch-row { display: flex; align-items: center; gap: 16px 24px; padding: 0 18px 0 20px; }
+
+  /* C: slim, one line */
+  .pitch-c { gap: 14px; padding: 12px 12px 12px 14px; }
+  .pitch-c .pitch-title { font-family: var(--font); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .pitch-c .pitch-sub { font-size: 13px; color: var(--fg-3); }
+
+  /* D: the gesture in keycaps */
+  .pitch-d { flex-direction: column; align-items: stretch; gap: 16px; }
+  .pitch-d .pitch-row { padding: 0; }
+  .pitch-keys { flex: none; display: flex; align-items: center; gap: 5px; }
+  .pkey { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 2px 0 oklch(0 0 0 / 0.5); color: var(--fg); font-size: 13px; font-weight: 500; }
+  .pkey-ok { color: oklch(0.78 0.16 152); }
+  .pkey-ok svg { width: 14px; height: 14px; }
+  .pitch-arrow { color: var(--fg-3); font-size: 12px; padding: 0 2px; }
+
   @media (max-width: 600px) {
-    .pitch { flex-direction: column; align-items: stretch; }
+    .pitch, .pitch-row { flex-direction: column; align-items: stretch; }
+    .pitch-c { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .pitch-c .pitch-btn { width: 100%; }
+    .pitch-keys { justify-content: center; }
+    .pitch-menubar-left span { display: none; }
   }
+
+  /* ---- Between one link's conversation and the next: a hairline that fades at its ends */
+  .turn-divider { height: 1px; margin: 10px 0; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); animation: msg-in 0.3s both; }
+
+  /* ---- Banner switch, under the look switcher (comparison only) */
+  .banner-switch { position: fixed; right: 16px; top: 124px; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px -8px oklch(0 0 0 / 0.6); font-size: 13px; }
+  .banner-switch span { padding: 0 8px; color: var(--fg-3); font-family: var(--mono); font-size: 12px; }
+  .banner-switch button { min-width: 30px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--fg-2); font: inherit; font-weight: 500; cursor: pointer; }
+  .banner-switch button[aria-pressed='true'] { background: oklch(1 0 0 / 0.1); color: var(--fg); }
+  @media (max-width: 760px) { .banner-switch { display: none; } }
 
   /* the look switcher would sit on the docked composer: up top on this page */
   body:has(.chat) .look-switch { top: 76px; bottom: auto; }
