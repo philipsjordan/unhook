@@ -5,7 +5,6 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
-import Logomark from '../components/Logomark.astro';
 import { logo } from '../lib/platforms.ts';
 import { cleaner } from '../lib/data.ts';
 import { config } from '../config.ts';
@@ -75,7 +74,7 @@ const commands = [
         ))}
       </ul>
       <div class="pal-foot">
-        <span class="pal-app"><Logomark size={16} /> {config.appName}</span>
+        <span class="pal-app">{config.appName.toLowerCase()}</span>
         <span class="pal-actions"><span>Run <kbd>↵</kbd></span><span class="pal-sep"></span><span>Actions <kbd>⌘</kbd><kbd>K</kbd></span></span>
       </div>
     </div>
@@ -162,7 +161,7 @@ const commands = [
   .pal-keys em { color: var(--fg-3); font-size: 12px; font-style: normal; }
   .pal kbd { --r: 5px; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r); background: oklch(0.27 0 0); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08); color: var(--fg-2); font-family: var(--font); font-size: 11px; font-weight: 500; line-height: 1; }
   .pal-foot { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px 0 14px; border-top: 1px solid oklch(1 0 0 / 0.07); background: oklch(0.17 0 0); color: var(--fg-3); font-size: 12.5px; }
-  .pal-app { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
+  .pal-app { display: inline-flex; align-items: center; color: var(--fg-2); font-family: 'JetBrains Mono', var(--mono); font-weight: 700; letter-spacing: -0.05em; }
   .pal-actions { display: inline-flex; align-items: center; gap: 12px; }
   .pal-actions > span:not(.pal-sep) { display: inline-flex; align-items: center; gap: 6px; }
   .pal-sep { width: 1px; height: 14px; background: oklch(1 0 0 / 0.1); }
