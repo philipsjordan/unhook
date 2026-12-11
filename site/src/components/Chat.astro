@@ -912,10 +912,23 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* the line hangs slack and sways while it drops, and goes taut when the hook is yanked (curves of the same shape,
      so they blend; browsers without the CSS d property just keep it straight) */
   .h-rig .rig-line-top { animation: line-top 1.25s 0.2s both, rig-snap 0.45s 2.05s cubic-bezier(0.3, 0, 0.8, 0.15) both; }
-  .h-rig .rig-line-low { animation: line-low 1.25s 0.2s both; }
+  .h-rig .rig-line-low { animation: line-low 1.25s 0.2s both, line-limp 0.95s 2.05s ease-in-out forwards; }
+  @keyframes line-limp {
+    0% { d: path("M98.6 135 C89.3 175 78.8 220 70 258"); }
+    22% { d: path("M90 152 C66 172 92 214 70 258"); }
+    46% { d: path("M74 166 C98 186 56 222 70 258"); }
+    70% { d: path("M90 162 C58 190 88 226 70 258"); }
+    100% { d: path("M76 178 C94 200 60 232 70 258"); }
+  }
   /* when the line goes taut at an angle, the hook tilts to follow the pull (about its eye) */
-  .h-rig .rig-hook { transform-box: view-box; transform-origin: 70px 264px; animation: hook-tilt 1.25s 0.2s both; }
-  @keyframes hook-tilt { 0%, 76% { rotate: 0deg; } 84% { rotate: 15deg; } 92% { rotate: 10deg; } 100% { rotate: 12deg; } }
+  .h-rig .rig-hook { transform-box: view-box; transform-origin: 70px 264px; animation: hook-tilt 1.25s 0.2s both, hook-dangle 0.95s 2.05s ease-in-out forwards; }
+  /* dropping in it swings like a pendulum, settles, then tilts with the pull */
+  @keyframes hook-tilt {
+    0% { rotate: -16deg; } 20% { rotate: 12deg; } 34% { rotate: -9deg; } 50% { rotate: 7deg; } 63% { rotate: -4deg; } 71% { rotate: 2deg; } 76% { rotate: 0deg; }
+    84% { rotate: 15deg; } 92% { rotate: 10deg; } 100% { rotate: 12deg; }
+  }
+  /* cut loose, it dangles and swings as it falls */
+  @keyframes hook-dangle { 0% { rotate: 12deg; } 22% { rotate: -20deg; } 46% { rotate: 16deg; } 70% { rotate: -12deg; } 100% { rotate: 8deg; } }
   @keyframes line-top {
     0% { d: path("M70 0 C58 45 84 90 70 135"); }
     40% { d: path("M70 0 C84 45 58 90 70 135"); }
@@ -933,7 +946,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* after the cut: the line above snaps up and away; the hook, with its piece of line, free-falls and fades */
   @keyframes rig-snap { to { translate: 0 -260px; opacity: 0; } }
   .h-rig .rig-fall { transform-box: fill-box; transform-origin: 50% 0; animation: rig-fall 0.9s 2.05s cubic-bezier(0.55, 0, 1, 0.45) both; }
-  @keyframes rig-fall { 0% { translate: 0 0; rotate: 0deg; opacity: 1; } 70% { opacity: 1; } 100% { translate: 6px 320px; rotate: 9deg; opacity: 0; } }
+  @keyframes rig-fall { 0% { translate: 0 0; rotate: 0deg; opacity: 1; } 40% { translate: -6px 60px; rotate: -4deg; } 70% { opacity: 1; } 100% { translate: 10px 320px; rotate: 5deg; opacity: 0; } }
   /* the slash: a bright, curved streak whips across the line, Fruit Ninja style */
   .h-rig .rig-slash { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 46 160; stroke-dashoffset: 46; opacity: 0;
     filter: drop-shadow(0 0 6px oklch(1 0 0 / 0.7)); animation: rig-slash 0.4s 1.92s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
