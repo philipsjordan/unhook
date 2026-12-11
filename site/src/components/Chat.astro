@@ -29,10 +29,13 @@ const brand = (p: (typeof platforms)[number]) => {
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
 const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
 ---
+  <!-- a fine grain over the page, so the dark isn't flat -->
+  <div class="ambient" aria-hidden="true"></div>
   <div class="chat" id="chat" data-empty>
     <div class="chat-intro">
-      <h1>Every link has a hook in it.</h1>
-      <p>Paste one. I’ll take the trackers out and tell you what each one was doing. Nothing leaves your browser.</p>
+      <!-- "hook" is highlighted like a tracker, then struck through: the line unhooks itself -->
+      <h1>Every link has a <span class="h-hook">hook</span> in it.</h1>
+      <p>Paste a link and I’ll pull the trackers out, then show you what each one gave away. It never leaves your browser.</p>
     </div>
 
     <ol class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></ol>
@@ -41,6 +44,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       <form class="composer" id="chat-form" novalidate autocomplete="off">
         <div class="composer-card">
           <label for="chat-input" class="visually-hidden">Link to clean</label>
+          <!-- the demo: while the field is empty, it types an example link and drops its trackers -->
+          <div class="ghost" aria-hidden="true"><span class="ghost-text"></span></div>
           <input id="chat-input" type="text" inputmode="url" placeholder="Paste any link from YouTube, X, Instagram…" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="send" />
           <!-- the shortcut: ⌘V pastes into the chat from anywhere on the page; hidden once you type -->
           <span class="composer-keys" aria-hidden="true"><kbd>⌘</kbd><kbd>V</kbd></span>
@@ -57,7 +62,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
             {chips.map((c) => glass ? (
               <GlassChip client:visible url={c.url} label={c.label} icon={c.path} />
             ) : (
-              <button type="button" class="chat-chip" data-url={c.url}>
+              <button type="button" class="chat-chip" data-url={c.url} style={`--brand:${brand(platforms.find((pl) => pl.id === c.icon) ?? platforms.find((pl) => pl.id === c.id) ?? platforms[0])}`}>
                 {c.path && <Logo path={c.path} size={12} />}
                 {c.label}
               </button>
@@ -100,7 +105,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   <span id="chat-download" data-url={config.downloadURL} data-brew={config.brew} data-repo={config.githubURL} data-prompt={config.agentPrompt} hidden></span>
 
 <script>
-  import { cleaner, trackers } from '../lib/data.ts';
+  import { cleaner, trackers, examples } from '../lib/data.ts';
   import { pieces } from '../lib/segments.ts';
   import { findings, summary, explainKept, type Finding } from '../lib/explain.ts';
   import { agents } from '../lib/agents.ts';
@@ -628,6 +633,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     busy = true;
     form.dataset.status = 'responding';
     setSend(true);
+    stopDemo();
     chat.removeAttribute('data-empty');
     input.placeholder = 'Paste another link';
     input.value = '';
@@ -733,6 +739,67 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   input.addEventListener('input', () => setSend(busy || !input.value.trim()));
   form.addEventListener('submit', (e) => { e.preventDefault(); handle(input.value); });
   input.addEventListener('paste', () => setTimeout(() => handle(input.value), 0));
+  // ---- The demo in the empty field: it types an example link, lights up its trackers by risk, drops them, and
+  // moves on to the next example. It stops for good once the chat has started, and steps aside while you type.
+  const ghost = form.querySelector<HTMLElement>('.ghost');
+  const ghostText = ghost?.querySelector<HTMLElement>('.ghost-text');
+  const realPlaceholder = input.placeholder;
+  let demoRun = 0;
+  async function demo() {
+    if (!ghost || !ghostText || still.matches) return;
+    const run = ++demoRun;
+    const alive = () => run === demoRun && !input.value && chat.hasAttribute('data-empty');
+    const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    let n = 0;
+    input.placeholder = '';
+    ghost.hidden = false;
+    while (alive()) {
+      const ex = examples[n++ % examples.length];
+      const d = cleaner.dissect(ex.url);
+      if (!d) continue;
+      const found = findings(trackers, d);
+      ghostText.classList.remove('out');
+      ghostText.textContent = '';
+      // type it
+      for (let i = 1; i <= d.target.length; i += 2) {
+        if (!alive()) return stopDemo(run);
+        ghostText.textContent = d.target.slice(0, i);
+        ghost.scrollLeft = ghost.scrollWidth;
+        await pause(16);
+      }
+      // the same text, now in pieces: trackers light up by risk
+      ghostText.replaceChildren(...pieces(d).map((p) => {
+        const sp = el('span', p.role === 'removed' ? 'g-cut' : '', p.text);
+        if (p.finding !== undefined && found[p.finding]) sp.dataset.sev = found[p.finding].info.severity;
+        return sp;
+      }));
+      ghost.scrollLeft = ghost.scrollWidth;
+      await pause(250);
+      ghostText.querySelectorAll('.g-cut').forEach((c) => c.classList.add('lit'));
+      await pause(900);
+      if (!alive()) return stopDemo(run);
+      // and drop them
+      ghostText.querySelectorAll<HTMLElement>('.g-cut').forEach((c, i) => setTimeout(() => c.classList.add('drop'), i * 70));
+      await pause(500 + found.length * 70);
+      ghost.scrollLeft = 0;
+      await pause(1500);
+      ghostText.classList.add('out');
+      await pause(350);
+    }
+    stopDemo(run);
+  }
+  function stopDemo(run = demoRun) {
+    if (run !== demoRun) return;
+    demoRun++;
+    if (ghost) ghost.hidden = true;
+    if (chat.hasAttribute('data-empty')) input.placeholder = realPlaceholder;
+  }
+  input.addEventListener('input', () => {
+    if (input.value) stopDemo();
+    else if (chat.hasAttribute('data-empty')) setTimeout(() => { if (!input.value) demo(); }, 1200);
+  });
+  setTimeout(demo, 900);
+
   // ⌘V anywhere on the page (not in another field) pastes into the chat, as the hint says
   document.addEventListener('paste', (e) => {
     const t = e.target as HTMLElement;
@@ -754,11 +821,23 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 </script>
 
 <style is:global>
+  /* ---- A fine grain over the page, so the dark isn't flat */
+  html[data-style] body:has(.ambient) { background: transparent; } /* the page colour comes from <html>, so the grain sits on it */
+  .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .ambient::after { content: ''; position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  @media (prefers-reduced-motion: reduce) { .h-hook, .h-hook::after { animation-duration: 0s; animation-delay: 0s; } }
+
   /* ---- Layout: a single centred column. Empty, the intro and composer sit in the middle; once you've posted,
      the thread fills the page and the composer docks at the bottom. */
   .chat { display: flex; flex-direction: column; width: min(720px, 100% - 2 * var(--gutter)); min-height: calc(100svh - 65px); margin: 0 auto; }
   .chat[data-empty] { justify-content: center; padding-bottom: 12vh; }
   .chat-intro { display: grid; gap: 10px; margin-bottom: 28px; text-align: center; }
+  /* "hook", highlighted like a tracker, gets struck through a moment after the page opens */
+  .h-hook { position: relative; padding: 0 0.08em; border-radius: 6px; background: oklch(0.68 0.2 22 / 0.16); color: oklch(0.86 0.1 22); animation: h-lit 0.6s 0.3s ease-out both; }
+  .h-hook::after { content: ''; position: absolute; left: -0.04em; right: -0.04em; top: 54%; height: 0.07em; border-radius: 1px; background: oklch(0.7 0.19 22); transform-origin: left; animation: h-strike 0.5s 1.3s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  @keyframes h-lit { from { background: transparent; color: inherit; } }
+  @keyframes h-strike { from { transform: scaleX(0); } }
   .chat-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
   .chat-intro p { margin: 0 auto; max-width: 46ch; color: var(--fg-2); font-size: 15px; line-height: 1.55; text-wrap: balance; }
   .chat:not([data-empty]) .chat-intro { display: none; }
@@ -776,6 +855,16 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   @supports (corner-shape: superellipse(2)) {
     .composer-card { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); }
   }
+  /* the demo text sits exactly where you'd type */
+  .composer-card { position: relative; }
+  .ghost { position: absolute; left: 14px; right: 120px; top: 50%; translate: 0 -50%; overflow: hidden; white-space: nowrap; pointer-events: none; color: var(--fg-3); font-size: 15px; line-height: 24px; mask-image: linear-gradient(90deg, transparent, #000 24px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px); }
+  .ghost[hidden] { display: none; }
+  .ghost-text { display: inline-block; padding-left: 0; transition: opacity 0.3s, translate 0.3s; }
+  .ghost-text.out { opacity: 0; translate: 0 -4px; }
+  .ghost .g-cut { display: inline-block; max-width: 40em; overflow: hidden; vertical-align: bottom; border-radius: 3px; transition: color 0.25s, background-color 0.25s, max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s; }
+  .ghost .g-cut.lit { color: var(--hl-ink); background: var(--hl-bg); }
+  .ghost .g-cut.drop { max-width: 0; opacity: 0; }
+  @media (max-width: 600px) { .ghost { right: 56px; font-size: 14px; } }
   .composer-card input { flex: 1; min-width: 0; height: 36px; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; }
   .composer-card input::placeholder { color: var(--fg-3); }
   /* ⌘ V keycaps beside the send button */
@@ -795,6 +884,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .chat-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
   .chat-chip:hover { background: var(--n4); color: var(--fg); }
+  .chat-chip svg { transition: color 0.2s; }
+  .chat-chip:hover svg { color: var(--brand); }
 
   /* ---- Messages */
   .msg { display: flex; flex-direction: column; animation: msg-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

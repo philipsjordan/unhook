@@ -3,6 +3,7 @@
 // with its brand-coloured tile), Privacy and GitHub, then Raycast (secondary) and Download (primary).
 // The menu opens on hover or focus, and on click/tap; Escape and clicking elsewhere close it.
 import Icon from './Icon.astro';
+import Logomark from './Logomark.astro';
 import AppleLogo from './AppleLogo.astro';
 import Logo from './Logo.astro';
 import { platforms, logo } from '../lib/platforms.ts';
@@ -37,8 +38,8 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
 <header class="nav">
   <div class="nav-inner sq">
     <a class="brand" href="/" aria-label={`${config.appName} home`}>
-      <span class="brand-mark"><Icon name="link" size={22} /></span>
-      {config.appName}
+      <Logomark size={26} />
+      <span class="wordmark">{config.appName}</span>
     </a>
 
     <nav class="nav-links" aria-label="Main">
@@ -112,6 +113,11 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
 </script>
 
 <style is:global>
+  /* the mark and the wordmark: the app icon, then "Unhook" in JetBrains Mono like the headline */
+  .brand { gap: 9px; }
+  .brand .logomark { flex: none; display: block; filter: drop-shadow(0 2px 6px oklch(0 0 0 / 0.45)); transition: rotate 0.4s cubic-bezier(0.34, 1.4, 0.64, 1); }
+  .brand:hover .logomark { rotate: -8deg; }
+  .wordmark { font-family: 'JetBrains Mono', var(--mono); font-size: 16.5px; font-weight: 700; letter-spacing: -0.045em; }
   .nav-right { gap: 8px; }
   .nav-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--fg-2); transition: color 0.15s, background-color 0.15s; }
   .nav-icon:hover { color: var(--fg); background: oklch(1 0 0 / 0.06); }
