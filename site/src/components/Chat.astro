@@ -317,7 +317,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   function showCard(del: HTMLElement, f: Finding, rowEl?: HTMLElement) {
     hideCard();
     const pill = el('div', 'tpill tpill-mini');
-    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), riskBadge(f.info.severity));
+    const num = el('span', 'tnum', del.dataset.f ? String(Number(del.dataset.f) + 1) : '');
+    pill.append(num, el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), riskBadge(f.info.severity));
     const what = f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '');
     const by = f.info.owner && !['Unknown', 'Marketing tags'].includes(f.info.owner);
     card.replaceChildren(pill, el('p', 'tcard-hover-does', f.info.reveals), el('p', 'tcard-hover-meta', by ? `${what} · ${f.info.owner}` : what));
@@ -366,7 +367,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const det = el('details', 'tdet');
     const pill = el('summary', 'tpill');
     const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
-    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
+    const num = el('span', 'tnum', String(i + 1));
+    num.setAttribute('aria-hidden', 'true');
+    pill.append(num, el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
     // Moji's signal bars (cropped to the bars: Moji draws them in the lower left of its 24px grid)
     const risk = riskBadge(f.info.severity);
     const chev = icon('chevron-s');
@@ -658,11 +661,17 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     await snip.scan(found.length ? 620 : 420);
     await snip.clean();
     if (!d.hops.length && found.length) {
-      bubble.replaceChildren(...pieces(d).map((p) => {
-        if (p.role !== 'removed') return el('span', p.role === 'added' ? 'added' : '', p.text);
+      const numbered = new Set<number>();
+      bubble.replaceChildren(...pieces(d).flatMap((p) => {
+        if (p.role !== 'removed') return [el('span', p.role === 'added' ? 'added' : '', p.text)];
         const del = el('del', '', p.text);
         del.dataset.f = String(p.finding);
-        return del;
+        // a small number after each tracker (once, if it comes in two pieces), matching its row in Removed
+        if (p.finding === undefined || numbered.has(p.finding)) return [del];
+        numbered.add(p.finding);
+        const n = el('sup', 'tnum', String(p.finding + 1));
+        n.setAttribute('aria-hidden', 'true');
+        return [del, n];
       }));
     }
     await words(status, found.length ? [`Cleaned in ${took}.`, summary(found)] : [`Checked in ${took}.`, 'Nothing to take out, this link is already clean.']);
@@ -1099,6 +1108,34 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .glass-icon svg { width: 14px; height: 14px; }
   .split-glass { gap: 6px; height: auto; border: 0; background: none; box-shadow: none; }
   .split-claude, .glass-icon .split-claude { color: #d97757; }
+
+  /* ---- Struck-out trackers in your message: hover or tap for the card */
+  .msg-bubble del[data-f] { cursor: help; outline: none; transition: background-color 0.15s, color 0.15s; }
+  .msg-bubble del[data-f]:hover, .msg-bubble del.hot, .msg-bubble del[data-f]:focus-visible { background: oklch(0.68 0.2 22 / 0.24); color: oklch(0.9 0.08 22); }
+  .tcard-hover { --r: 12px; position: fixed; z-index: 60; display: grid; gap: 6px; width: 300px; max-width: calc(100vw - 16px); padding: 12px; border-radius: var(--r);
+    background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 16px 40px -12px oklch(0 0 0 / 0.75); pointer-events: none;
+    animation: card-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+  .tcard-hover[hidden] { display: none; }
+  .tcard-hover[data-side='top'] { transform-origin: bottom center; }
+  .tcard-hover[data-side='bottom'] { transform-origin: top center; }
+  @keyframes card-pop { from { opacity: 0; scale: 0.97; } }
+  .tcard-hover p { margin: 0; }
+  .tpill-mini { display: inline-flex; align-self: start; justify-self: start; gap: 10px; padding: 3px 10px 3px 3px; background: var(--n1); }
+  .tpill-mini .trisk { height: 22px; margin-left: 0; padding-left: 0; }
+  .tcard-hover-does { color: var(--fg); font-size: 13.5px; line-height: 1.45; }
+  .tcard-hover-meta { color: var(--fg-3); font-size: 12.5px; line-height: 1.4; }
+  @supports (corner-shape: superellipse(2)) { .tcard-hover { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
+  /* its row in Removed lights up while the card shows */
+  .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px oklch(0.68 0.2 22 / 0.35); }
+
+  /* ---- Tracker numbers: 1, 2, 3 after each struck-out tracker in your message, and on its row and card */
+  .tnum { flex: none; display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--n4); color: var(--fg-2); font-family: var(--font); font-size: 10.5px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .msg-bubble .tnum { margin: 0 2px 0 3px; vertical-align: 0.45em; min-width: 14px; height: 14px; padding: 0 3px; background: oklch(0.68 0.2 22 / 0.2); color: oklch(0.85 0.1 22); font-size: 9.5px; text-decoration: none; }
+  .tpill > .tnum { align-self: flex-start; margin: 5px -4px 0 6px; }
+  .tpill-mini > .tnum { align-self: center; margin: 0 -4px 0 4px; }
+  .tpill-mini .tpill-name { max-width: none; }
+  .msg-bubble del.hot + .tnum { background: oklch(0.68 0.2 22 / 0.45); color: #fff; }
+  .trow.linked .tnum { background: oklch(0.68 0.2 22 / 0.35); color: #fff; }
 
   /* ---- Pills without borders: a fill alone, a shade lighter on hover and when open */
   .tdet, .tpill, .trows-kept .tpill { box-shadow: none; }
