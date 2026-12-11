@@ -81,7 +81,7 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
       {glass ? (
         <>
           <span class="nav-raycast"><GlassLink client:load href="/raycast" label="Raycast" icon={raycast} material="tinted" className="bg-white/12 text-white" /></span>
-          <GlassLink client:load href={config.downloadURL} label="Download" icon={apple} material="tinted" className="bg-[oklch(0.62_0.21_25)] text-white" />
+          <GlassLink client:load href={config.downloadURL} label="Download" icon={apple} material="tinted" className="bg-white/85 text-black" />
         </>
       ) : (
         <>

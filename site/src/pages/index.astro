@@ -1,7 +1,9 @@
 ---
+// The home page: the chat. Paste a link and it says what it gave away; see components/Chat.astro.
+// /glass is the same chat with Liquid Glass buttons, to compare.
 import Base from '../layouts/Base.astro';
-import Home from '../components/Home.astro';
+import Chat from '../components/Chat.astro';
 ---
-<Base>
-  <Home />
+<Base look="chat" bare>
+  <Chat />
 </Base>

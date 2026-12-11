@@ -5,7 +5,7 @@
 @import "tailwindcss/utilities.css" source(none); /* unlayered: the site's base rules (button { color: inherit }) would otherwise win */
 @source "../components/liquid-glass";
 @source "../components/glass";
-@custom-variant dark (&:where([data-style=glass], [data-style=glass] *));
+@custom-variant dark (&:where([data-glass], [data-glass] *));
 
 /* The part of Tailwind's reset these buttons rely on, for glass buttons only (zero specificity, so the
    components' own classes still win): no browser button border or padding. */

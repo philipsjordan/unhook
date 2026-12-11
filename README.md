@@ -56,7 +56,7 @@ Known gaps: Mailchimp and HubSpot click-tracking links (`list-manage.com/track/c
 
 ## Website
 
-`site/` is the website: a static [Astro](https://astro.build) site where anyone can paste a link and see what it gives away. It cleans links in the browser with `site/src/lib/cleaner.ts`, a TypeScript port of the Swift cleaner that reads the same `rules.json` and passes the same `cases.json` (meant for the Raycast extension too). What each tracker does, in plain words, lives in [`trackers.json`](Sources/UnhookCore/Resources/trackers.json) next to the rules. The site loads nothing from other servers: no analytics, no cookies, fonts and logos served from the site itself.
+`site/` is the website: a static [Astro](https://astro.build) site where anyone can paste a link and see what it gives away. The home page is a chat in systm's style: paste a link, it posts as your message and the reply shows the clean link and what each tracker was doing. `/glass` is the same chat with its buttons drawn as Liquid Glass components, to compare. It cleans links in the browser with `site/src/lib/cleaner.ts`, a TypeScript port of the Swift cleaner that reads the same `rules.json` and passes the same `cases.json` (meant for the Raycast extension too). What each tracker does, in plain words, lives in [`trackers.json`](Sources/UnhookCore/Resources/trackers.json) next to the rules. The site loads nothing from other servers: no analytics, no cookies, fonts and logos served from the site itself.
 
 ```bash
 cd site

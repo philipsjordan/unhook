@@ -13,19 +13,13 @@ text.
 Copyright (c) 2023 Vercel, in collaboration with basement.studio. Licensed under the SIL Open Font License 1.1; the full
 text ships with the fonts in `site/public/fonts/LICENSE.txt`.
 
-## Plus Jakarta Sans (website only, the clean look)
-
-Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). SIL Open Font
-License 1.1. Self-hosted from `site/public/fonts/PlusJakartaSans-Variable.woff2` (latin subset, via Fontsource); licence text in
-`site/public/fonts/PlusJakartaSans-LICENSE.txt`.
-
-## JetBrains Mono (website only, the systm look)
+## JetBrains Mono (website only, the headline)
 
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono). SIL Open Font
 License 1.1. Self-hosted from `site/public/fonts/JetBrainsMono-Variable.woff2` (latin subset, via Fontsource); licence text in
 `site/public/fonts/JetBrainsMono-LICENSE.txt`.
 
-## Lobe Icons (website only, /chat)
+## Lobe Icons (website only, the chat's Install with button)
 
 The Claude, ChatGPT, Grok, Perplexity and Le Chat marks on the "Install with…" button, from Lobe Icons by LobeHub
 (https://github.com/lobehub/lobe-icons). MIT License. The marks are trademarks of their owners and are used only to

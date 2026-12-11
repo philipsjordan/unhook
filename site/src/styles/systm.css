@@ -1,7 +1,6 @@
-/* The systm look, at /systm: the page in systm's own design language (the React library in
-   ~/Documents/Projects/systm), dark theme. systm's dark neutrals instead of near-black, its blue accent, the paste field as a Composer
-   (a card in a grey tray with a footer), inverse primary buttons, hairline cards with its soft shadow, smoothed
-   corners at systm radii. Headline and section titles in JetBrains Mono. Scoped to html[data-style='systm']. */
+/* systm's dark theme for the whole site: systm's neutral greys and blue accent (the React library in
+   ~/Documents/Projects/systm), inverse primary buttons, hairline cards with its soft shadow, smoothed corners.
+   Headline and section titles in JetBrains Mono. The chat (components/Chat.astro) styles itself on these tokens. */
 
 @font-face {
   font-family: 'JetBrains Mono';
@@ -39,32 +38,11 @@ html[data-style='systm'] {
 }
 html[data-style='systm'] body { background: var(--bg); font-size: 15px; line-height: 1.6; }
 
-/* no artwork: systm is calm */
-html[data-style='systm'] .hook,
-html[data-style='systm'] .hero-threads { display: none; }
-html[data-style='systm'] .hero { padding-top: clamp(96px, 11vw, 140px); }
-html[data-style='systm'] .hero-inner::before { display: none; }
-html[data-style='systm'] .hero-inner h1 { font-family: var(--display); font-size: clamp(32px, 4.6vw, 56px); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; text-shadow: none; }
-html[data-style='systm'] .hero-inner .lead { color: var(--fg-2); font-size: 17px; text-shadow: none; }
-
-/* the paste field as a systm Composer: a white (here: neutral-3) card in a grey tray, footer underneath */
-html[data-style='systm'] .dx-tray { display: grid; width: min(640px, 100%); margin-top: 20px; padding: 4px; border-radius: 16px; background: var(--n2); box-shadow: var(--edge); text-align: left; }
-@supports (corner-shape: superellipse(2)) {
-  html[data-style='systm'] .dx-tray { border-radius: calc(16px * 1.6); corner-shape: superellipse(1.78); }
-}
-html[data-style='systm'] .dx-bar { --r: 12px; width: 100%; margin: 0; padding: 8px 8px 8px 14px; background: var(--n3); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--line), var(--shadow-soft); }
-html[data-style='systm'] .dx-bar:focus-within { box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.7), 0 0 0 3px oklch(0.56 0.21 262 / 0.2); }
-html[data-style='systm'] .dx-bar .btn { --r: 8px; height: 36px; }
-html[data-style='systm'] .dx-tray-foot { display: none; }
-html[data-style='systm'] .hero .foot { display: none; }
-
 /* buttons: systm primary is the inverse colour, secondary a hairline surface; 8px corners */
 html[data-style='systm'] .btn-primary { background: var(--n12); color: var(--n1); box-shadow: none; }
 html[data-style='systm'] .btn-primary:hover { background: oklch(0.85 0 0); }
 html[data-style='systm'] .btn-secondary { background: var(--n3); box-shadow: var(--edge); }
 html[data-style='systm'] .btn-secondary:hover { background: var(--n4); }
-html[data-style='systm'] .dx-chip { border-radius: 8px; background: var(--n2); box-shadow: var(--edge); backdrop-filter: none; -webkit-backdrop-filter: none; }
-html[data-style='systm'] .dx-chip:hover { background: var(--n4); }
 
 /* nav: plain, on the page colour, a hairline under it */
 html[data-style='systm'] .nav { background: oklch(0.17 0 0 / 0.85); }
@@ -72,24 +50,8 @@ html[data-style='systm'] .nav { background: oklch(0.17 0 0 / 0.85); }
 /* cards and panels: systm surface, hairline, soft shadow, 12px */
 html[data-style='systm'] .card,
 html[data-style='systm'] .panel { --r: 12px; background: var(--n3); box-shadow: var(--edge), var(--shadow-soft); }
-html[data-style='systm'] .bento .card { --r: 16px; }
-html[data-style='systm'] .device { background: var(--n2); box-shadow: var(--edge); border-radius: 20px; }
-html[data-style='systm'] .viz-site,
-html[data-style='systm'] .viz-mailrow { background: var(--n2); }
 html[data-style='systm'] .key { --r: 8px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 oklch(0 0 0 / 0.6); }
-html[data-style='systm'] .dx-linkbox { background: var(--n2); }
 
 /* section titles in JetBrains Mono, like the headline */
 html[data-style='systm'] .title > span:first-child { font-family: var(--display); font-weight: 600; letter-spacing: -0.03em; }
 html[data-style='systm'] .look-switch { border-radius: 10px; background: var(--n2); }
-
-/* the examples live in the tray, under the card: "Or try" and the chips on one line, left aligned */
-html[data-style='systm'] .dx-tray .dx-try { display: flex; align-items: center; justify-items: start; gap: 10px; width: 100%; padding: 10px 10px 6px; }
-html[data-style='systm'] .dx-tray .dx-try-label { flex: none; margin: 0; font-size: 12.5px; }
-html[data-style='systm'] .dx-tray .dx-try-label::after { content: ':'; }
-html[data-style='systm'] .dx-tray .dx-chips { justify-content: flex-start; mask-image: none; -webkit-mask-image: none; }
-@media (max-width: 700px) {
-  /* on phones the row scrolls; fade its end so it's clear there's more */
-  html[data-style='systm'] .dx-tray .dx-chips { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
-}
-html[data-style='systm'] .dx-tray .dx-chip { height: 26px; padding: 0 9px; font-size: 12.5px; background: var(--n3); }

@@ -1,21 +1,35 @@
 ---
-// A minimal take on the page: a chat. Paste a link in the composer and it posts as your message. One compact reply
+// The page: a chat. Paste a link in the composer and it posts as your message. One compact reply
 // answers: the link in a snippet, scanned while it loads (a light runs round its edge and across it, the trackers
 // light up and fall out), then the clean link with its copy button inside, how long that took, and a collapsible
 // set of cards, one per tracker. Built from systm's chat parts (Composer card, UserMessage, SendStatus,
 // ThinkingLoader, Answer, Snippet, CopyButton, Accordion), ported to plain CSS and a small script, systm dark.
-import Base from '../layouts/Base.astro';
-import Icon from '../components/Icon.astro';
-import Logo from '../components/Logo.astro';
-import AppleLogo from '../components/AppleLogo.astro';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import AppleLogo from './AppleLogo.astro';
+import GlassSend from './glass/GlassSend.tsx';
+import GlassChip from './glass/GlassChip.tsx';
 import { examples } from '../lib/data.ts';
 import { logo, platforms } from '../lib/platforms.ts';
 import { config } from '../config.ts';
 
+interface Props {
+  /** The glass look: the same chat, its buttons and chips drawn as Liquid Glass components. */
+  glass?: boolean;
+}
+const { glass = false } = Astro.props;
+// app-icon tiles for the platforms strip, in brand colours (black brands get a white tile), like the nav's menu
+const fallbackHex: Record<string, string> = { linkedin: '0A66C2', amazon: 'FF9900', 'outlook-safelinks': '0078D4', bing: '008373', slack: '4A154B', 'microsoft-ads': '00A4EF', 'linkedin-ads': '0A66C2' };
+const tiles = platforms.map((p) => {
+  const hex = p.hex || fallbackHex[p.id] || '3a3a40';
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 40;
+  return { ...p, tile: dark ? '#f2f2f4' : `#${hex}`, ink: dark ? '#0b0b0d' : '#ffffff' };
+});
+const rows = [tiles.filter((_, i) => i % 2 === 0), tiles.filter((_, i) => i % 2 === 1)];
 const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
 const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
 ---
-<Base look="chat" title="Clean a link" bare noindex>
   <div class="chat" id="chat" data-empty>
     <div class="chat-intro">
       <h1>Every link has a hook in it.</h1>
@@ -29,15 +43,19 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         <div class="composer-card">
           <label for="chat-input" class="visually-hidden">Link to clean</label>
           <input id="chat-input" type="text" inputmode="url" placeholder="Paste a link…" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="send" />
-          <button class="composer-send" type="submit" aria-label="Clean this link" disabled>
-            <Icon name="arrow-right" size={16} />
-          </button>
+          {glass ? <GlassSend client:load /> : (
+            <button class="composer-send" type="submit" aria-label="Clean this link" disabled>
+              <Icon name="arrow-right" size={16} />
+            </button>
+          )}
         </div>
       </form>
       <div class="chat-try">
           <span class="chat-try-label">Or try one</span>
           <div class="chat-chips">
-            {chips.map((c) => (
+            {chips.map((c) => glass ? (
+              <GlassChip client:visible url={c.url} label={c.label} icon={c.path} />
+            ) : (
               <button type="button" class="chat-chip" data-url={c.url}>
                 {c.path && <Logo path={c.path} size={12} />}
                 {c.label}
@@ -45,25 +63,25 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
             ))}
           </div>
       </div>
-      <!-- the platforms it knows: one quiet row drifting by, only until the first link -->
+      <!-- the platforms it knows: two rows of app-icon tiles drifting by at the bottom, only until the first link.
+           Hover a tile for its name. -->
       <div class="chat-works">
-        <p class="chat-works-label">Works with {platforms.length} sites, apps and ad tools</p>
-        <div class="chat-works-row">
-          <ul class="chat-works-track" aria-label="Sites, apps and ad tools">
-            {[0, 1].map((copy) => platforms.map((pl) => (
-              <li aria-hidden={copy ? 'true' : undefined}>{pl.logo && <Logo path={pl.logo} size={13} />}{pl.name}</li>
-            )))}
-          </ul>
-        </div>
+        <p class="chat-works-label" aria-live="polite"><span data-works-label>Works with {platforms.length} sites, apps and ad tools</span></p>
+        {rows.map((row, i) => (
+          <div class={`chat-works-row ${i ? 'reverse' : ''}`}>
+            <ul class="chat-works-track" aria-label={i ? 'More sites and tools' : 'Sites, apps and ad tools'}>
+              {[0, 1].map((copy) => row.map((pl) => (
+                <li class="wtile" style={`--tile:${pl.tile}; --ink:${pl.ink}`} data-name={pl.name} aria-hidden={copy ? 'true' : undefined} title={pl.name}>
+                  {pl.logo ? <Logo path={pl.logo} size={15} /> : <b>{pl.name[0]}</b>}
+                  <span class="visually-hidden">{pl.name}</span>
+                </li>
+              )))}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   </div>
-
-  <!-- comparison only, like the look switcher: which Download banner to show -->
-  <nav class="banner-switch" aria-label="Compare banners">
-    <span>Banner</span>
-    {['e', 'a', 'b', 'c', 'd'].map((v) => <button type="button" data-v={v} aria-pressed="false">{v.toUpperCase()}</button>)}
-  </nav>
 
   <!-- icons the script clones into replies -->
   <template id="chat-icons">
@@ -80,7 +98,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <span data-i="chevron-s"><Icon name="chevron-down" size={14} /></span>
   </template>
   <span id="chat-download" data-url={config.downloadURL} data-brew={config.brew} data-repo={config.githubURL} data-prompt={config.agentPrompt} hidden></span>
-</Base>
 
 <script>
   import { cleaner, trackers } from '../lib/data.ts';
@@ -93,15 +110,21 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   const log = document.getElementById('chat-log')!;
   const form = document.getElementById('chat-form') as HTMLFormElement;
   const input = document.getElementById('chat-input') as HTMLInputElement;
-  const send = form.querySelector<HTMLButtonElement>('.composer-send')!;
+  // the send button: a plain button, or a Liquid Glass island on /glass (which may hydrate after this runs)
+  const setSend = (disabled: boolean) => { const b = form.querySelector<HTMLButtonElement>('.composer-send'); if (b) b.disabled = disabled; };
+  // /glass: the replies' buttons are Liquid Glass too, mounted with React (loaded only there)
+  const glassMode = document.documentElement.hasAttribute('data-glass');
+  let G: typeof import('./glass/mount.tsx') | null = null;
+  if (glassMode) import('./glass/mount.tsx').then((m) => (G = m));
   const icons = (document.getElementById('chat-icons') as HTMLTemplateElement).content;
   const { url: downloadURL, brew, prompt: agentPrompt } = document.getElementById('chat-download')!.dataset as { url: string; brew: string; prompt: string };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
   let busy = false;
-  let pitched: HTMLElement | null = null;
-  let variant = sessionStorage.getItem('chat-banner-v2') ?? 'e';
-  let lastPitch = { n: 2, host: 'youtube.com', url: '' };
+  // the Download banner: E (minimal) after the first link with trackers, D (the keyboard) once, from the third link
+  let links = 0;
+  let shownE = false;
+  let shownD = false;
 
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, still.matches ? 0 : ms));
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
@@ -250,9 +273,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
 
   // ---- A collapsible section (systm Accordion, plain): a row with a chevron, the content under it
+  // Folds remember how you left them: fold Removed once and the next reply starts folded too (for this tab)
+  const foldState = (key: string, fallback: boolean) => {
+    const v = sessionStorage.getItem(`unhook-fold-${key}`);
+    return v === null ? fallback : v === 'open';
+  };
   function fold(into: HTMLElement, title: string, count: number, hint: string, open: boolean) {
     const det = el('details', 'fold');
-    det.open = open;
+    det.open = foldState(title, open);
+    det.addEventListener('toggle', () => sessionStorage.setItem(`unhook-fold-${title}`, det.open ? 'open' : 'closed'));
     const sum = el('summary');
     sum.append(icon('chevron'), el('span', 'fold-title', title), el('span', 'fold-count', String(count)));
     if (hint) sum.append(el('span', 'fold-hint', hint));
@@ -368,6 +397,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   // ---- The Download banner, in a few versions to compare (switch them with "Banner A B C D" on the page)
   // "Get Unhook" continues the chat with the ways to install it (a plain link still works with ⌘-click)
   function downloadButton(cls = 'pitch-btn') {
+    if (G) {
+      const g = G.glassButton({ label: 'Get Unhook', icon: icon('apple'), href: downloadURL, primary: true });
+      g.el.addEventListener('click', (e) => {
+        if ((e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey || (e as MouseEvent).shiftKey) return;
+        e.preventDefault();
+        install();
+      });
+      return g.el;
+    }
     const a = el('a', cls);
     a.href = downloadURL;
     a.append(icon('apple'), 'Get Unhook');
@@ -446,7 +484,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       menu.append(item);
       return item;
     });
-    split.append(main, el('span', 'split-div'), more, menu);
+    // glass: two Liquid Glass buttons side by side instead of one split pill; the same menu
+    const mainEl: HTMLElement = G ? G.glassButton({ label: 'Install with Claude', icon: cm, href: claude.href(agentPrompt), newTab: true }).el : main;
+    const moreEl: HTMLElement = G ? G.glassButton({ icon: icon('chevron-s'), ariaLabel: 'Install with another AI chat' }).el : more;
+    if (G) split.classList.add('split-glass');
+    split.append(mainEl, ...(G ? [] : [el('span', 'split-div')]), moreEl, menu);
     const g = glide(menu, '.split-item');
 
     let closing = 0;
@@ -460,8 +502,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       closing = window.setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); }, 100);
       if (refocus) more.focus();
     };
-    more.addEventListener('click', () => (isOpen() ? close() : open()));
-    more.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } });
+    moreEl.addEventListener('click', () => (isOpen() ? close() : open()));
+    moreEl.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } });
     menu.addEventListener('keydown', (e) => {
       const i = items.indexOf(document.activeElement as HTMLAnchorElement);
       if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
@@ -478,7 +520,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     if (busy) return;
     busy = true;
     form.dataset.status = 'responding';
-    send.disabled = true;
+    setSend(true);
     postUser('How do I get Unhook?');
     await wait(140);
     const li = el('li', 'msg msg-ai');
@@ -489,29 +531,20 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     await words(status, ['Free, for macOS 14 or later. With Homebrew it’s one line:']);
     li.append(copySnippet(brew, '$'));
     const actions = el('div', 'get-actions');
-    const dl = el('a', 'pitch-btn pitch-btn-sm');
-    dl.href = downloadURL;
-    dl.append(icon('apple'), 'Download for Mac');
+    let dl: HTMLElement;
+    if (G) dl = G.glassButton({ label: 'Download for Mac', icon: icon('apple'), href: downloadURL, primary: true }).el;
+    else {
+      const a = el('a', 'pitch-btn pitch-btn-sm');
+      a.href = downloadURL;
+      a.append(icon('apple'), 'Download for Mac');
+      dl = a;
+    }
     actions.append(dl, agentButton());
     li.append(actions);
     finish();
   }
 
-  function appIcon(size: number) {
-    const img = el('img', 'pitch-app');
-    img.src = '/favicon.svg';
-    img.alt = '';
-    img.width = size;
-    img.height = size;
-    return img;
-  }
-  function key(label: string, wide = false) {
-    const k = el('span', wide ? 'pkey pkey-wide' : 'pkey');
-    k.append(label);
-    return k;
-  }
-  function banner(v: string, n: number, host: string, url: string) {
-    lastPitch = { n, host, url };
+  function banner(v: 'e' | 'd', url: string) {
     const card = el('div', `pitch pitch-${v}`);
     const text = el('div', 'pitch-text');
     if (v === 'e') {
@@ -535,25 +568,19 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         t = window.setTimeout(() => { copy.removeAttribute('data-copied'); label.textContent = 'Copy link'; }, 1600);
       });
       const actions = el('div', 'pitch-actions');
-      actions.append(copy, downloadButton('pitch-btn pitch-btn-sm'));
+      if (G) {
+        // glass: the same two buttons as Liquid Glass
+        const g = G.glassButton({ label: 'Copy link', icon: icon('copy') });
+        g.el.addEventListener('click', async () => {
+          if (!(await clip(url))) return;
+          g.setLabel('Copied');
+          clearTimeout(t);
+          t = window.setTimeout(() => g.setLabel('Copy link'), 1600);
+        });
+        actions.append(g.el, downloadButton('pitch-btn pitch-btn-sm'));
+      } else actions.append(copy, downloadButton('pitch-btn pitch-btn-sm'));
       card.append(text, actions);
-    } else if (v === 'b') {
-      // a slice of the macOS menu bar, with Unhook's toast right after a copy
-      const bar = el('div', 'pitch-menubar');
-      const left = el('span', 'pitch-menubar-left');
-      left.append(icon('apple'), el('b', '', 'Safari'), el('span', '', 'File'), el('span', '', 'Edit'));
-      const toast = el('span', 'pitch-toast');
-      toast.append(appIcon(14), el('span', '', host), el('span', 'pitch-toast-n', `${n} removed`));
-      bar.append(left, toast, el('span', 'pitch-menubar-time', '9:41'));
-      text.append(el('p', 'pitch-title', 'This happens on its own, every time you copy a link.'), el('p', 'pitch-sub', 'Unhook lives in your menu bar. Copy a link anywhere and it’s clean before you paste. Free, for macOS 14 or later.'));
-      const row = el('div', 'pitch-row');
-      row.append(text, downloadButton());
-      card.append(bar, row);
-    } else if (v === 'c') {
-      // slim: one line, icon, button
-      text.append(el('p', 'pitch-title', 'Do this automatically, every time you copy.'), el('p', 'pitch-sub', 'Unhook for Mac · Free · macOS 14 or later'));
-      card.append(appIcon(40), text, downloadButton('pitch-btn pitch-btn-sm'));
-    } else if (v === 'd') {
+    } else {
       // A piece of a dark Mac keyboard, fading out at the edges. Three keys are cards that say what happens:
       // C copies, V pastes, ⌘ is the part Unhook adds. They play the gesture: ⌘C, then ⌘V.
       const kb = el('div', 'kb');
@@ -590,30 +617,14 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       const foot = el('div', 'pitch-row');
       foot.append(text, downloadButton());
       card.append(kb, foot);
-    } else {
-      text.append(el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'), el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'));
-      card.append(text, downloadButton());
     }
     return card;
   }
-  function setVariant(v: string) {
-    variant = v;
-    sessionStorage.setItem('chat-banner-v2', v);
-    document.querySelectorAll<HTMLButtonElement>('.banner-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
-    const old = pitched?.querySelector('.pitch');
-    if (old) old.replaceWith(banner(v, lastPitch.n, lastPitch.host, lastPitch.url));
-  }
-  document.querySelector('.banner-switch')?.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-v]');
-    if (b) setVariant(b.dataset.v!);
-  });
-  setVariant(variant);
-
   async function handle(raw: string) {
     if (busy || !raw.trim()) return;
     busy = true;
     form.dataset.status = 'responding';
-    send.disabled = true;
+    setSend(true);
     chat.removeAttribute('data-empty');
     input.value = '';
     // a hairline between one link's conversation and the next
@@ -693,9 +704,13 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       });
       body.append(ul);
     }
-    if (!pitched && found.length) {
-      pitched = li;
-      li.append(banner(variant, found.length, d.host, d.url));
+    links++;
+    if (found.length && !shownE) {
+      shownE = true;
+      li.append(banner('e', d.url));
+    } else if (found.length && links >= 3 && !shownD) {
+      shownD = true;
+      li.append(banner('d', d.url));
     }
     follow();
     finish();
@@ -704,17 +719,24 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   function finish(scroll = true) {
     busy = false;
     delete form.dataset.status;
-    send.disabled = !input.value.trim();
+    setSend(!input.value.trim());
     input.focus({ preventScroll: true });
     if (scroll) follow();
   }
 
-  input.addEventListener('input', () => (send.disabled = busy || !input.value.trim()));
+  input.addEventListener('input', () => setSend(busy || !input.value.trim()));
   form.addEventListener('submit', (e) => { e.preventDefault(); handle(input.value); });
   input.addEventListener('paste', () => setTimeout(() => handle(input.value), 0));
   chat.addEventListener('click', (e) => {
-    const chip = (e.target as Element).closest<HTMLElement>('.chat-chip');
+    const chip = (e.target as Element).closest<HTMLElement>('.chat-chip, .dx-chip');
     if (chip?.dataset.url) handle(chip.dataset.url);
+  });
+  // the platforms strip: hovering a tile puts its name in the label
+  const worksLabel = document.querySelector<HTMLElement>('[data-works-label]');
+  const worksText = worksLabel?.textContent ?? '';
+  document.querySelectorAll<HTMLElement>('.wtile').forEach((t) => {
+    t.addEventListener('pointerenter', () => { if (worksLabel) worksLabel.textContent = t.dataset.name ?? worksText; });
+    t.addEventListener('pointerleave', () => { if (worksLabel) worksLabel.textContent = worksText; });
   });
   input.focus({ preventScroll: true });
 </script>
@@ -955,28 +977,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .pitch-copy[data-copied] .copy-check { opacity: 1; scale: 1; transition-delay: 0.06s; }
   .pitch-copy[data-copied] .copy-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.08s; }
 
-  /* A: a soft blue glow */
-  .pitch-a { background: radial-gradient(120% 140% at 0% 0%, oklch(0.56 0.21 262 / 0.16), transparent 60%), var(--n2);
-    box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.3), 0 10px 30px -12px oklch(0.56 0.21 262 / 0.35); }
-
-  /* B: a slice of the menu bar on top, with Unhook's toast */
-  .pitch-b { flex-direction: column; align-items: stretch; gap: 16px; padding: 0 0 18px; overflow: hidden; }
-  .pitch-menubar { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 14px; background: linear-gradient(180deg, oklch(0.3 0.02 262 / 0.9), oklch(0.24 0.02 262 / 0.9)); box-shadow: inset 0 -1px 0 var(--line); font-size: 12.5px; color: var(--fg); }
-  .pitch-menubar-left { display: flex; align-items: center; gap: 14px; margin-right: auto; }
-  .pitch-menubar-left svg { width: 13px; height: 13px; }
-  .pitch-menubar-left span { color: var(--fg-2); }
-  .pitch-menubar-time { color: var(--fg-2); font-variant-numeric: tabular-nums; }
-  .pitch-toast { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 5px; border-radius: 7px; background: oklch(1 0 0 / 0.1); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08); animation: toast-in 0.5s 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
-  .pitch-toast .pitch-app { box-shadow: none; }
-  .pitch-toast-n { color: oklch(0.8 0.14 152); }
-  @keyframes toast-in { from { opacity: 0; translate: 0 -8px; scale: 0.96; } }
-  .pitch-row { display: flex; align-items: center; gap: 16px 24px; padding: 0 18px 0 20px; }
-
-  /* C: slim, one line */
-  .pitch-c { gap: 14px; padding: 12px 12px 12px 14px; }
-  .pitch-c .pitch-title { font-family: var(--font); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-  .pitch-c .pitch-sub { font-size: 13px; color: var(--fg-3); }
-
   /* D: a piece of a dark keyboard that fades into the card; three keys are cards; they play ⌘C, then ⌘V */
   .pitch-d { --u: 60px; --kh: 88px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 20px; overflow: hidden; background: #0a0a0b; box-shadow: inset 0 0 0 1px var(--line); }
   .kb { position: relative; display: grid; align-content: start; gap: 8px; height: 270px; margin-bottom: 8px; padding-top: 0; overflow: hidden;
@@ -1026,10 +1026,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .pitch-actions { width: 100%; }
     .pitch-actions > * { flex: 1; justify-content: center; }
     .pitch, .pitch-row { flex-direction: column; align-items: stretch; }
-    .pitch-c { flex-direction: row; flex-wrap: wrap; align-items: center; }
-    .pitch-c .pitch-btn { width: 100%; }
     .pitch-keys { justify-content: center; }
-    .pitch-menubar-left span { display: none; }
   }
 
   /* ---- Get Unhook: the brew line, then Download and Install with Claude */
@@ -1064,45 +1061,34 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* ---- Between one link's conversation and the next: a hairline that fades at its ends */
   .turn-divider { height: 1px; margin: 10px 0; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); animation: msg-in 0.3s both; }
 
-  /* ---- Banner switch, under the look switcher (comparison only) */
-  .banner-switch { position: fixed; right: 16px; top: 124px; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px -8px oklch(0 0 0 / 0.6); font-size: 13px; }
-  .banner-switch span { padding: 0 8px; color: var(--fg-3); font-family: var(--mono); font-size: 12px; }
-  .banner-switch button { min-width: 30px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--fg-2); font: inherit; font-weight: 500; cursor: pointer; }
-  .banner-switch button[aria-pressed='true'] { background: oklch(1 0 0 / 0.1); color: var(--fg); }
-  @media (max-width: 760px) { .banner-switch { display: none; } }
 
-  /* ---- The platforms strip: a small label, one row of grey logos drifting by, faded at both ends */
-  .chat-works { display: grid; justify-items: center; gap: 12px; margin-top: 44px; }
+  /* ---- The platforms strip: two rows of brand-coloured app-icon tiles drifting in opposite directions, pinned to
+     the bottom of the empty page and faded at the sides. Muted until you hover; a tile's name shows in the label. */
+  .chat-works { position: fixed; left: 50%; bottom: 22px; z-index: 1; display: grid; justify-items: center; gap: 12px; width: min(720px, 100% - 2 * var(--gutter)); translate: -50% 0; }
   .chat:not([data-empty]) .chat-works { display: none; }
-  .chat-works-label { margin: 0; font-size: 12.5px; color: var(--fg-3); }
-  .chat-works-row { width: 100%; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
-  .chat-works-track { display: flex; gap: 28px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 120s linear infinite; }
-  .chat-works-row:hover .chat-works-track { animation-play-state: paused; }
-  .chat-works-track li { display: inline-flex; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.38); font-size: 13px; white-space: nowrap; }
-  .chat-works-track svg { opacity: 0.9; }
-  @keyframes works { to { transform: translateX(calc(-50% - 14px)); } }
-  @media (prefers-reduced-motion: reduce) {
-    .chat-works-track { animation: none; }
-  }
+  .chat-works-label { margin: 0 0 2px; min-height: 18px; font-size: 12.5px; color: var(--fg-3); transition: color 0.15s; }
+  .chat-works:hover .chat-works-label { color: var(--fg-2); }
+  .chat-works-row { width: 100%; overflow: hidden; padding: 4px 0; mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+  .chat-works-track { display: flex; gap: 10px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 90s linear infinite; }
+  .chat-works-row.reverse .chat-works-track { animation-direction: reverse; animation-duration: 100s; }
+  .chat-works:hover .chat-works-track { animation-play-state: paused; }
+  @keyframes works { to { transform: translateX(calc(-50% - 5px)); } }
+  .wtile { --r: 9px; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r); background: var(--tile); color: var(--ink);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.18), 0 4px 10px -4px oklch(0 0 0 / 0.6);
+    filter: grayscale(0.85) brightness(0.55); transition: filter 0.25s, scale 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }
+  .chat-works:hover .wtile { filter: grayscale(0.3) brightness(0.8); }
+  .chat-works .wtile:hover { filter: none; scale: 1.12; }
+  .wtile b { font-size: 13px; font-weight: 700; }
+  @supports (corner-shape: superellipse(2)) { .wtile { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); } }
+  @media (max-height: 640px) { .chat-works { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .chat-works-track { animation: none; } }
 
-  /* ---- Struck-out trackers in your message: hover or tap for the card */
-  .msg-bubble del[data-f] { cursor: help; outline: none; transition: background-color 0.15s, color 0.15s; }
-  .msg-bubble del[data-f]:hover, .msg-bubble del.hot, .msg-bubble del[data-f]:focus-visible { background: oklch(0.68 0.2 22 / 0.24); color: oklch(0.9 0.08 22); }
-  .tcard-hover { --r: 12px; position: fixed; z-index: 60; display: grid; gap: 6px; width: 300px; max-width: calc(100vw - 16px); padding: 12px; border-radius: var(--r);
-    background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 16px 40px -12px oklch(0 0 0 / 0.75); pointer-events: none;
-    animation: card-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
-  .tcard-hover[hidden] { display: none; }
-  .tcard-hover[data-side='top'] { transform-origin: bottom center; }
-  .tcard-hover[data-side='bottom'] { transform-origin: top center; }
-  @keyframes card-pop { from { opacity: 0; scale: 0.97; } }
-  .tcard-hover p { margin: 0; }
-  .tpill-mini { display: inline-flex; align-self: start; justify-self: start; gap: 10px; padding: 3px 10px 3px 3px; background: var(--n1); }
-  .tpill-mini .trisk { height: 22px; margin-left: 0; padding-left: 0; }
-  .tcard-hover-does { color: var(--fg); font-size: 13.5px; line-height: 1.45; }
-  .tcard-hover-meta { color: var(--fg-3); font-size: 12.5px; line-height: 1.4; }
-  @supports (corner-shape: superellipse(2)) { .tcard-hover { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
-  /* its row in Removed lights up while the card shows */
-  .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px oklch(0.68 0.2 22 / 0.35); }
+  /* ---- Glass look: the reply's Liquid Glass buttons sit like the plain ones */
+  .glass-host { display: inline-flex; }
+  .glass-icon { display: inline-grid; place-items: center; }
+  .glass-icon svg { width: 14px; height: 14px; }
+  .split-glass { gap: 6px; height: auto; border: 0; background: none; box-shadow: none; }
+  .split-claude, .glass-icon .split-claude { color: #d97757; }
 
   /* ---- Pills without borders: a fill alone, a shade lighter on hover and when open */
   .tdet, .tpill, .trows-kept .tpill { box-shadow: none; }
@@ -1121,21 +1107,21 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .tpill-name { --r: 8px; }
   .split-menu { --r: 12px; }           /* padding 4 */
   .split-item, .split-menu .glide { --r: 8px; }
-  .banner-switch, body:has(.chat) .look-switch { --r: 10px; }   /* padding 4 */
-  .banner-switch button, body:has(.chat) .look-switch a { --r: 6px; }
+  body:has(.chat) .look-switch { --r: 10px; }   /* padding 4 */
+  body:has(.chat) .look-switch a { --r: 6px; }
   .msg-bubble { --r: 18px; }
   .send, .tdet-raw, .fold-count, .param { --r: 6px; }
   .chat-chip, .fold > summary, .pitch-copy, .pitch-btn-sm, .pitch-btn-md, .split { --r: 8px; }
   .pitch-btn { --r: 12px; }
   :is(.composer-card, .composer-send, .snippet, .snippet-copy, .tdet, .tpill, .tpill-name, .split-menu, .split-item, .split-menu .glide,
-    .banner-switch, .banner-switch button, body:has(.chat) .look-switch, body:has(.chat) .look-switch a, .msg-bubble, .send, .tdet-raw,
+    body:has(.chat) .look-switch, body:has(.chat) .look-switch a, .msg-bubble, .send, .tdet-raw,
     .fold-count, .param, .chat-chip, .fold > summary, .pitch-copy, .pitch-btn, .split) { border-radius: var(--r); }
   /* the split button's halves follow its inside edge (8px outside, 1px border: 7px) */
   .split-main { border-radius: 7px 0 0 7px; }
   .split-more { border-radius: 0 7px 7px 0; }
   @supports (corner-shape: superellipse(2)) {
     :is(.composer-card, .composer-send, .snippet, .snippet-copy, .tdet, .tpill, .tpill-name, .split-menu, .split-item, .split-menu .glide,
-      .banner-switch, .banner-switch button, body:has(.chat) .look-switch, body:has(.chat) .look-switch a, .msg-bubble, .send, .tdet-raw,
+      body:has(.chat) .look-switch, body:has(.chat) .look-switch a, .msg-bubble, .send, .tdet-raw,
       .fold-count, .param, .chat-chip, .fold > summary, .pitch-copy, .pitch-btn, .split) { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); }
     .split-main { border-radius: calc(7px * 1.6) 0 0 calc(7px * 1.6); corner-shape: superellipse(1.78); }
     .split-more { border-radius: 0 calc(7px * 1.6) calc(7px * 1.6) 0; corner-shape: superellipse(1.78); }
