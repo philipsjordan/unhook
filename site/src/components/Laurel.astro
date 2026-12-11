@@ -1,0 +1,58 @@
+---
+// A small line over a bold one, between two laurel branches (from the Spacemark site's laurels). Above the
+// headline. Only for things that are true: a "Featured on" laurel belongs here once Unhook is actually listed.
+interface Props {
+  small: string;
+  big: string;
+  href?: string;
+}
+const { small, big, href } = Astro.props;
+
+// One laurel branch in the award style: no visible stem, pointed leaves in pairs along a C-shaped curve, big at
+// the base and smaller towards the tip, one leaf closing the top. The right branch is the left one mirrored.
+const W = 40, H = 84;
+const P = [[38, 80], [2, 80], [-5, 30], [20, 4]];
+const at = (t: number) => {
+  const u = 1 - t;
+  const c = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  const d = [-3 * u * u, 3 * u * u - 6 * u * t, 6 * u * t - 3 * t * t, 3 * t * t];
+  const p = (k: 0 | 1, w: number[]) => w.reduce((s, wi, i) => s + wi * P[i][k], 0);
+  return { x: p(0, c), y: p(1, c), a: (Math.atan2(p(1, d), p(0, d)) * 180) / Math.PI };
+};
+const leaf = (L: number) => { const w = L * 0.38; return `M0 0Q${L * 0.45} ${-w} ${L} 0Q${L * 0.55} ${w} 0 0Z`; };
+const leaves: { x: number; y: number; rot: number; d: string }[] = [];
+[0.03, 0.13, 0.23, 0.33, 0.43, 0.53, 0.63, 0.73, 0.82].forEach((t) => {
+  const L = 14.5 * (1 - t * 0.4);
+  const o = at(t);
+  leaves.push({ x: o.x, y: o.y, rot: o.a - 40, d: leaf(L) });
+  leaves.push({ x: o.x, y: o.y, rot: o.a + 34, d: leaf(L * 0.8) });
+});
+const top = at(0.92);
+leaves.push({ x: top.x, y: top.y, rot: top.a - 8, d: leaf(10) });
+const Tag = href ? 'a' : 'span';
+---
+<Tag class="laurel" href={href}>
+  {['l', 'r'].map((side) => (
+    <svg class={`laurel-branch laurel-branch-${side}`} width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      {leaves.map((l) => (
+        <path d={l.d} transform={`translate(${l.x.toFixed(2)} ${l.y.toFixed(2)}) rotate(${l.rot.toFixed(1)})`} fill="currentColor" />
+      ))}
+    </svg>
+  ))}
+  <span class="laurel-text">
+    <span class="laurel-small">{small}</span>
+    <span class="laurel-big">{big}</span>
+  </span>
+</Tag>
+
+<style>
+  .laurel { display: inline-grid; grid-template-columns: auto auto auto; align-items: center; gap: 7px; color: oklch(1 0 0 / 0.42); text-decoration: none; transition: color 0.2s; }
+  a.laurel:hover { color: oklch(1 0 0 / 0.75); }
+  .laurel-branch { overflow: visible; width: 19px; height: 40px; }
+  .laurel-branch-l { order: 0; }
+  .laurel-text { order: 1; display: grid; justify-items: center; line-height: 1; white-space: nowrap; }
+  .laurel-branch-r { order: 2; scale: -1 1; }
+  .laurel-small { font-size: 11px; font-weight: 500; letter-spacing: -0.01em; }
+  .laurel-big { margin-top: 3px; font-family: 'JetBrains Mono', var(--mono); font-size: 15px; font-weight: 700; letter-spacing: -0.04em; color: oklch(1 0 0 / 0.7); transition: color 0.2s; }
+  a.laurel:hover .laurel-big { color: #fff; }
+</style>
