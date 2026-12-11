@@ -38,8 +38,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   <div class="chat" id="chat" data-empty>
     <div class="chat-intro">
       <Laurel small="Removes trackers from" big={`${platforms.length} platforms`} href="/platforms" />
-      <h1>Every link has a hook in it</h1>
-      <p>Paste a link to see what it says about you, and get it back clean. Nothing leaves your browser.</p>
+      <!-- "link" sits in a chip with the link icon, like a link you'd paste -->
+      <h1>Every <span class="h-link"><Icon name="link" size={22} />link</span> has a hook in it</h1>
+      <p>Apps slip tags into the links you share that tell them who you are. Paste one to see every tag and get it back clean, right in your browser.</p>
     </div>
 
     <ol class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></ol>
@@ -880,6 +881,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .chat-intro { display: grid; gap: 10px; margin-bottom: clamp(40px, 9vh, 88px); text-align: center; }
   .chat-intro .laurel { justify-self: center; margin-bottom: 10px; }
   /* "hook", highlighted like a tracker, gets struck through a moment after the page opens */
+  .h-link { --r: 0.26em; display: inline-flex; align-items: center; gap: 0.16em; margin: 0 0.04em; padding: 0.02em 0.22em 0.04em 0.16em; border-radius: var(--r); background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 4px 14px -6px oklch(0 0 0 / 0.6); vertical-align: 0.04em; line-height: 1.05; }
+  .h-link svg { flex: none; width: 0.62em; height: 0.62em; color: var(--fg-2); }
+  @supports (corner-shape: superellipse(2)) { .h-link { border-radius: calc(var(--r) * 1.6); corner-shape: superellipse(1.78); } }
   .chat-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
   .chat-intro p { margin: 0 auto; max-width: 46ch; color: var(--fg-2); font-size: 15px; line-height: 1.55; text-wrap: balance; }
   .chat:not([data-empty]) .chat-intro { display: none; }
