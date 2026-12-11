@@ -203,7 +203,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
 
   // ---- The link in a systm Snippet: scanned while it loads, then the clean link with its copy button inside
-  function snippet(into: HTMLElement, d: NonNullable<ReturnType<typeof cleaner.dissect>>) {
+  function snippet(into: HTMLElement, d: NonNullable<ReturnType<typeof cleaner.dissect>>, found: Finding[]) {
     const box = el('div', 'snippet');
     box.dataset.state = 'scanning';
     const mark = el('span', 'snippet-mark');
@@ -211,6 +211,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     const code = el('code', 'snippet-code');
     const parts = pieces(d).map((p) => {
       const s = el('span', p.role === 'removed' ? 'cut' : p.role === 'added' ? 'add' : '', p.text);
+      if (p.finding !== undefined && found[p.finding]) s.dataset.sev = found[p.finding].info.severity;
       code.append(s);
       return s;
     });
@@ -363,6 +364,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   function row(f: Finding, i: number, raw: string) {
     const li = el('li', 'trow');
     li.style.setProperty('--i', String(i));
+    li.dataset.sev = f.info.severity;
     const det = el('details', 'tdet');
     const pill = el('summary', 'tpill');
     const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
@@ -654,7 +656,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       return finish();
     }
 
-    const snip = snippet(li, d);
+    const snip = snippet(li, d, found);
     await snip.scan(found.length ? 620 : 420);
     await snip.clean();
     if (!d.hops.length && found.length) {
@@ -662,6 +664,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         if (p.role !== 'removed') return el('span', p.role === 'added' ? 'added' : '', p.text);
         const del = el('del', '', p.text);
         del.dataset.f = String(p.finding);
+        if (p.finding !== undefined && found[p.finding]) del.dataset.sev = found[p.finding].info.severity;
         return del;
       }));
     }
@@ -797,7 +800,13 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   @keyframes msg-in { from { opacity: 0; translate: 0 6px; } }
   .msg-user { align-items: flex-end; scroll-margin-top: 84px; }
   .msg-bubble { max-width: 84%; padding: 8px 12px; border-radius: 16px; background: var(--n3); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
-  .msg-bubble del { color: oklch(0.78 0.11 22); text-decoration: line-through 1.5px oklch(0.68 0.2 22 / 0.8); background: oklch(0.68 0.2 22 / 0.1); border-radius: 3px; animation: strike 0.5s ease-out both; }
+  /* the highlighter, colour-coded by risk: grey for low, orange for medium, red for high */
+  [data-sev] { --hl-ink: oklch(0.8 0.11 22); --hl-bg: oklch(0.68 0.2 22 / 0.12); --hl-line: oklch(0.68 0.2 22 / 0.8); --hl-hot: oklch(0.68 0.2 22 / 0.28); }
+  [data-sev='medium'] { --hl-ink: oklch(0.84 0.12 58); --hl-bg: oklch(0.75 0.16 58 / 0.12); --hl-line: oklch(0.75 0.16 58 / 0.8); --hl-hot: oklch(0.75 0.16 58 / 0.28); }
+  [data-sev='low'] { --hl-ink: oklch(0.74 0 0); --hl-bg: oklch(1 0 0 / 0.07); --hl-line: oklch(1 0 0 / 0.45); --hl-hot: oklch(1 0 0 / 0.16); }
+  .msg-bubble del { --hl-ink: oklch(0.8 0.11 22); color: var(--hl-ink); text-decoration: line-through 1.5px var(--hl-line, oklch(0.68 0.2 22 / 0.8)); background: var(--hl-bg, oklch(0.68 0.2 22 / 0.12)); border-radius: 3px; animation: strike 0.5s ease-out both; }
+  .msg-bubble del[data-sev='medium'] { --hl-ink: oklch(0.84 0.12 58); }
+  .msg-bubble del[data-sev='low'] { --hl-ink: oklch(0.74 0 0); }
   .msg-bubble .added { color: oklch(0.8 0.13 152); }
   @keyframes strike { from { text-decoration-color: transparent; background: transparent; } }
   .msg-meta { display: flex; justify-content: flex-end; height: 28px; margin-top: 2px; transition: height 0.25s, opacity 0.25s; }
@@ -870,7 +879,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .snippet-code { flex: 1; min-width: 0; padding: 4px 0; font-family: var(--mono); font-size: 13.5px; line-height: 1.55; color: var(--fg); overflow-wrap: anywhere; }
   .snippet[data-state='scanning'] .snippet-code { color: var(--fg-2); }
   .snippet-code .cut { transition: color 0.2s, background-color 0.2s; border-radius: 3px; }
-  .snippet-code .cut.found { color: oklch(0.84 0.12 22); background: oklch(0.68 0.2 22 / 0.18); box-shadow: 0 0 12px oklch(0.68 0.2 22 / 0.25); }
+  .snippet-code .cut.found { color: var(--hl-ink); background: var(--hl-bg); box-shadow: 0 0 12px var(--hl-hot); }
   .snippet-code .cut.falling { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; opacity: 0; translate: 0 -6px; filter: blur(2px); transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s, translate 0.3s, filter 0.3s; }
   .snippet-code .cut.gone { display: none; }
   .snippet-code .add { display: none; }
@@ -943,7 +952,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .trisk[data-level='1'] svg path:nth-child(n + 2),
   .trisk[data-level='2'] svg path:nth-child(3) { opacity: 0.25; }
   .trisk.risk-high { color: oklch(0.78 0.15 22); }
-  .trisk.risk-medium { color: oklch(0.85 0.12 80); }
+  .trisk.risk-medium { color: oklch(0.82 0.14 58); }
   @media (max-width: 600px) {
   }
 
@@ -1102,7 +1111,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 
   /* ---- Struck-out trackers in your message: hover or tap for the card */
   .msg-bubble del[data-f] { cursor: help; outline: none; transition: background-color 0.15s, color 0.15s; }
-  .msg-bubble del[data-f]:hover, .msg-bubble del.hot, .msg-bubble del[data-f]:focus-visible { background: oklch(0.68 0.2 22 / 0.24); color: oklch(0.9 0.08 22); }
+  .msg-bubble del[data-f]:hover, .msg-bubble del.hot, .msg-bubble del[data-f]:focus-visible { background: var(--hl-hot); color: #fff; }
   .tcard-hover { --r: 12px; position: fixed; z-index: 60; display: grid; gap: 6px; width: 300px; max-width: calc(100vw - 16px); padding: 12px; border-radius: var(--r);
     background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 16px 40px -12px oklch(0 0 0 / 0.75); pointer-events: none;
     animation: card-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -1117,7 +1126,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .tcard-hover-meta { color: var(--fg-3); font-size: 12.5px; line-height: 1.4; }
   @supports (corner-shape: superellipse(2)) { .tcard-hover { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
   /* its row in Removed lights up while the card shows */
-  .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px oklch(0.68 0.2 22 / 0.35); }
+  .trow.linked .tdet { background: var(--n3); box-shadow: inset 0 0 0 1px var(--hl-line); }
 
   .tpill-mini .tpill-name { max-width: none; }
 
