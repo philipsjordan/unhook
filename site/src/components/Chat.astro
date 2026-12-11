@@ -70,7 +70,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
         {rows.map((row, i) => (
           <div class={`chat-works-row ${i ? 'reverse' : ''}`}>
             <ul class="chat-works-track" aria-label={i ? 'More sites and tools' : 'Sites, apps and ad tools'}>
-              {[0, 1].map((copy) => row.map((pl) => (
+              {/* four copies: half the track (two copies, ~1100px) is wider than most windows, so the loop never shows a gap */}
+              {[0, 1, 2, 3].map((copy) => row.map((pl) => (
                 <li class="wtile" style={`--tile:${pl.tile}; --ink:${pl.ink}`} data-name={pl.name} aria-hidden={copy ? 'true' : undefined} title={pl.name}>
                   {pl.logo ? <Logo path={pl.logo} size={15} /> : <b>{pl.name[0]}</b>}
                   <span class="visually-hidden">{pl.name}</span>
@@ -1062,15 +1063,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .turn-divider { height: 1px; margin: 10px 0; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); animation: msg-in 0.3s both; }
 
 
-  /* ---- The platforms strip: two rows of brand-coloured app-icon tiles drifting in opposite directions, pinned to
-     the bottom of the empty page and faded at the sides. Muted until you hover; a tile's name shows in the label. */
-  .chat-works { position: fixed; left: 50%; bottom: 22px; z-index: 1; display: grid; justify-items: center; gap: 12px; width: min(720px, 100% - 2 * var(--gutter)); translate: -50% 0; }
+  /* ---- The platforms strip: two rows of brand-coloured app-icon tiles drifting in opposite directions, the full
+     width of the window, pinned to the bottom of the empty page and faded at the sides. Muted until you hover; a tile's name shows in the label. */
+  .chat-works { position: fixed; left: 0; right: 0; bottom: 22px; z-index: 1; display: grid; justify-items: center; gap: 12px; }
   .chat:not([data-empty]) .chat-works { display: none; }
   .chat-works-label { margin: 0 0 2px; min-height: 18px; font-size: 12.5px; color: var(--fg-3); transition: color 0.15s; }
   .chat-works:hover .chat-works-label { color: var(--fg-2); }
-  .chat-works-row { width: 100%; overflow: hidden; padding: 4px 0; mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
-  .chat-works-track { display: flex; gap: 10px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 90s linear infinite; }
-  .chat-works-row.reverse .chat-works-track { animation-direction: reverse; animation-duration: 100s; }
+  .chat-works-row { width: 100%; overflow: hidden; padding: 4px 0; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .chat-works-track { display: flex; gap: 10px; width: max-content; margin: 0; padding: 0; list-style: none; animation: works 150s linear infinite; }
+  .chat-works-row.reverse .chat-works-track { animation-direction: reverse; animation-duration: 170s; }
   .chat-works:hover .chat-works-track { animation-play-state: paused; }
   @keyframes works { to { transform: translateX(calc(-50% - 5px)); } }
   .wtile { --r: 9px; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r); background: var(--tile); color: var(--ink);
