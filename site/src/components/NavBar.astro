@@ -94,8 +94,12 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
 </header>
 
 <script>
+  import { glide } from '../lib/glide.ts';
   // click/tap to open (hover and focus open it in CSS); Escape or a click elsewhere closes it
   document.querySelectorAll<HTMLElement>('[data-menu]').forEach((menu) => {
+    // one highlight glides between the platforms under the pointer (systm's glide)
+    const panel = menu.querySelector<HTMLElement>('.menu-panel');
+    if (panel) glide(panel, '.menu-grid a, .menu-all');
     const trigger = menu.querySelector<HTMLButtonElement>('.menu-trigger')!;
     const set = (open: boolean) => {
       menu.toggleAttribute('data-open', open);
@@ -140,6 +144,13 @@ const glass = path === '/glass'; // the glass look uses Liquid Glass buttons
   .menu-grid-2 { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
   .menu-grid a { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: var(--fg); text-decoration: none; white-space: nowrap; transition: background-color 0.12s; }
   .menu-grid a:hover { background: oklch(1 0 0 / 0.06); }
+  /* with the glide running, the items don't light up themselves: the highlight slides between them */
+  [data-glide] .menu-grid a:hover { background: none; }
+  .menu-grid a, .menu-all { position: relative; z-index: 1; }
+  .glide { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 10px; background: oklch(1 0 0 / 0.07); opacity: 0; pointer-events: none;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s cubic-bezier(0.16, 1, 0.3, 1), height 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.12s ease; }
+  @supports (corner-shape: superellipse(2)) { .menu-panel .glide { border-radius: 16px; corner-shape: superellipse(1.78); } }
+  @media (prefers-reduced-motion: reduce) { .glide { transition: opacity 0.12s linear; } }
   .tile { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--tile); color: var(--ink); flex: none; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1); }
   .tile b { font-size: 12px; font-weight: 700; }
   .menu-all { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0 10px; padding: 9px 0; font-size: 14px; color: var(--fg-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }

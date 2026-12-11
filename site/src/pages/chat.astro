@@ -76,6 +76,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   import { pieces } from '../lib/segments.ts';
   import { findings, summary, explainKept, type Finding } from '../lib/explain.ts';
   import { agents } from '../lib/agents.ts';
+  import { glide } from '../lib/glide.ts';
 
   const chat = document.getElementById('chat')!;
   const log = document.getElementById('chat-log')!;
@@ -252,10 +253,26 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
 
   // One row per tracker: a dark pill with the tracker's name in a chip and what it does beside it; the risk to
   // the right, outside the pill.
-  function row(f: Finding, i: number) {
+  // What each level of risk means for the person sharing the link
+  const why = {
+    high: 'It points back to a person: your account, or the device you shared from. Whoever reads it can tell the link came from you, and connect you to everyone who opens it.',
+    medium: 'It doesn’t name you, but it adds to a profile: where the link came from and how it travels, collected each time someone opens it.',
+    low: 'Bookkeeping for the site or its ads. Harmless on its own, but it makes the link longer and adds to what gets collected about you.',
+  };
+  const without = {
+    param: 'The page opens exactly the same.',
+    fragment: 'The page opens the same; it just doesn’t jump to and highlight the quoted text.',
+    path: 'The same product page, at its short address.',
+    redirect: 'The link goes straight to the page, without passing through the redirect first.',
+  };
+
+  // One row per tracker: a pill with the tracker's name in a chip, what it does and the risk. Click it and it
+  // opens to say what was in your link, what the tracker is, why it matters and what changes without it.
+  function row(f: Finding, i: number, raw: string) {
     const li = el('li', 'trow');
     li.style.setProperty('--i', String(i));
-    const pill = el('div', 'tpill');
+    const det = el('details', 'tdet');
+    const pill = el('summary', 'tpill');
     const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
     pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
     // Moji's signal bars: one, two or three lit for low, medium, high; the rest stay faint
@@ -268,10 +285,28 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     bars.setAttribute('height', '14');
     risk.append(bars, sevLabel[f.info.severity]);
     risk.setAttribute('aria-label', `${sevLabel[f.info.severity]} risk`);
-    pill.append(risk);
-    li.append(pill);
+    const chev = icon('chevron-s');
+    chev.classList.add('tpill-chev');
+    pill.append(risk, chev);
+
+    const body = el('dl', 'tdet-body');
+    const fact = (term: string, value: Node | string) => {
+      const d = el('div');
+      const dd = el('dd');
+      dd.append(value);
+      d.append(el('dt', '', term), dd);
+      body.append(d);
+    };
+    if (raw) fact('In your link', el('code', 'tdet-raw', raw));
+    const name = f.kind === 'redirect' ? `A redirect through ${f.label}` : f.info.what.replace(/\.$/, '');
+    fact('What it is', f.info.owner && f.info.owner !== 'Unknown' ? `${name}, added by ${f.info.owner}.` : `${name}.`);
+    fact('Why it matters', why[f.info.severity]);
+    fact('Without it', without[f.kind]);
+    det.append(pill, body);
+    li.append(det);
     return li;
   }
+
 
   // ---- The Download banner, in a few versions to compare (switch them with "Banner A B C D" on the page)
   // "Get Unhook" continues the chat with the ways to install it (a plain link still works with ⌘-click)
@@ -355,6 +390,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       return item;
     });
     split.append(main, el('span', 'split-div'), more, menu);
+    const g = glide(menu, '.split-item');
 
     let closing = 0;
     const isOpen = () => !menu.hidden && !menu.classList.contains('closing');
@@ -363,6 +399,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       if (!isOpen()) return;
       more.setAttribute('aria-expanded', 'false');
       menu.classList.add('closing');
+      g.reset();
       closing = window.setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); }, 100);
       if (refocus) more.focus();
     };
@@ -561,7 +598,9 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       const owners = [...new Set(found.map((f) => f.info.owner))];
       const body = fold(li, 'Removed', found.length, owners.slice(0, 3).join(', '), true);
       const list = el('ul', 'trows');
-      found.forEach((f, i) => list.append(row(f, i)));
+      // the exact text each tracker had in the link, for its "In your link" line
+      const raws = found.map((_, k) => pieces(d).filter((q) => q.finding === k).map((q) => q.text).join('').replace(/^[?&#]/, ''));
+      found.forEach((f, i) => list.append(row(f, i, f.kind === 'redirect' ? '' : raws[i])));
       body.append(list);
     }
     const kept = d.keptParams.filter((p) => p.name);
@@ -629,10 +668,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   }
   .composer-card input { flex: 1; min-width: 0; height: 36px; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; }
   .composer-card input::placeholder { color: var(--fg-3); }
-  .composer-send { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: var(--n12); color: var(--n1); cursor: pointer; transition: opacity 0.15s, transform 0.15s; }
+  .composer-send { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--n12); color: var(--n1); cursor: pointer; transition: opacity 0.15s, background-color 0.12s, scale 0.12s; }
+  .composer-send:not(:disabled):hover { background: color-mix(in oklch, var(--n12) 86%, var(--n1)); }
   .composer-send svg { rotate: -90deg; }
   .composer-send:disabled { opacity: 0.25; cursor: default; }
-  .composer-send:not(:disabled):active { transform: scale(0.94); }
+  .composer-send:not(:disabled):active { scale: 0.97; }
   /* the examples, under the composer, only while the page is empty */
   .chat-try { display: grid; justify-items: center; gap: 10px; margin-top: 22px; }
   .chat:not([data-empty]) .chat-try { display: none; }
@@ -745,11 +785,11 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* ---- Folds (systm Accordion, plain): a quiet row with a chevron; the content opens smoothly */
   .chat { interpolate-size: allow-keywords; }
   .fold { animation: msg-in 0.3s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .fold summary { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; color: var(--fg-2); font-size: 13.5px; font-weight: 500; list-style: none; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
-  .fold summary::-webkit-details-marker { display: none; }
-  .fold summary:hover { background: oklch(1 0 0 / 0.05); color: var(--fg); }
-  .fold summary svg { color: var(--fg-3); rotate: -90deg; transition: rotate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .fold[open] summary svg { rotate: 0deg; }
+  .fold > summary { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; color: var(--fg-2); font-size: 13.5px; font-weight: 500; list-style: none; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary:hover { background: oklch(1 0 0 / 0.05); color: var(--fg); }
+  .fold > summary svg { color: var(--fg-3); rotate: -90deg; transition: rotate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .fold[open] > summary svg { rotate: 0deg; }
   .fold-title { color: var(--fg); }
   .fold-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--n3); color: var(--fg-2); font-size: 11.5px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
   .fold-hint { overflow: hidden; color: var(--fg-3); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
@@ -763,7 +803,26 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .trow { display: flex; animation: card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
   @keyframes card-in { from { opacity: 0; translate: 0 4px; } }
   .tpill { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); }
-  @supports (corner-shape: superellipse(2)) { .tpill { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
+  @supports (corner-shape: superellipse(2)) { .tpill, .tdet { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
+  /* a tracker's pill opens: the details element is the box, its summary the pill row, the facts under it */
+  .tdet { flex: 1; min-width: 0; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s, background-color 0.2s; }
+  .tdet:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tdet[open] { background: oklch(0.205 0 0); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tdet > .tpill { background: none; box-shadow: none; list-style: none; cursor: pointer; }
+  .tdet > .tpill::-webkit-details-marker { display: none; }
+  .tdet > .tpill:focus-visible { outline: 2px solid oklch(0.6 0.19 262); outline-offset: -2px; border-radius: inherit; }
+  .tpill-chev { flex: none; align-self: center; margin: 0 -4px 0 -2px; color: var(--fg-3); rotate: -90deg; transition: rotate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tdet[open] .tpill-chev { rotate: 0deg; }
+  .tdet::details-content { block-size: 0; overflow: clip; transition: block-size 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.28s allow-discrete; }
+  .tdet[open]::details-content { block-size: auto; }
+  .tdet-body { display: grid; gap: 8px; margin: 0; padding: 6px 14px 14px 14px; border-top: 1px solid var(--line); margin-top: 2px; padding-top: 12px; }
+  .tdet-body div { display: grid; grid-template-columns: 112px 1fr; gap: 12px; }
+  .tdet-body dt { color: var(--fg-3); font-size: 12.5px; line-height: 20px; }
+  .tdet-body dd { margin: 0; color: var(--fg-2); font-size: 13.5px; line-height: 20px; text-wrap: pretty; }
+  .tdet-raw { padding: 1px 6px; border-radius: 6px; background: oklch(0.68 0.2 22 / 0.12); color: oklch(0.82 0.12 22); font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  @media (max-width: 600px) {
+    .tdet-body div { grid-template-columns: 1fr; gap: 2px; }
+  }
   .tpill-name { flex: none; max-width: 45%; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tpill-does { flex: 1; min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
   /* the risk: a dot and a word, coloured by how bad it is */
@@ -791,20 +850,29 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .pitch p { margin: 0; }
   .pitch-title { color: #fff; font-family: var(--display); font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
   .pitch-sub { color: var(--fg-2); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
-  .pitch-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 12px; background: var(--n12); color: var(--n1); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 0.15s, transform 0.15s; }
-  .pitch-btn:hover { background: #fff; }
-  .pitch-btn:active { transform: scale(0.98); }
+  /* ---- Buttons, as systm's Button: md 32px with 8px corners, lg 40px with 12px; medium 13–15px text; a press
+     shrinks it to 97%. Primary is the inverse colour, secondary a surface with a border that steps up a shade. */
+  .pitch-btn, .pitch-copy, .split { --_bg: var(--n12); --_hover: color-mix(in oklch, var(--n12) 86%, var(--n1)); --_press: color-mix(in oklch, var(--n12) 78%, var(--n1)); }
+  .pitch-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 15px 0 14px; border-radius: 12px; background: var(--_bg); color: var(--n1); font-size: 15px; font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.12s, scale 0.12s; }
+  .pitch-btn:hover { background: var(--_hover); }
+  .pitch-btn:active { background: var(--_press); scale: 0.97; }
   .pitch-btn svg { width: 16px; height: 16px; }
-  .pitch-btn-sm { height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; gap: 7px; }
-  .pitch-btn-sm svg { width: 14px; height: 14px; }
+  .pitch-btn-sm, .pitch-btn-md { height: 32px; gap: 6px; padding: 0 12px 0 11px; border-radius: 8px; font-size: 13px; }
+  .pitch-btn-sm svg, .pitch-btn-md svg { width: 14px; height: 14px; }
+  .pitch-copy { --_bg: var(--n3); --_hover: var(--n5); --_press: var(--n6); display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px 0 11px; border: 1px solid var(--n6); border-radius: 8px; background: var(--_bg); box-shadow: 0 1px 2px oklch(0 0 0 / 0.3); color: var(--fg); font: inherit; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 0.12s, scale 0.12s; }
+  .pitch-copy:hover { background: var(--_hover); }
+  .pitch-copy:active { background: var(--_press); scale: 0.97; }
+  .pitch-btn:focus-visible, .pitch-copy:focus-visible, .split-main:focus-visible, .split-more:focus-visible, .composer-send:focus-visible { outline: 2px solid oklch(0.6 0.19 262); outline-offset: 2px; }
+  @supports (corner-shape: superellipse(2)) {
+    .pitch-btn { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); }
+    .pitch-btn-sm, .pitch-btn-md, .pitch-copy, .split { border-radius: calc(8px * 1.6); corner-shape: superellipse(1.78); }
+  }
   .pitch-app { flex: none; display: block; border-radius: 22%; box-shadow: 0 4px 14px -4px oklch(0.55 0.2 285 / 0.6); }
 
   /* E: minimal. No card: one quiet line, two small buttons */
   .pitch-e { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 4px; padding: 0; border-radius: 0; background: none; box-shadow: none; corner-shape: round; }
   .pitch-e .pitch-title { font-family: var(--font); font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--fg-2); }
   .pitch-actions { display: flex; gap: 6px; }
-  .pitch-copy { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px 0 9px; border: 0; border-radius: 9px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
-  .pitch-copy:hover { background: oklch(1 0 0 / 0.06); }
   .pitch-copy-icons { display: inline-grid; place-items: center; }
   .pitch-copy-icons > svg { grid-area: 1 / 1; }
   .pitch-copy[data-copied] .copy-copy { opacity: 0; scale: 0.6; rotate: -12deg; }
@@ -894,20 +962,23 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .get-actions { display: flex; flex-wrap: wrap; gap: 8px; animation: msg-in 0.3s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
   /* Install with Claude: a split pill (Spacemark's), dark. The menu is systm's popover. */
-  .split { position: relative; display: inline-flex; align-items: center; height: 32px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--fg); }
-  .split-main, .split-more { display: inline-flex; align-items: center; height: 100%; border: 0; background: transparent; color: inherit; font: 500 13.5px/1 var(--font); text-decoration: none; cursor: pointer; transition: background-color 0.15s; }
-  .split-main { gap: 7px; padding: 0 10px 0 10px; border-radius: 9px 0 0 9px; }
-  .split-more { justify-content: center; width: 30px; border-radius: 0 9px 9px 0; color: var(--fg-2); }
-  .split-main:hover, .split-more:hover, .split-more[aria-expanded='true'] { background: oklch(1 0 0 / 0.06); }
+  .split { position: relative; display: inline-flex; align-items: center; height: 32px; border: 1px solid var(--n6); border-radius: 8px; background: var(--n3); box-shadow: 0 1px 2px oklch(0 0 0 / 0.3); color: var(--fg); }
+  .split-main, .split-more { display: inline-flex; align-items: center; height: 100%; border: 0; background: transparent; color: inherit; font: 500 13px/1 var(--font); text-decoration: none; cursor: pointer; transition: background-color 0.12s, scale 0.12s; }
+  .split-main { gap: 6px; padding: 0 10px 0 10px; border-radius: 7px 0 0 7px; }
+  .split-more { justify-content: center; width: 28px; border-radius: 0 7px 7px 0; color: var(--fg-2); }
+  .split-main:hover, .split-more:hover, .split-more[aria-expanded='true'] { background: var(--n5); }
+  .split-main:active, .split-more:active { background: var(--n6); }
   .split-claude { color: #d97757; } /* Claude's own orange */
   .split-div { width: 1px; height: 16px; background: var(--line-2); }
-  .split-menu { position: absolute; bottom: calc(100% + 6px); left: 0; /* opens upward: the composer is docked below */ z-index: 20; min-width: 190px; padding: 4px; border-radius: 12px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 12px 32px -8px oklch(0 0 0 / 0.7); transform-origin: bottom left; animation: split-in 0.14s cubic-bezier(0.16, 1, 0.3, 1); }
+  .split-menu { position: absolute; /* relative for the glide */ bottom: calc(100% + 6px); left: 0; /* opens upward: the composer is docked below */ z-index: 20; min-width: 190px; padding: 4px; border-radius: 12px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 12px 32px -8px oklch(0 0 0 / 0.7); transform-origin: bottom left; animation: split-in 0.14s cubic-bezier(0.16, 1, 0.3, 1); }
   .split-menu[hidden] { display: none; }
   .split-menu.closing { animation: split-out 0.1s ease forwards; pointer-events: none; }
   @keyframes split-in { from { opacity: 0; scale: 0.97; } }
   @keyframes split-out { to { opacity: 0; scale: 0.98; } }
   .split-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; color: var(--fg); font-size: 13.5px; font-weight: 500; line-height: 20px; text-decoration: none; outline: none; }
-  .split-item:hover, .split-item:focus-visible { background: oklch(1 0 0 / 0.07); }
+  .split-item { position: relative; z-index: 1; }
+  .split-menu .glide { border-radius: 8px; }
+  @supports (corner-shape: superellipse(2)) { .split-menu .glide { border-radius: calc(8px * 1.6); corner-shape: superellipse(1.78); } }
   .split-item svg { flex: none; color: var(--fg-2); }
   @supports (corner-shape: superellipse(2)) {
     .split-menu { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); }
@@ -934,6 +1005,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   @media (prefers-reduced-motion: reduce) {
     .msg, .answer .w, .snippet, .trow, .fold, .pitch, .msg-bubble del, .kk-card, .get-actions, .split-menu { animation: none !important; }
     .answer[data-glint]::after, .loader-label, .loader-morph, .snippet-spin, .snippet::before, .snippet::after { animation: none !important; }
-    .fold::details-content { transition: none; }
+    .fold::details-content, .tdet::details-content { transition: none; }
   }
 </style>
