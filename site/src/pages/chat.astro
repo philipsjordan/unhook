@@ -234,15 +234,17 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     return body;
   }
 
-  // One card per tracker. On top a dark pill: the tracker's name in a chip, its risk beside it. Then what it
-  // tracks, the part that matters, and under that, small: what it's called and who reads it.
-  function card(f: Finding, i: number) {
-    const li = el('li', 'tcard');
+  // One row per tracker: a dark pill with the tracker's name in a chip and what it does beside it; the risk to
+  // the right, outside the pill.
+  function row(f: Finding, i: number) {
+    const li = el('li', 'trow');
     li.style.setProperty('--i', String(i));
     const pill = el('div', 'tpill');
-    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', `tpill-risk risk-${f.info.severity}`, `${sevLabel[f.info.severity]} risk`));
-    const what = f.kind === 'redirect' ? `Went through ${f.label} first` : f.info.what.replace(/\.$/, '');
-    li.append(pill, el('p', 'tcard-reveals', f.info.reveals), el('p', 'tcard-meta', `${what} · ${f.info.owner}`));
+    const does = f.kind === 'redirect' ? `Went through ${f.label} first. ${f.info.reveals}` : f.info.reveals;
+    pill.append(el('code', 'tpill-name', f.kind === 'path' ? 'path' : f.label), el('span', 'tpill-does', does));
+    const risk = el('span', `trisk risk-${f.info.severity}`, sevLabel[f.info.severity]);
+    risk.setAttribute('aria-label', `${sevLabel[f.info.severity]} risk`);
+    li.append(pill, risk);
     return li;
   }
 
@@ -285,18 +287,21 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     if (found.length) {
       const owners = [...new Set(found.map((f) => f.info.owner))];
       const body = fold(li, 'Removed', found.length, owners.slice(0, 3).join(', '), true);
-      const grid = el('ul', 'tcards');
-      found.forEach((f, i) => grid.append(card(f, i)));
-      body.append(grid);
+      const list = el('ul', 'trows');
+      found.forEach((f, i) => list.append(row(f, i)));
+      body.append(list);
     }
     const kept = d.keptParams.filter((p) => p.name);
     if (kept.length) {
       const body = fold(li, 'Kept', kept.length, 'the link needs these', false);
-      const ul = el('ul', 'kept');
-      kept.forEach((p) => {
-        const row = el('li');
-        row.append(el('code', 'tcard-name', p.raw.split('=')[0]), el('span', '', explainKept(trackers, d.sites, p.name)));
-        ul.append(row);
+      const ul = el('ul', 'trows trows-kept');
+      kept.forEach((p, i) => {
+        const r = el('li', 'trow');
+        r.style.setProperty('--i', String(i));
+        const pill = el('div', 'tpill');
+        pill.append(el('code', 'tpill-name', p.raw.split('=')[0]), el('span', 'tpill-does', explainKept(trackers, d.sites, p.name)));
+        r.append(pill);
+        ul.append(r);
       });
       body.append(ul);
     }
@@ -484,23 +489,26 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .fold[open]::details-content { block-size: auto; }
   .fold-body { padding: 6px 0 2px; }
 
-  /* ---- Tracker cards: small, flat, one per tracker */
-  .tcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .tcard { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 10px; border-radius: 12px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); animation: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
-  @supports (corner-shape: superellipse(2)) { .tcard { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); } }
-  @keyframes card-in { from { opacity: 0; translate: 0 6px; scale: 0.98; } }
-  /* the pill: a dark well with the name in a lighter chip, the risk beside it */
-  .tpill { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; max-width: 100%; margin-bottom: 8px; padding: 3px 12px 3px 3px; border-radius: 10px; background: var(--n1); box-shadow: inset 0 0 0 1px var(--line); }
-  .tpill-name { min-width: 0; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tpill-risk { flex: none; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; }
-  .tpill-risk.risk-high { color: oklch(0.78 0.15 22); }
-  .tpill-risk.risk-medium { color: oklch(0.85 0.12 80); }
-  .tcard p { margin: 0; }
-  /* what it tracks: the main line */
-  .tcard-reveals { color: var(--fg); font-size: 14px; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
-  /* what it's called and who reads it: small, quiet */
-  .tcard-meta { margin-top: auto !important; padding-top: 8px; color: var(--fg-3); font-size: 12.5px; line-height: 1.4; }
+  /* ---- Trackers: a list of rows. The pill (a dark well, the name in a lighter chip, what it does beside it),
+     then the risk on its own to the right. */
+  .trows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .trow { display: flex; align-items: flex-start; gap: 12px; animation: card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
+  @keyframes card-in { from { opacity: 0; translate: 0 4px; } }
+  .tpill { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); }
+  @supports (corner-shape: superellipse(2)) { .tpill { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
+  .tpill-name { flex: none; max-width: 45%; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tpill-does { min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
+  /* the risk: a dot and a word, coloured by how bad it is */
+  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; width: 72px; height: 34px; color: var(--fg-3); font-size: 12.5px; }
+  .trisk::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .trisk.risk-high { color: oklch(0.78 0.15 22); }
+  .trisk.risk-medium { color: oklch(0.85 0.12 80); }
+  @media (max-width: 600px) {
+    .trow { flex-direction: column; align-items: stretch; gap: 4px; }
+    .trisk { height: auto; width: auto; padding-left: 6px; }
+  }
 
+  .trows-kept .tpill-does { color: var(--fg-2); }
   .kept { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .kept li { display: flex; gap: 10px; align-items: baseline; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; }
   .kept .tcard-name { flex: none; color: var(--fg-2); }
@@ -520,7 +528,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .msg-bubble { max-width: 92%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .msg, .answer .w, .snippet, .tcard, .fold, .pitch, .msg-bubble del { animation: none !important; }
+    .msg, .answer .w, .snippet, .trow, .fold, .pitch, .msg-bubble del { animation: none !important; }
     .answer[data-glint]::after, .loader-label, .loader-morph, .snippet-spin, .snippet::before, .snippet::after { animation: none !important; }
     .fold::details-content { transition: none; }
   }
