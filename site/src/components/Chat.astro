@@ -9,7 +9,6 @@ import Logo from './Logo.astro';
 import AppleLogo from './AppleLogo.astro';
 import GlassSend from './glass/GlassSend.tsx';
 import GlassChip from './glass/GlassChip.tsx';
-import GlassLink from './glass/GlassLink.tsx';
 import { examples } from '../lib/data.ts';
 import { logo, platforms } from '../lib/platforms.ts';
 import { config } from '../config.ts';
@@ -69,15 +68,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
               </button>
             ))}
           </div>
-      </div>
-      <!-- Install: starts the install answer in the chat (the nav's Install does the same) -->
-      <div class="chat-install">
-        {glass ? (
-          <span data-install><GlassLink client:load href="/?install" label="Install Unhook" icon={logo('apple')} material="tinted" size="md" className="bg-white/85 text-black" /></span>
-        ) : (
-          <a class="pitch-btn pitch-btn-md" href="/?install" data-install><AppleLogo />Install Unhook</a>
-        )}
-        <span class="chat-install-note">Free and open source · macOS 14 or later</span>
       </div>
       <!-- the platforms it knows: one quiet row of grey logos and names drifting by, the full width of the window,
            pinned to the bottom, only until the first link -->
@@ -538,7 +528,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     busy = true;
     form.dataset.status = 'responding';
     setSend(true);
-    // from the empty page too (the hero's or the nav's Install): the chat starts here
+    // from the empty page too (the nav's Get Unhook): the chat starts here
     if (chat.hasAttribute('data-empty')) {
       stopDemo();
       chat.removeAttribute('data-empty');
@@ -816,8 +806,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   });
   setTimeout(demo, 900);
 
-  // Install buttons (hero, nav, anywhere marked data-install) start the install answer here instead of leaving;
-  // from another page the nav's Install comes to /?install, which starts it on arrival
+  // Get Unhook buttons (the nav's, anywhere marked data-install) start the install answer here instead of leaving;
+  // from another page the nav's comes to /?install, which starts it on arrival
   document.addEventListener('click', (e) => {
     const me = e as MouseEvent;
     if (me.metaKey || me.ctrlKey || me.shiftKey || me.button !== 0) return;
@@ -1205,12 +1195,6 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* ---- Between one link's conversation and the next: a hairline that fades at its ends */
   .turn-divider { height: 1px; margin: 10px 0; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); animation: msg-in 0.3s both; }
 
-
-  /* ---- Install, under the examples */
-  .chat-install { display: grid; justify-items: center; gap: 8px; margin-top: 28px; }
-  .chat:not([data-empty]) .chat-install { display: none; }
-  .chat-install-note { font-size: 12.5px; color: var(--fg-3); }
-  .chat-install .pitch-btn-md { height: 36px; padding: 0 14px 0 12px; font-size: 14px; }
 
   /* ---- The platforms strip: a small label over one row of grey logos and names drifting by, the full width of the
      window, faded at its edges, pinned to the bottom of the empty page */
