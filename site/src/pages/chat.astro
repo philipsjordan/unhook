@@ -1,0 +1,429 @@
+---
+// A minimal take on the page: a chat. Paste a link in the composer, it posts as your message, and the replies
+// come in: a "Processing link" loader, then the clean link with Copy under it, then one short message per tracker
+// saying what it was and what it did. Built from systm's chat parts (Composer, UserMessage, SendStatus,
+// ThinkingLoader, Answer, CopyButton), ported to plain CSS and a small script, in systm's dark theme.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
+import AppleLogo from '../components/AppleLogo.astro';
+import { examples } from '../lib/data.ts';
+import { logo } from '../lib/platforms.ts';
+import { config } from '../config.ts';
+
+const shown = ['x', 'youtube', 'instagram', 'tiktok', 'linkedin', 'amazon', 'outlook'];
+const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => ({ ...e, label: e.id === 'outlook' ? 'Outlook' : e.label, path: logo(e.icon) }));
+---
+<Base look="chat" title="Clean a link" bare noindex>
+  <div class="chat" id="chat" data-empty>
+    <div class="chat-intro">
+      <h1>Every link has a hook in it.</h1>
+      <p>Paste one. I’ll take the trackers out and tell you what each one was doing. Nothing leaves your browser.</p>
+    </div>
+
+    <ol class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></ol>
+
+    <div class="chat-dock">
+      <form class="composer" id="chat-form" novalidate autocomplete="off">
+        <div class="composer-card">
+          <label for="chat-input" class="visually-hidden">Link to clean</label>
+          <input id="chat-input" type="text" inputmode="url" placeholder="Paste a link…" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="send" />
+          <button class="composer-send" type="submit" aria-label="Clean this link" disabled>
+            <Icon name="arrow-right" size={16} />
+          </button>
+        </div>
+      </form>
+      <div class="chat-try">
+          <span class="chat-try-label">Or try one</span>
+          <div class="chat-chips">
+            {chips.map((c) => (
+              <button type="button" class="chat-chip" data-url={c.url}>
+                {c.path && <Logo path={c.path} size={12} />}
+                {c.label}
+              </button>
+            ))}
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- icons the script clones into replies -->
+  <template id="chat-icons">
+    <span data-i="copy"><Icon name="copy" size={14} /></span>
+    <span data-i="check"><Icon name="check" size={14} /></span>
+    <span data-i="apple"><AppleLogo /></span>
+  </template>
+  <span id="chat-download" data-url={config.downloadURL} hidden></span>
+</Base>
+
+<script>
+  import { cleaner, trackers } from '../lib/data.ts';
+  import { pieces } from '../lib/segments.ts';
+  import { findings, summary, explainKept, type Finding } from '../lib/explain.ts';
+
+  const chat = document.getElementById('chat')!;
+  const log = document.getElementById('chat-log')!;
+  const form = document.getElementById('chat-form') as HTMLFormElement;
+  const input = document.getElementById('chat-input') as HTMLInputElement;
+  const send = form.querySelector<HTMLButtonElement>('.composer-send')!;
+  const icons = (document.getElementById('chat-icons') as HTMLTemplateElement).content;
+  const downloadURL = document.getElementById('chat-download')!.dataset.url!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const sevLabel = { high: 'High', medium: 'Medium', low: 'Low' };
+  let busy = false;
+  let pitched = false;
+
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, still.matches ? 0 : ms));
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const icon = (name: string) => (icons.querySelector(`[data-i="${name}"]`)!.firstElementChild as Element).cloneNode(true);
+
+  // Keep the newest message in view, unless the reader has scrolled up to read something
+  function follow() {
+    const nearBottom = innerHeight + scrollY > document.documentElement.scrollHeight - 220;
+    if (nearBottom) scrollTo({ top: document.documentElement.scrollHeight, behavior: still.matches ? 'auto' : 'smooth' });
+  }
+
+  function normalise(text: string) {
+    const t = text.trim();
+    if (t && !/^[a-z][a-z0-9+.-]*:\/\//i.test(t) && /^[\w-]+(\.[\w-]+)+(\/|\?|$)/.test(t)) return 'https://' + t;
+    return t;
+  }
+
+  // ---- Your message: the grey bubble on the right, a status chip under it (systm UserMessage + SendStatus)
+  function postUser(text: string) {
+    const li = el('li', 'msg msg-user');
+    const bubble = el('div', 'msg-bubble', text);
+    const meta = el('div', 'msg-meta');
+    const chip = el('span', 'send', 'Sending');
+    chip.dataset.status = 'sending';
+    meta.append(chip);
+    li.append(bubble, meta);
+    log.append(li);
+    follow();
+    wait(160).then(() => {
+      chip.dataset.status = 'sent';
+      chip.replaceChildren(icon('check'), 'Sent');
+      return wait(1200);
+    }).then(() => li.setAttribute('data-settled', ''));
+    return bubble;
+  }
+
+  // ---- A reply on the left: no bubble, like systm's Answer
+  function reply(cls = '') {
+    const li = el('li', `msg msg-ai ${cls}`.trim());
+    log.append(li);
+    return li;
+  }
+
+  // systm ThinkingLoader: stairs and a shimmering label that says what it's doing
+  function loader(into: HTMLElement, label?: string) {
+    const l = el('span', 'loader');
+    l.setAttribute('role', 'status');
+    const stairs = el('span', 'loader-stairs');
+    stairs.append(el('i'), el('i'), el('i'));
+    l.append(stairs);
+    const text = label ? el('span', 'loader-label', label) : null;
+    if (text) l.append(text);
+    into.append(l);
+    follow();
+    return {
+      say: (s: string) => text && (text.textContent = s),
+      done: () => l.remove(),
+    };
+  }
+
+  // Words ripple in one by one, then a single glint passes over the finished text (systm Answer)
+  function words(into: HTMLElement, parts: (string | Node)[]) {
+    const p = el('p', 'answer');
+    let w = 0;
+    for (const part of parts) {
+      if (typeof part !== 'string') {
+        const wrap = el('span', 'w');
+        wrap.style.setProperty('--w', String(w++));
+        wrap.append(part);
+        p.append(wrap, ' ');
+        continue;
+      }
+      for (const word of part.split(/\s+/).filter(Boolean)) {
+        const s = el('span', 'w', word);
+        s.style.setProperty('--w', String(w++));
+        p.append(s, ' ');
+      }
+    }
+    into.append(p);
+    const total = still.matches ? 0 : w * 12 + 240;
+    setTimeout(() => p.setAttribute('data-glint', ''), total);
+    follow();
+    return wait(w * 12 + 60);
+  }
+
+  // The clean link in a card, Copy underneath (systm CopyButton: the icon turns into a drawn check)
+  function linkCard(into: HTMLElement, url: string) {
+    const card = el('div', 'linkcard');
+    const code = el('code', 'linkcard-url', url);
+    card.append(code);
+    const actions = el('div', 'actions');
+    const copy = el('button', 'copy');
+    copy.type = 'button';
+    const ic = el('span', 'copy-icons');
+    const c1 = icon('copy') as Element; c1.classList.add('copy-copy');
+    const c2 = icon('check') as Element; c2.classList.add('copy-check');
+    c2.querySelectorAll('path, polyline').forEach((n) => n.setAttribute('pathLength', '1'));
+    ic.append(c1, c2);
+    const label = el('span', 'copy-label', 'Copy link');
+    copy.append(ic, label);
+    let t = 0;
+    copy.addEventListener('click', async () => {
+      if (!(await clip(url))) { label.textContent = 'Couldn’t copy'; return; }
+      copy.setAttribute('data-copied', '');
+      label.textContent = 'Copied';
+      clearTimeout(t);
+      t = window.setTimeout(() => { copy.removeAttribute('data-copied'); label.textContent = 'Copy link'; }, 1800);
+    });
+    actions.append(copy);
+    into.append(card, actions);
+    follow();
+  }
+
+  async function clip(text: string) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const t = el('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+    }
+  }
+
+  // One message per tracker: its name, what it is, who owns it and how bad; then what it gave away
+  function trackerMessage(f: Finding) {
+    const li = reply('msg-tracker');
+    const head: (string | Node)[] = [];
+    if (f.kind === 'redirect') head.push('It went through', el('strong', '', f.label), 'first, so I unwrapped it.');
+    else if (f.kind === 'path') head.push(el('strong', '', 'The product name and click path'), 'in the address.');
+    else head.push(el('code', 'param', f.label), el('strong', '', f.info.what));
+    const tag = el('span', 'tag');
+    tag.append(el('span', 'tag-owner', f.info.owner), el('span', `sev sev-${f.info.severity}`, sevLabel[f.info.severity]));
+    return { li, run: async () => {
+      await words(li, [...head, ...f.info.reveals.split(' ')]);
+      li.append(tag);
+      tag.classList.add('in');
+      follow();
+    } };
+  }
+
+  async function handle(raw: string) {
+    if (busy || !raw.trim()) return;
+    busy = true;
+    form.dataset.status = 'responding';
+    send.disabled = true;
+    chat.removeAttribute('data-empty');
+    input.value = '';
+    const bubble = postUser(raw.trim());
+    // the real work, timed: it takes a fraction of a millisecond
+    const t0 = performance.now();
+    const d = cleaner.dissect(normalise(raw));
+    const found = d ? findings(trackers, d) : [];
+    const ms = performance.now() - t0;
+    const took = ms < 0.1 ? 'under 0.1 ms' : `${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms`;
+    await wait(140);
+
+    const r = reply();
+    const l = loader(r, 'Processing link');
+    if (!d) {
+      await wait(300);
+      l.done();
+      await words(r, ['That doesn’t look like a web link. Paste one that starts with', el('code', 'param', 'https://')]);
+      return finish();
+    }
+    await wait(340); // just long enough to see that it happened
+    l.done();
+
+    // your message shows what came out: the trackers crossed through
+    if (!d.hops.length && found.length) {
+      bubble.replaceChildren(...pieces(d).map((p) => (p.role === 'removed' ? el('del', '', p.text) : el('span', p.role === 'added' ? 'added' : '', p.text))));
+    }
+
+    if (!found.length) {
+      await words(r, [`Checked in ${took}.`, 'Nothing to take out: this link is already clean.']);
+      linkCard(r, d.url);
+      return finish();
+    }
+    await words(r, [`Cleaned in ${took}.`, summary(found)]);
+    linkCard(r, d.url);
+
+    for (const f of found) {
+      await wait(160);
+      await trackerMessage(f).run();
+    }
+
+    const kept = d.keptParams.filter((p) => p.name);
+    if (kept.length) {
+      await wait(160);
+      const k = reply('msg-kept');
+      // "I left v and t alone", "I left a, b and c alone"
+      const names = kept.flatMap((p, i) => {
+        const item = el('span');
+        item.append(el('code', 'param', p.raw.split('=')[0]), i < kept.length - 2 ? ',' : '');
+        return i === kept.length - 2 ? [item, 'and'] : [item];
+      });
+      await words(k, ['I left', ...names, 'alone. The link needs', kept.length === 1 ? 'it:' : 'them:']);
+      const ul = el('ul', 'kept');
+      kept.forEach((p) => {
+        const row = el('li');
+        row.append(el('code', 'param', p.raw.split('=')[0]), el('span', '', explainKept(trackers, d.sites, p.name)));
+        ul.append(row);
+      });
+      k.append(ul);
+      follow();
+    }
+
+    if (!pitched) {
+      pitched = true;
+      await wait(260);
+      const p = reply('msg-pitch');
+      await words(p, ['Unhook does this for every link you copy, right in your menu bar. Free, for macOS 14 or later.']);
+      const a = el('a', 'btn btn-primary btn-sm sq');
+      a.href = downloadURL;
+      a.append(icon('apple'), 'Download for Mac');
+      p.append(a);
+      follow();
+    }
+    finish();
+  }
+
+  function finish() {
+    busy = false;
+    delete form.dataset.status;
+    send.disabled = !input.value.trim();
+    input.focus({ preventScroll: true });
+    follow();
+  }
+
+  input.addEventListener('input', () => (send.disabled = busy || !input.value.trim()));
+  form.addEventListener('submit', (e) => { e.preventDefault(); handle(input.value); });
+  input.addEventListener('paste', () => setTimeout(() => handle(input.value), 0));
+  chat.addEventListener('click', (e) => {
+    const chip = (e.target as Element).closest<HTMLElement>('.chat-chip');
+    if (chip?.dataset.url) handle(chip.dataset.url);
+  });
+  input.focus({ preventScroll: true });
+</script>
+
+<style is:global>
+  /* ---- Layout: a single centred column. Empty, the intro and composer sit in the middle; once you've posted,
+     the thread fills the page and the composer docks at the bottom. */
+  .chat { display: flex; flex-direction: column; width: min(720px, 100% - 2 * var(--gutter)); min-height: calc(100svh - 65px); margin: 0 auto; }
+  .chat[data-empty] { justify-content: center; padding-bottom: 12vh; }
+  .chat-intro { display: grid; gap: 10px; margin-bottom: 28px; text-align: center; }
+  .chat-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  .chat-intro p { margin: 0 auto; max-width: 46ch; color: var(--fg-2); font-size: 15px; line-height: 1.55; text-wrap: balance; }
+  .chat:not([data-empty]) .chat-intro { display: none; }
+  .chat-log { flex: 1; display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 40px 0 28px; list-style: none; }
+  .chat[data-empty] .chat-log { display: none; }
+  .chat-dock { position: sticky; bottom: 0; z-index: 5; padding: 12px 0 20px; background: linear-gradient(transparent, var(--bg) 22px); }
+  .chat[data-empty] .chat-dock { position: static; background: none; }
+
+  /* ---- Composer: a card in a grey tray, the examples in the tray's footer (systm Composer, framed) */
+  /* the composer is the card alone, no tray */
+  .composer { border-radius: 12px; }
+  .composer:focus-within .composer-card { box-shadow: inset 0 0 0 1px var(--line-2), var(--shadow-soft); }
+  .composer[data-status='responding'] .composer-card { box-shadow: inset 0 0 0 1px oklch(0.56 0.21 262 / 0.55), 0 0 0 3px oklch(0.56 0.21 262 / 0.16); }
+  .composer-card { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-soft); }
+  @supports (corner-shape: superellipse(2)) {
+    .composer-card { border-radius: calc(12px * 1.6); corner-shape: superellipse(1.78); }
+  }
+  .composer-card input { flex: 1; min-width: 0; height: 36px; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; }
+  .composer-card input::placeholder { color: var(--fg-3); }
+  .composer-send { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: var(--n12); color: var(--n1); cursor: pointer; transition: opacity 0.15s, transform 0.15s; }
+  .composer-send svg { rotate: -90deg; }
+  .composer-send:disabled { opacity: 0.25; cursor: default; }
+  .composer-send:not(:disabled):active { transform: scale(0.94); }
+  /* the examples, under the composer, only while the page is empty */
+  .chat-try { display: grid; justify-items: center; gap: 10px; margin-top: 22px; }
+  .chat:not([data-empty]) .chat-try { display: none; }
+  .chat-try-label { font-size: 12.5px; color: var(--fg-3); }
+  .chat-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .chat-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  .chat-chip:hover { background: var(--n4); color: var(--fg); }
+
+  /* ---- Messages */
+  .msg { display: flex; flex-direction: column; animation: msg-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes msg-in { from { opacity: 0; translate: 0 6px; } }
+  .msg-user { align-items: flex-end; }
+  .msg-bubble { max-width: 84%; padding: 8px 12px; border-radius: 16px; background: var(--n3); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
+  .msg-bubble del { color: oklch(0.78 0.11 22); text-decoration: line-through 1.5px oklch(0.68 0.2 22 / 0.8); background: oklch(0.68 0.2 22 / 0.1); border-radius: 3px; animation: strike 0.5s ease-out both; }
+  .msg-bubble .added { color: oklch(0.8 0.13 152); }
+  @keyframes strike { from { text-decoration-color: transparent; background: transparent; } }
+  .msg-meta { display: flex; justify-content: flex-end; height: 28px; margin-top: 2px; transition: height 0.25s, opacity 0.25s; }
+  .msg-user[data-settled] .msg-meta { height: 0; opacity: 0; }
+
+  /* systm SendStatus: a small chip; a fill runs across it while sending */
+  .send { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 6px; overflow: hidden; border-radius: 6px; color: var(--fg-3); font-size: 12px; }
+  .send[data-status='sending'] { background: var(--n2); color: var(--fg-2); }
+  .send[data-status='sending']::before { content: ''; position: absolute; inset: 0; background: oklch(1 0 0 / 0.06); transform-origin: left; animation: send-fill 0.42s ease-out both; }
+  @keyframes send-fill { from { transform: scaleX(0); } }
+  .send svg { width: 12px; height: 12px; }
+
+  .msg-ai { align-items: flex-start; gap: 10px; font-size: 15px; line-height: 24px; }
+  .answer { position: relative; margin: 0; color: var(--fg); text-wrap: pretty; }
+  .answer .w { display: inline-block; animation: word-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--w) * 12ms); }
+  @keyframes word-in { from { opacity: 0; translate: 0 2px; filter: blur(2px); } }
+  .answer strong { font-weight: 600; }
+  .answer[data-glint]::after {
+    content: ''; position: absolute; inset: -2px -6px; border-radius: 6px; pointer-events: none;
+    background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.07) 50%, transparent 65%) 0 0 / 300% 100% no-repeat;
+    animation: glint 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  @keyframes glint { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+  .param { padding: 1px 6px; border-radius: 6px; background: oklch(0.68 0.2 22 / 0.13); color: oklch(0.82 0.12 22); font-family: var(--mono); font-size: 13px; }
+
+  /* systm ThinkingLoader: stairs + shimmer */
+  .loader { display: inline-flex; align-items: center; gap: 8px; height: 24px; color: var(--fg-2); font-size: 14px; }
+  .loader-stairs { display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; width: 12px; height: 12px; }
+  .loader-stairs i { width: 5px; height: 2px; border-radius: 1px; background: currentColor; opacity: 0.45; animation: stair 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  .loader-stairs i:nth-child(2) { animation-delay: 0.13s; }
+  .loader-stairs i:nth-child(3) { animation-delay: 0.26s; }
+  @keyframes stair { 0%, 70%, 100% { width: 5px; opacity: 0.45; } 30% { width: 12px; opacity: 1; } }
+  .loader-label { background: linear-gradient(90deg, var(--fg-3) 0 38%, #fff 50%, var(--fg-3) 62% 100%) 0 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+
+  /* The clean link and its Copy button */
+  .linkcard { width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); animation: msg-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .linkcard-url { display: block; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
+  .linkcard-url::before { content: '✓'; margin-right: 8px; color: oklch(0.78 0.16 152); font-family: var(--font); font-weight: 700; }
+  .actions { display: flex; gap: 2px; margin: -4px 0 0 -6px; animation: msg-in 0.35s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .copy { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 7px; border: 0; border-radius: 8px; background: transparent; color: var(--fg-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  .copy:hover { background: oklch(1 0 0 / 0.07); color: var(--fg); }
+  .copy-icons { display: inline-grid; place-items: center; }
+  .copy-icons > svg { grid-area: 1 / 1; }
+  .copy-copy { transition: opacity 0.16s, scale 0.22s, rotate 0.22s; }
+  .copy[data-copied] .copy-copy { opacity: 0; scale: 0.6; rotate: -12deg; }
+  .copy-check { opacity: 0; scale: 0.8; color: oklch(0.78 0.16 152); transition: opacity 0.14s, scale 0.26s cubic-bezier(0.34, 1.4, 0.64, 1); }
+  .copy-check path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.12s; }
+  .copy[data-copied] .copy-check { opacity: 1; scale: 1; transition-delay: 0.06s; }
+  .copy[data-copied] .copy-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.08s; }
+
+  /* A tracker's message: owner and severity in a small tag under it */
+  .tag { display: inline-flex; align-items: center; gap: 8px; margin-top: -4px; font-size: 12.5px; color: var(--fg-3); }
+  .tag.in { animation: msg-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .msg-kept .kept { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .msg-kept .kept li { display: flex; gap: 10px; align-items: baseline; color: var(--fg-2); font-size: 14px; }
+  .msg-kept .param { background: var(--n3); color: var(--fg-2); }
+  .msg-pitch .btn { margin-top: 2px; }
+  .msg-pitch .btn svg { width: 14px; height: 14px; }
+
+  /* the look switcher would sit on the docked composer: up top on this page */
+  body:has(.chat) .look-switch { top: 76px; bottom: auto; }
+  @media (max-width: 760px) { body:has(.chat) .look-switch { display: none; } }
+  @media (max-width: 600px) {
+    .chat-log { padding-top: 24px; }
+    .msg-bubble { max-width: 92%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .msg, .answer .w, .linkcard, .actions, .tag.in, .msg-bubble del { animation: none !important; }
+    .answer[data-glint]::after, .loader-label, .loader-stairs i { animation: none; }
+  }
+</style>

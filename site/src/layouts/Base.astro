@@ -12,13 +12,16 @@ interface Props {
   description?: string;
   /** Which look to render: the clean Vercel/Cloudflare look (default), Liquid Glass controls on the original
    *  Raycast-like base (/glass) or systm's dark theme (/systm). */
-  look?: 'clean' | 'glass' | 'systm';
+  look?: 'clean' | 'glass' | 'systm' | 'chat';
+  /** No footer: for the chat page, which is only the conversation. */
+  bare?: boolean;
   noindex?: boolean;
 }
 const {
   title,
   look = 'clean',
   noindex = false,
+  bare = false,
   description = `${config.appName} removes tracking from every link you copy. Paste a link to see what it gives away about you.`,
 } = Astro.props;
 const pageTitle = title ? `${title} · ${config.appName}` : `${config.appName}: every link has a hook in it`;
@@ -26,7 +29,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = new URL(Astro.url.pathname, config.siteURL).href;
 ---
 <!doctype html>
-<html lang="en" data-style={look}>
+<!-- the chat page wears the systm look -->
+<html lang="en" data-style={look === 'chat' ? 'systm' : look}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,15 +54,16 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
   <main id="main">
     <slot />
   </main>
-  {['/', '/glass', '/systm'].includes(path) && (
+  {['/', '/glass', '/systm', '/chat'].includes(path) && (
     <nav class="look-switch" aria-label="Compare looks">
       <span>Look</span>
       <a href="/" aria-current={look === 'clean' ? 'page' : undefined}>Clean</a>
       <a href="/glass" aria-current={look === 'glass' ? 'page' : undefined}>Glass</a>
       <a href="/systm" aria-current={look === 'systm' ? 'page' : undefined}>systm</a>
+      <a href="/chat" aria-current={look === 'chat' ? 'page' : undefined}>Chat</a>
     </nav>
   )}
-  <footer class="footer">
+  {!bare && <footer class="footer">
     <div class="wrap footer-inner">
       <nav aria-label="Footer">
         <a href={config.githubURL}>GitHub</a>
@@ -70,6 +75,6 @@ const canonical = new URL(Astro.url.pathname, config.siteURL).href;
       </nav>
       <p>Built with systm &amp; Moji by <a href={config.authorURL}>byjordan.xyz</a></p>
     </div>
-  </footer>
+  </footer>}
 </body>
 </html>
