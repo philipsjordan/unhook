@@ -61,6 +61,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     <span data-i="apple"><AppleLogo /></span>
     <span data-i="chevron"><Icon name="chevron-down" size={14} /></span>
     <span data-i="bars"><Icon name="signal-high" size={14} /></span>
+    <span data-i="clipboard-check"><Icon name="clipboard-check" size={16} /></span>
+    <span data-i="shield"><Icon name="shield" size={16} /></span>
   </template>
   <span id="chat-download" data-url={config.downloadURL} hidden></span>
 </Base>
@@ -261,7 +263,8 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     bars.setAttribute('height', '14');
     risk.append(bars, sevLabel[f.info.severity]);
     risk.setAttribute('aria-label', `${sevLabel[f.info.severity]} risk`);
-    li.append(pill, risk);
+    pill.append(risk);
+    li.append(pill);
     return li;
   }
 
@@ -306,15 +309,42 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
       text.append(el('p', 'pitch-title', 'Do this automatically, every time you copy.'), el('p', 'pitch-sub', 'Unhook for Mac · Free · macOS 14 or later'));
       card.append(appIcon(40), text, downloadButton('pitch-btn pitch-btn-sm'));
     } else if (v === 'd') {
-      // the gesture: copy, it's clean, paste
-      const keys = el('div', 'pitch-keys');
-      const ok = el('span', 'pkey pkey-ok');
-      ok.append(icon('check'));
-      keys.append(key('⌘'), key('C'), el('span', 'pitch-arrow', '→'), ok, el('span', 'pitch-arrow', '→'), key('⌘'), key('V'));
-      text.append(el('p', 'pitch-title', 'Copy. It’s clean. Paste.'), el('p', 'pitch-sub', 'Unhook does what you just saw automatically, for every link you copy, from your menu bar. Free, for macOS 14 or later.'));
-      const row = el('div', 'pitch-row');
-      row.append(text, downloadButton());
-      card.append(keys, row);
+      // A piece of a dark Mac keyboard, fading out at the edges. Three keys are cards that say what happens:
+      // C copies, V pastes, ⌘ is the part Unhook adds. They play the gesture: ⌘C, then ⌘V.
+      const kb = el('div', 'kb');
+      kb.setAttribute('aria-hidden', 'true');
+      const dim = (label: string, w = 1, sub = '') => {
+        const k = el('span', 'kk');
+        k.style.setProperty('--w', String(w));
+        if (sub) k.append(el('i', '', sub));
+        k.append(el('b', '', label));
+        return k;
+      };
+      const keyCard = (press: string, ic: string, title: string, line: string, legend: string, w = 2.4) => {
+        const k = el('span', 'kk kk-card');
+        k.dataset.press = press;
+        k.style.setProperty('--w', String(w));
+        const top = el('span', 'kk-top');
+        top.append(icon(ic), el('em', '', legend));
+        const t = el('span', 'kk-text');
+        t.append(el('strong', '', title), ' ', line);
+        k.append(top, t);
+        return k;
+      };
+      const row = (cls: string, keys: HTMLElement[]) => {
+        const r = el('div', `kb-row ${cls}`);
+        r.append(...keys);
+        return r;
+      };
+      kb.append(
+        row('kb-r2', [dim('⇪', 1.8), ...'ASDFGHJKL'.split('').map((c) => dim(c))]),
+        row('kb-r3', [dim('⇧', 2.3), dim('Z'), dim('X'), keyCard('c', 'copy', 'Copy.', 'From any app, as always.', 'C', 2.7), keyCard('v', 'clipboard-check', 'Paste.', 'Only the link arrives.', 'V', 2.7), dim('B'), dim('N'), dim('M')]),
+        row('kb-r4', [dim('fn'), dim('⌃'), dim('⌥'), keyCard('cmd', 'shield', 'Automatic.', 'Cleaned in between, in under a millisecond.', '⌘', 3.6), dim('', 5)]),
+      );
+      text.append(el('p', 'pitch-title', 'Copy. It’s clean. Paste.'), el('p', 'pitch-sub', 'Unhook does this automatically for every link you copy, from your menu bar. Free, for macOS 14 or later.'));
+      const foot = el('div', 'pitch-row');
+      foot.append(text, downloadButton());
+      card.append(kb, foot);
     } else {
       text.append(el('p', 'pitch-title', 'Unhook does this automatically, for every link you copy.'), el('p', 'pitch-sub', 'It sits in your menu bar and cleans each link the moment you copy it. Free, for macOS 14 or later.'));
       card.append(text, downloadButton());
@@ -579,19 +609,15 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   /* ---- Trackers: a list of rows. The pill (a dark well, the name in a lighter chip, what it does beside it),
      then the risk on its own to the right. */
   .trows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .trow { position: relative; display: flex; flex-direction: column; gap: 4px; animation: card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
+  .trow { display: flex; animation: card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
   @keyframes card-in { from { opacity: 0; translate: 0 4px; } }
   .tpill { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 10px; background: var(--n2); box-shadow: inset 0 0 0 1px var(--line); }
   @supports (corner-shape: superellipse(2)) { .tpill { border-radius: calc(10px * 1.6); corner-shape: superellipse(1.78); } }
   .tpill-name { flex: none; max-width: 45%; padding: 2px 8px; border-radius: 7px; background: var(--n4); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tpill-does { flex: 1; min-width: 0; padding: 2px 0; color: var(--fg); font-size: 14px; line-height: 22px; text-wrap: pretty; }
   /* the risk: a dot and a word, coloured by how bad it is */
-  /* the pill is as wide as the snippet; the risk hangs just outside it, in the margin on the right
-     (under the pill where there's no margin) */
-  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; color: var(--fg-3); font-size: 12.5px; }
-  @media (min-width: 940px) {
-    .trisk { position: absolute; top: 0; left: calc(100% + 12px); height: 34px; padding-left: 0; white-space: nowrap; }
-  }
+  /* the risk, inside the pill at its right end */
+  .trisk { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; margin-left: auto; padding-left: 6px; color: var(--fg-3); font-size: 12.5px; white-space: nowrap; }
   .trisk svg { flex: none; overflow: visible; }
   .trisk[data-level='1'] svg path:nth-child(n + 2),
   .trisk[data-level='2'] svg path:nth-child(3) { opacity: 0.25; }
@@ -643,14 +669,50 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
   .pitch-c .pitch-title { font-family: var(--font); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .pitch-c .pitch-sub { font-size: 13px; color: var(--fg-3); }
 
-  /* D: the gesture in keycaps */
-  .pitch-d { flex-direction: column; align-items: stretch; gap: 16px; }
-  .pitch-d .pitch-row { padding: 0; }
-  .pitch-keys { flex: none; display: flex; align-items: center; gap: 5px; }
-  .pkey { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; background: var(--n3); box-shadow: inset 0 0 0 1px var(--line-2), 0 2px 0 oklch(0 0 0 / 0.5); color: var(--fg); font-size: 13px; font-weight: 500; }
-  .pkey-ok { color: oklch(0.78 0.16 152); }
-  .pkey-ok svg { width: 14px; height: 14px; }
-  .pitch-arrow { color: var(--fg-3); font-size: 12px; padding: 0 2px; }
+  /* D: a piece of a dark keyboard that fades into the card; three keys are cards; they play ⌘C, then ⌘V */
+  .pitch-d { --u: 60px; --kh: 88px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 20px; overflow: hidden; background: #0a0a0b; box-shadow: inset 0 0 0 1px var(--line); }
+  .kb { position: relative; display: grid; align-content: start; gap: 8px; height: 270px; margin-bottom: 8px; padding-top: 0; overflow: hidden;
+    mask-image: radial-gradient(64% 74% at 50% 60%, #000 42%, transparent 84%), linear-gradient(180deg, transparent 0, #000 24%, #000 90%, transparent);
+    -webkit-mask-image: radial-gradient(64% 74% at 50% 60%, #000 42%, transparent 84%), linear-gradient(180deg, transparent 0, #000 24%, #000 90%, transparent);
+    mask-composite: intersect; -webkit-mask-composite: source-in; }
+  .kb-row { display: flex; gap: 8px; width: max-content; }
+  /* stagger the rows like a real keyboard, and slide them so the cards sit in the middle */
+  .kb-r2 { translate: -96px 0; margin-top: -46px; }
+  .kb-r3 { translate: -116px 0; }
+  .kb-r4 { translate: -40px 0; }
+  .kk { position: relative; flex: none; display: grid; place-items: center; align-content: center; gap: 2px; width: calc(var(--u) * var(--w, 1) + 8px * (var(--w, 1) - 1)); height: var(--kh); border-radius: 12px;
+    background: linear-gradient(180deg, oklch(0.175 0 0), oklch(0.15 0 0)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.04), inset 0 1px 0 oklch(1 0 0 / 0.03), 0 2px 0 oklch(0 0 0 / 0.6);
+    color: oklch(1 0 0 / 0.1); font-size: 22px; font-weight: 500; }
+  .kk i { font-style: normal; font-size: 14px; }
+  .kk b { font-weight: 500; }
+  .kk-card { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; padding: 13px 15px 12px; text-align: left;
+    background: linear-gradient(160deg, oklch(0.24 0 0), oklch(0.185 0 0)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 0 oklch(0 0 0 / 0.7), 0 10px 24px -10px oklch(0 0 0 / 0.8);
+    color: var(--fg-2); }
+  .kk-top { display: flex; align-items: center; justify-content: space-between; color: var(--fg-2); }
+  .kk-top em { font-style: normal; font-size: 13px; color: var(--fg-3); }
+  .kk-text { font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--fg-3); letter-spacing: -0.005em; }
+  .kk-text strong { color: #fff; font-weight: 600; }
+  /* the gesture, on a loop: ⌘ and C go down together, light up; then ⌘ and V */
+  .kk-card[data-press] { animation: 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite both; }
+  .kk-card[data-press='c'] { animation-name: press-c; }
+  .kk-card[data-press='v'] { animation-name: press-v; }
+  .kk-card[data-press='cmd'] { animation-name: press-cmd; }
+  @keyframes press-c { 0%, 8%, 30%, 100% { translate: 0 0; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.11), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 0 oklch(0 0 0 / 0.7), 0 10px 24px -10px oklch(0 0 0 / 0.8); }
+    12%, 24% { translate: 0 2px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.28), inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 oklch(0 0 0 / 0.7), 0 0 28px -6px oklch(1 0 0 / 0.18); } }
+  @keyframes press-v { 0%, 50%, 72%, 100% { translate: 0 0; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.11), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 0 oklch(0 0 0 / 0.7), 0 10px 24px -10px oklch(0 0 0 / 0.8); }
+    54%, 66% { translate: 0 2px; box-shadow: inset 0 0 0 1px oklch(0.78 0.16 152 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 oklch(0 0 0 / 0.7), 0 0 30px -6px oklch(0.78 0.16 152 / 0.35); } }
+  @keyframes press-cmd { 0%, 6%, 32%, 48%, 74%, 100% { translate: 0 0; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.11), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 0 oklch(0 0 0 / 0.7), 0 10px 24px -10px oklch(0 0 0 / 0.8); }
+    10%, 26%, 52%, 68% { translate: 0 2px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.24), inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 oklch(0 0 0 / 0.7), 0 0 24px -6px oklch(1 0 0 / 0.14); } }
+  .kk-card[data-press='v'] .kk-top svg { color: oklch(0.78 0.16 152); }
+  .pitch-d .pitch-row { position: relative; padding: 0 20px 0 22px; }
+  @media (max-width: 600px) {
+    .pitch-d .kb { zoom: 0.62; }
+    /* the card is narrower: slide the keys further left so the cards stay centred */
+    .kb-r2 { translate: -194px 0; }
+    .kb-r3 { translate: -214px 0; }
+    .kb-r4 { translate: -138px 0; }
+    .pitch-d .pitch-row { padding: 0 16px; }
+  }
 
   @media (max-width: 600px) {
     .pitch, .pitch-row { flex-direction: column; align-items: stretch; }
@@ -678,7 +740,7 @@ const chips = shown.map((id) => examples.find((e) => e.id === id)!).map((e) => (
     .msg-bubble { max-width: 92%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .msg, .answer .w, .snippet, .trow, .fold, .pitch, .msg-bubble del { animation: none !important; }
+    .msg, .answer .w, .snippet, .trow, .fold, .pitch, .msg-bubble del, .kk-card { animation: none !important; }
     .answer[data-glint]::after, .loader-label, .loader-morph, .snippet-spin, .snippet::before, .snippet::after { animation: none !important; }
     .fold::details-content { transition: none; }
   }
