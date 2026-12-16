@@ -4,3 +4,4 @@ build/
 *.xcodeproj
 .DS_Store
 design/toasts/*.mp4
+dist/

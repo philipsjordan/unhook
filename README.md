@@ -4,6 +4,14 @@ A small macOS menu bar app that removes tracking from links you copy.
 
 Copy `https://www.youtube.com/watch?v=abc&si=Xy12&feature=share` and you paste `https://www.youtube.com/watch?v=abc`. That's all it does. It has no window and no Dock icon, and nothing for you to do.
 
+## Install
+
+```bash
+brew install --cask philipsjordan/tap/unhook
+```
+
+Or download the DMG from [Releases](https://github.com/philipsjordan/unhook/releases/latest) and drag Unhook to Applications. It isn't notarised yet, so the first time, right-click Unhook.app and choose **Open** (Homebrew skips this step for you). Requires macOS 14 or later.
+
 ## What it removes
 
 - **Tracking parameters on every site**: `utm_*`, `fbclid`, `gclid`, `msclkid`, `mc_cid`, `_hsenc` and similar.
@@ -40,6 +48,7 @@ Requires macOS 14 or later and Xcode (or its command line tools).
 ./build.sh            # build/Unhook.app
 ./build.sh --install  # and copy it to /Applications
 swift test            # every case in cases.json
+scripts/release.sh 0.1.0  # universal zip + DMG in dist/ for a GitHub release
 ```
 
 Toast designs are still an experiment: hold ⌥ in the menu and pick **Toast Playground…** (or launch with `--playground`) to fire each one with different links, in slow motion or held on screen. `Unhook --toast-demo all` plays them all and quits.
@@ -66,7 +75,7 @@ npm test        # every case in cases.json, through the TypeScript cleaner
 npm run build   # static site in site/dist
 ```
 
-The download link, Homebrew command, GitHub URL and app name are in `site/src/config.ts` (placeholders for now). See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) for the logos and fonts.
+The download link, Homebrew command, GitHub URL and app name are in `site/src/config.ts`. See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) for the logos and fonts.
 
 ## License
 
