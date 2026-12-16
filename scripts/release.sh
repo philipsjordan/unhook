@@ -11,7 +11,7 @@ VERSION=${1:?usage: scripts/release.sh <version>}
 APP=build/Unhook.app
 OUT=dist
 
-VERSION=$VERSION ./build.sh --test --universal
+VERSION=$VERSION ./build.sh --test --universal --public
 
 archs=$(lipo -archs "$APP/Contents/MacOS/Unhook")
 [[ "$archs" == *x86_64* && "$archs" == *arm64* ]] || { echo "Not universal: $archs"; exit 1; }

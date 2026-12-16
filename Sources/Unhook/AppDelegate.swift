@@ -11,15 +11,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var feedback = Feedback(menuBar: menuBar)
     private let settings = SettingsWindowController()
     private var subs: Set<AnyCancellable> = []
+    #if PLAYGROUND
     /// Built the first time it's opened.
     private var playground: PlaygroundWindowController?
+    #endif
 
     func applicationDidFinishLaunching(_ note: Notification) {
         _ = URLCleaner.bundled // load the rules now, not on the first copy
+        #if PLAYGROUND
         if let i = CommandLine.arguments.firstIndex(of: "--toast-demo") {
             ToastDemo.run(CommandLine.arguments.dropFirst(i + 1).first ?? "all", feedback: feedback)
             return
         }
+        #endif
 
         watcher.onClean = { [weak self] result, original in self?.cleaned(result, original) }
         watcher.start()
@@ -27,7 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.onToggle = { [weak self] in self?.prefs.enabled.toggle() }
         menuBar.onRestore = { [weak self] in self?.restore() }
         menuBar.onSettings = { [weak self] in self?.settings.show() }
+        #if PLAYGROUND
         menuBar.onPlayground = { [weak self] in self?.showPlayground() }
+        #endif
         settings.onPreviewToast = { [weak self] in self?.feedback.previewToast() }
         feedback.onRestore = { [weak self] in self?.restore() }
         menuBar.canRestore = { [weak self] in self?.undo.entry.map { $0.result.displayHost ?? "" } }
@@ -44,13 +50,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if CommandLine.arguments.contains("--self-test") { SelfTest.run(self); return }
         if prefs.isFirstLaunch() { settings.show() }
+        #if PLAYGROUND
         if CommandLine.arguments.contains("--playground") { showPlayground() }
+        #endif
     }
 
+    #if PLAYGROUND
     func showPlayground() {
         if playground == nil { playground = PlaygroundWindowController(feedback: feedback) }
         playground?.show()
     }
+    #endif
 
     /// Opening the app again (Finder, Spotlight) shows Settings: the way back when the menu bar icon is hidden.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -75,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var pendingRestore: UndoStore.Entry? { undo.entry }
 }
 
+#if PLAYGROUND
 /// `Unhook --toast-demo <style|all>`: plays toasts with a sample link, without watching the clipboard or adding a
 /// menu bar item (so it can run next to your normal copy), then quits.
 @MainActor
@@ -95,6 +106,7 @@ enum ToastDemo {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(styles.count) * gap) { exit(0) }
     }
 }
+#endif
 
 /// `Unhook --self-test`: runs the real watcher against the real clipboard (a tracked link in, the clean one out,
 /// the counter up, Restore brings the original back), then puts your clipboard back and quits.

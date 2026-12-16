@@ -41,6 +41,7 @@ struct SettingsView: View {
                          : "The menu bar icon is hidden, so this is all you'll see.")
                 }
                 if prefs.alert == .toast {
+                    #if PLAYGROUND
                     LabeledContent {
                         HStack(spacing: 6) {
                             Picker("Toast style", selection: $prefs.toastStyle) {
@@ -56,6 +57,11 @@ struct SettingsView: View {
                         Text("Picking one plays a preview.")
                     }
                     .onChange(of: prefs.toastStyle) { onPreviewToast() }
+                    #else
+                    LabeledContent("Toast") {
+                        Button { onPreviewToast() } label: { Label("Preview", systemImage: "play.fill") }
+                    }
+                    #endif
                 }
             }
 

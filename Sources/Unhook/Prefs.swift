@@ -44,7 +44,11 @@ final class Prefs: ObservableObject {
         // 0.1 had one "feedback" style (menuBar, toast, notification, sound, silent); toast and notification carry over
         alert = d.string(forKey: Key.alert).flatMap(Alert.init)
             ?? d.string(forKey: Key.oldFeedback).flatMap(Alert.init) ?? .none
+        #if PLAYGROUND
         toastStyle = d.string(forKey: Key.toastStyle).flatMap(ToastStyle.init) ?? .standard
+        #else
+        toastStyle = .standard // the other styles are experiments, only in builds with the playground
+        #endif
         showMenuBarIcon = d.object(forKey: Key.showMenuBarIcon) as? Bool ?? true
         trackersRemoved = d.integer(forKey: Key.removed)
         d.removeObject(forKey: Key.oldFeedback)

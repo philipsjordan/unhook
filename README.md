@@ -51,7 +51,7 @@ swift test            # every case in cases.json
 scripts/release.sh 0.1.0  # universal zip + DMG in dist/ for a GitHub release
 ```
 
-Toast designs are still an experiment: hold ⌥ in the menu and pick **Toast Playground…** (or launch with `--playground`) to fire each one with different links, in slow motion or held on screen. `Unhook --toast-demo all` plays them all and quits.
+Toast designs are still an experiment, and only in local builds (`./build.sh`; release builds use `--public`, which leaves them out): hold ⌥ in the menu and pick **Toast Playground…** (or launch with `--playground`) to fire each one with different links, in slow motion or held on screen. `Unhook --toast-demo all` plays them all and quits.
 
 `build/Unhook.app/Contents/MacOS/Unhook --self-test` runs the real clipboard watcher once (clean, counter, restore), puts your clipboard back and quits.
 

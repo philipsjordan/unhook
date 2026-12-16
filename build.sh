@@ -4,6 +4,7 @@
 #   ./build.sh --install  also copy it to /Applications
 #   ./build.sh --test     run `swift test` first
 #   ./build.sh --universal  Apple silicon + Intel (for releases)
+#   ./build.sh --public     leave out the toast playground and the experimental toast styles (for releases)
 set -e
 cd "$(dirname "$0")"
 
@@ -13,19 +14,20 @@ BUNDLE_ID=${UNHOOK_BUNDLE_ID:-com.jordanphilips.unhook}
 VERSION=${VERSION:-0.1}
 BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 EXEC=Unhook        # the SwiftPM product
-INSTALL=0; TEST=0; ARCH_FLAGS=()
+INSTALL=0; TEST=0; ARCH_FLAGS=(); FLAGS=(-Xswiftc -DPLAYGROUND)
 for a in "$@"; do
   case $a in
     --install) INSTALL=1 ;;
     --test) TEST=1 ;;
     --universal) ARCH_FLAGS=(--arch arm64 --arch x86_64) ;;
+    --public) FLAGS=() ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
 
 (( TEST )) && swift test
-swift build -c release $ARCH_FLAGS
-BIN_DIR=$(swift build -c release $ARCH_FLAGS --show-bin-path)
+swift build -c release $ARCH_FLAGS $FLAGS
+BIN_DIR=$(swift build -c release $ARCH_FLAGS $FLAGS --show-bin-path)
 
 APP="build/$APP_NAME.app"
 rm -rf "$APP"

@@ -208,12 +208,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(settings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        #if PLAYGROUND
         // shows in place of Settings while ⌥ is held
         let playground = NSMenuItem(title: "Toast Playground…", action: #selector(playground), keyEquivalent: ",")
         playground.keyEquivalentModifierMask = [.command, .option]
         playground.isAlternate = true
         playground.target = self
         menu.addItem(playground)
+        #endif
         menu.addItem(NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 

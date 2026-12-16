@@ -1,3 +1,5 @@
+// The toast playground: only in builds with the PLAYGROUND flag (./build.sh does, release builds don't).
+#if PLAYGROUND
 import AppKit
 import SwiftUI
 import UnhookCore
@@ -163,3 +165,4 @@ struct PlaygroundView: View {
         }
     }
 }
+#endif
