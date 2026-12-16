@@ -1,10 +1,14 @@
-// Cloudflare Workers static assets: serves the built site from dist/. Not deployed yet.
-// To deploy later: `npm run build && npx wrangler deploy` (needs `npx wrangler login` once).
+// Cloudflare Workers static assets: serves the built site from dist/.
+// Deploy: `npm run build && npx wrangler deploy` (needs `npx wrangler login` once).
 {
   "name": "unhook-site",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  }
+  },
+  // Test address until launch; Cloudflare makes the DNS record and HTTPS certificate on byjordan.xyz's zone.
+  "routes": [
+    { "pattern": "unhook.byjordan.xyz", "custom_domain": true }
+  ]
 }

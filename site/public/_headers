@@ -1,5 +1,7 @@
 # Cloudflare headers: no referrers out, nothing loaded from other origins.
 /*
+  # testing on unhook.byjordan.xyz: keep it out of search engines. Remove at launch.
+  X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: interest-cohort=(), browsing-topics=()
