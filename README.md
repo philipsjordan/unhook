@@ -10,7 +10,13 @@ Copy `https://www.youtube.com/watch?v=abc&si=Xy12&feature=share` and you paste `
 brew install --cask philipsjordan/tap/unhook
 ```
 
-Or download the DMG from [Releases](https://github.com/philipsjordan/unhook/releases/latest) and drag Unhook to Applications. It isn't notarised yet, so the first time, right-click Unhook.app and choose **Open** (Homebrew skips this step for you). Requires macOS 14 or later.
+No Homebrew? The install script needs nothing else, and updates Unhook in place when you run it again:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/philipsjordan/unhook/main/install.sh | bash
+```
+
+Or download the DMG from [Releases](https://github.com/philipsjordan/unhook/releases/latest) and drag Unhook to Applications. It isn't notarised yet, so the first time, right-click Unhook.app and choose **Open** (Homebrew and the install script skip this step for you). Requires macOS 14 or later.
 
 ## What it removes
 
