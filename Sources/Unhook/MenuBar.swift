@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The optional menu bar item: a small link icon that, after a clean, opens into a pill
-/// ("✓ youtube.com · 3 removed") for a moment and rolls back up.
+/// The optional menu bar item: a small link icon that, after a clean, grows a pill to its left
+/// ("youtube.com · 3 removed ✓") for a moment and folds back into the icon.
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     var onToggle: () -> Void = {}
@@ -14,19 +14,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var item: NSStatusItem?
     private let menu = NSMenu()
     private let model = PillModel()
+    /// The resting icon, drawn in the status item itself.
     private var host: NSView?
     private var collapse: DispatchWorkItem?
     private var pending: DispatchWorkItem?
+    private var settle: DispatchWorkItem?
 
-    // Two motions, so nothing is ever drawn over the neighbouring icons:
-    // 1. The status item is resized once and macOS slides the icons apart with its own animation. That animation
-    //    moves the item's left edge cleanly but lets its right side stick out over the icons to its right, so
-    //    meanwhile only the icon is drawn, riding the left edge.
-    // 2. Once the space is ours, `fill` (the visible pill width) unrolls to the right on a spring, stepped on the
-    //    display's refresh (120 Hz on ProMotion). Closing runs the same in reverse.
+    // One motion, and the icon never moves:
+    // When a status item changes width, macOS moves its left edge smoothly but briefly draws its right side over the
+    // icons to its right, so nothing drawn inside the item can stay put while it resizes. So for the length of a
+    // flash the pill is drawn in `overlay`, a click-through window pinned to the screen with its right end exactly
+    // where the icon sits, and the item itself only holds the room (blank). The pill grows left on a spring that
+    // starts a beat after macOS starts sliding the icons on the left away, so it trails them and never covers one.
+    // Closing folds it back into the icon first, then hands the room back. Once macOS has finished sliding, the item
+    // draws the icon again and the overlay goes.
+    private var overlay: PillOverlay?
     private var fill = Spring(position: MenuBarController.collapsedWidth)
     private var reserved = MenuBarController.collapsedWidth
-    /// Set while rolling up (or making way for shorter text): the width to hand back near the end.
+    /// Set while folding up (or making way for shorter text): the width to hand back near the end.
     private var releaseTo: CGFloat?
     private var openWidth = MenuBarController.collapsedWidth
     private var link: CADisplayLink?
@@ -35,10 +40,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     static let collapsedWidth: CGFloat = 26
     /// Time to hold the pill fully open.
     static let showFor: TimeInterval = 1.5
-    /// About how long macOS takes to slide the menu bar icons after a resize.
-    static let slide: TimeInterval = 0.3
-    /// Rolling up, the room is handed back this close to the end. macOS narrows the item at once but takes a beat
-    /// to start sliding, so waiting for the very end leaves a pause; earlier would cut off the visible pill.
+    /// About how long macOS takes to slide the menu bar icons after a resize (measured: ~0.33 s, eased).
+    static let slide: TimeInterval = 0.38
+    /// How long the pill waits after asking for room. With the spring below it stays behind macOS's slide.
+    static let lead: TimeInterval = 0.07
+    /// Folding up, the room is handed back once this share of the pill is left to fold (at least `releaseAt` points).
+    static let releaseShare: CGFloat = 0.4
     static let releaseAt: CGFloat = 6
     private static let font = NSFont.systemFont(ofSize: 13, weight: .medium)
 
@@ -48,6 +55,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             stopTicking()
             collapse?.cancel()
             pending?.cancel()
+            settle?.cancel()
+            overlay?.close()
+            overlay = nil
             NSStatusBar.system.removeStatusItem(item)
             self.item = nil
         }
@@ -55,30 +65,38 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     func setEnabled(_ on: Bool) { model.enabled = on }
 
-    /// Opens into a pill showing `text`, then shrinks back.
+    /// Grows a pill showing `text` out of the icon, then folds it back.
     func flash(_ text: String, symbol: String = "checkmark") {
         guard item != nil else { return }
         collapse?.cancel()
         pending?.cancel()
+        settle?.cancel()
+        let textWidth = ceil((text as NSString).size(withAttributes: [.font: Self.font]).width)
+        openWidth = PillView.leading + PillView.icon + PillView.spacing + textWidth + PillView.trailing
+        model.openWidth = openWidth
+        // menu bar hidden (full screen) or off screen: just note the state, no animation
+        guard let anchor = iconFrameOnScreen(), beginOverlay(anchor: anchor, width: max(openWidth, reserved)) else {
+            model.text = text
+            model.symbol = symbol
+            return
+        }
         model.text = text
         withAnimation(.snappy(duration: 0.25)) {
             model.symbol = symbol
             model.expanded = true
         }
-        let textWidth = ceil((text as NSString).size(withAttributes: [.font: Self.font]).width)
-        openWidth = PillView.leading + PillView.icon + PillView.spacing + textWidth + PillView.trailing
 
         var wait: TimeInterval = 0
         releaseTo = nil
-        if openWidth > reserved + 0.5 { // need more room: let macOS make it first
+        if openWidth > reserved + 0.5 { // more room needed: ask, and let the icons on the left start moving
             setReserved(openWidth)
-            wait = Self.slide
-        } else if openWidth < reserved - 0.5 { // shorter text: roll in to it, then give the rest back
+            wait = Self.lead
+        } else if openWidth < reserved - 0.5 { // shorter text: fold in to it, then give the rest back
             releaseTo = openWidth
         }
         let grow = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            self.fill.retarget(self.openWidth, response: 0.42, damping: 0.88)
+            self.fill.retarget(self.openWidth, response: 0.45, damping: 1)
             self.startTicking()
         }
         pending = grow
@@ -87,12 +105,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let close = DispatchWorkItem { [weak self] in
             guard let self else { return }
             withAnimation(.snappy(duration: 0.25)) { self.model.expanded = false }
-            self.fill.retarget(Self.collapsedWidth, response: 0.38, damping: 1) // rolls up without bouncing
+            self.fill.retarget(Self.collapsedWidth, response: 0.36, damping: 1) // folds up without bouncing
             self.releaseTo = Self.collapsedWidth
             self.startTicking()
         }
         collapse = close
-        DispatchQueue.main.asyncAfter(deadline: .now() + wait + Self.showFor, execute: close)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.25 + Self.showFor, execute: close)
     }
 
     private func install() {
@@ -100,7 +118,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         fill = Spring(position: Self.collapsedWidth)
         reserved = Self.collapsedWidth
         model.expanded = false
-        model.progress = 0
+        model.width = Self.collapsedWidth
         if let button = item.button {
             button.setAccessibilityLabel(AppInfo.name)
             button.toolTip = AppInfo.name
@@ -109,15 +127,53 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             button.action = #selector(openMenu)
             button.sendAction(on: [.leftMouseDown, .rightMouseDown])
             let host = PassthroughHostingView(rootView: PillView(model: model))
-            host.sizingOptions = [] // sized by `fill`, not by the pill's content
-            host.frame = NSRect(x: 0, y: 0, width: Self.collapsedWidth, height: button.bounds.height)
-            host.autoresizingMask = [.height] // pinned to the left edge: it rides along while macOS slides the item
+            host.sizingOptions = []
+            host.frame = NSRect(x: button.bounds.width - Self.collapsedWidth, y: 0, width: Self.collapsedWidth,
+                                height: button.bounds.height)
+            host.autoresizingMask = [.height, .minXMargin] // the icon sits at the item's right end
             button.addSubview(host)
             self.host = host
         }
         menu.delegate = self
         menu.autoenablesItems = false
         self.item = item
+    }
+
+    /// Where the item's right end (the icon) is on screen, if the menu bar is showing.
+    private func iconFrameOnScreen() -> NSRect? {
+        guard let button = item?.button, let window = button.window, let screen = window.screen,
+              window.occlusionState.contains(.visible) else { return nil }
+        let r = window.convertToScreen(button.convert(button.bounds, to: nil))
+        guard screen.frame.intersects(r) else { return nil }
+        // only the right end is trusted: while a resize is under way the left part may already be wider
+        return NSRect(x: r.maxX - Self.collapsedWidth, y: r.minY, width: Self.collapsedWidth, height: r.height)
+    }
+
+    /// Shows the overlay over the icon (or keeps the one that's up) and blanks the item. False if it can't.
+    private func beginOverlay(anchor: NSRect, width: CGFloat) -> Bool {
+        if let overlay {
+            overlay.place(rightEdge: overlay.rightEdge, y: overlay.frame.minY, width: width, height: overlay.frame.height)
+            return true
+        }
+        guard let button = item?.button else { return false }
+        let o = PillOverlay(model: model, appearance: button.effectiveAppearance)
+        o.place(rightEdge: anchor.maxX, y: anchor.minY, width: width, height: anchor.height)
+        o.setPill(width: fill.position)
+        o.orderFrontRegardless()
+        o.displayIfNeeded()
+        CATransaction.flush()
+        host?.isHidden = true // the overlay now draws the icon in the same spot
+        overlay = o
+        return true
+    }
+
+    /// Back to the item drawing its own icon, once macOS has finished sliding.
+    private func endOverlay() {
+        host?.isHidden = false
+        host?.displayIfNeeded()
+        overlay?.orderOut(nil)
+        overlay?.close()
+        overlay = nil
     }
 
     private func setReserved(_ width: CGFloat) {
@@ -139,24 +195,30 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func tick(_ l: CADisplayLink) {
-        guard let item, let button = item.button else { stopTicking(); return }
+        guard item != nil, let overlay else { stopTicking(); return }
         let now = l.targetTimestamp
         let dt = min(lastTick.map { now - $0 } ?? l.duration, 1.0 / 30) // a stalled frame doesn't jump
         lastTick = now
         let done = fill.step(dt)
-        if let r = releaseTo, fill.target == r, fill.position - r < Self.releaseAt {
+        // macOS waits a beat before it slides the icons back, so the room goes back while the pill still has some
+        // way to fold: the icons then close up right behind it instead of after a pause. They start slow, and the
+        // gap they have to cross is wider than what's left of the pill, so they never reach it.
+        if let r = releaseTo, fill.target == r, fill.position - r < max(Self.releaseAt, Self.releaseShare * (reserved - r)) {
             releaseTo = nil
-            setReserved(r) // macOS slides the icons home while the last few points roll up
+            setReserved(r)
         }
-        // whole device pixels: smooth on Retina without blurry half-pixel edges. While growing, never past the
-        // space we hold; while rolling up the room may already be given back, and the pill must not snap to it.
-        let scale = button.window?.backingScaleFactor ?? 2
-        let limit = fill.target < openWidth - 0.5 ? openWidth : reserved
-        let width = min((fill.position * scale).rounded() / scale, limit)
-        host?.frame.size.width = width
-        let range = openWidth - Self.collapsedWidth
-        model.progress = range > 0 ? min(max((width - Self.collapsedWidth) / range, 0), 1) : 0
-        if done { stopTicking() }
+        // whole device pixels: smooth on Retina without blurry half-pixel edges; never wider than the room we hold
+        let scale = overlay.backingScaleFactor
+        let width = min((fill.position * scale).rounded() / scale, max(reserved, Self.collapsedWidth))
+        overlay.setPill(width: width)
+        if done {
+            stopTicking()
+            if fill.target <= Self.collapsedWidth + 0.5 { // folded up: hand the drawing back after the slide
+                let s = DispatchWorkItem { [weak self] in self?.endOverlay() }
+                settle = s
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.slide, execute: s)
+            }
+        }
     }
 
     // MARK: Menu
@@ -233,16 +295,24 @@ final class PillModel: ObservableObject {
     @Published var text = ""
     @Published var symbol = "checkmark"
     @Published var enabled = true
-    /// 0 = collapsed icon, 1 = fully open pill (a touch over 1 while it overshoots).
-    @Published var progress: CGFloat = 0
+    /// The pill's visible width, stepped by the spring; `MenuBarController.collapsedWidth` is just the icon.
+    @Published var width: CGFloat = MenuBarController.collapsedWidth
+    var openWidth: CGFloat = MenuBarController.collapsedWidth
+    /// 0 = just the icon, 1 = fully open.
+    var progress: CGFloat {
+        let range = openWidth - MenuBarController.collapsedWidth
+        return range > 0 ? min(max((width - MenuBarController.collapsedWidth) / range, 0), 1) : 0
+    }
 }
 
-/// Only the icon takes part in layout; the text hangs off it in an overlay and the whole thing is clipped,
-/// so a growing status item reveals the text as it widens and a collapsed one shows just the icon.
-/// Fill and text fade follow `progress` (the width), not a timer of their own.
+/// The icon sits at the right end and never moves; the text hangs off its left side in an overlay and the whole thing
+/// is clipped to `width`, so a widening pill reveals the text right to left and a collapsed one shows just the icon.
+/// Fill and text fade follow the width, not a timer of their own.
 struct PillView: View {
     @ObservedObject var model: PillModel
-    static let leading: CGFloat = 6, icon: CGFloat = 14, spacing: CGFloat = 5, trailing: CGFloat = 9
+    /// `leading` is the text's side, `trailing` the icon's (the icon's centre is 13 pt from the right end, the
+    /// middle of the collapsed item).
+    static let leading: CGFloat = 9, icon: CGFloat = 14, spacing: CGFloat = 5, trailing: CGFloat = 6
 
     var body: some View {
         let p = Double(model.progress)
@@ -250,18 +320,20 @@ struct PillView: View {
             .font(.system(size: 12.5, weight: .semibold))
             .frame(width: Self.icon)
             .contentTransition(.symbolEffect(.replace))
-            .overlay(alignment: .leading) {
+            .overlay(alignment: .trailing) {
                 Text(model.text)
                     .font(.system(size: 13, weight: .medium))
                     .fixedSize()
-                    .offset(x: Self.icon + Self.spacing)
+                    .offset(x: -(Self.icon + Self.spacing))
                     .opacity(smoothstep(0.35, 0.95, p)) // in once there's room for it, out before it's cut off
             }
             .opacity(model.enabled || model.expanded ? 1 : 0.4)
-            .padding(.leading, Self.leading)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(.trailing, Self.trailing)
+            .frame(width: model.width, alignment: .trailing)
+            .frame(maxHeight: .infinity)
             .background(Capsule().fill(Color.primary.opacity(0.14 * smoothstep(0, 0.5, p))).padding(.vertical, 2))
             .clipped()
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .foregroundStyle(.primary)
     }
 
@@ -415,4 +487,37 @@ final class MenuSwitch: NSView {
 /// Lets clicks through to the status item's button, which opens the menu.
 final class PassthroughHostingView<Content: View>: NSHostingView<Content> {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// A click-through window over the menu bar that draws the pill during a flash, pinned by its right end to the
+/// status item's icon. Clicks go through to the status item underneath, which holds the same room.
+final class PillOverlay: NSPanel {
+    private(set) var rightEdge: CGFloat = 0
+    private let model: PillModel
+
+    init(model: PillModel, appearance: NSAppearance) {
+        self.model = model
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        ignoresMouseEvents = true
+        isReleasedWhenClosed = false
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        self.appearance = appearance // the menu bar's light or dark, so the text matches the other items
+        let host = NSHostingView(rootView: PillView(model: model))
+        host.sizingOptions = []
+        contentView = host
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    func place(rightEdge: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+        self.rightEdge = rightEdge
+        setFrame(NSRect(x: rightEdge - width, y: y, width: width, height: height), display: true)
+    }
+
+    func setPill(width: CGFloat) { model.width = width }
 }
