@@ -1,16 +1,45 @@
 {
   "fill" : {
-    "solid" : "srgb:0.00000,0.00000,0.00000,1.00000"
+    "solid" : "srgb:0.01200,0.01200,0.01200,1.00000"
   },
   "groups" : [
     {
       "layers" : [
-        { "glass" : false, "image-name" : "Artwork.png", "name" : "Artwork" }
+        {
+          "glass" : false,
+          "image-name" : "Light.png",
+          "name" : "Overhead light"
+        },
+        {
+          "glass" : false,
+          "image-name" : "Raised.png",
+          "name" : "Raised link"
+        },
+        {
+          "glass" : false,
+          "image-name" : "Glass.png",
+          "name" : "Glass link"
+        },
+        {
+          "glass" : false,
+          "image-name" : "Beam.png",
+          "name" : "Scan beam"
+        }
       ],
-      "name" : "Artwork",
-      "shadow" : { "kind" : "none", "opacity" : 0 },
-      "translucency" : { "enabled" : false, "value" : 0 }
+      "lighting" : "individual",
+      "name" : "Monochrome",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0
+      },
+      "specular" : false,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
     }
   ],
-  "supported-platforms" : { "squares" : [ "macOS" ] }
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
 }
