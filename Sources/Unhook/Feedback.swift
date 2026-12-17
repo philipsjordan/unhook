@@ -30,21 +30,23 @@ final class Feedback: NSObject, UNUserNotificationCenterDelegate {
     /// You asked for it, so only quiet confirmation: the pill, or the toast if that's what you use.
     func restored(_ host: String?) {
         menuBar.flash("Original restored", symbol: "arrow.uturn.backward")
-        if Prefs.shared.alert == .toast {
+        // the toast that's still up turns into "restored" in place; otherwise a "restored" toast says so
+        if Prefs.shared.alert == .toast, !toast.restoreInPlace() {
             toast.show(.restored(host: host), style: Prefs.shared.toastStyle) {}
         }
     }
 
-    /// The playground: any content, any style. Its Restore does nothing.
+    /// The playground: any content, any style. Its Restore puts nothing back, it only plays the "restored" state.
     func playToast(_ content: ToastContent, style: ToastStyle) {
-        toast.show(content, style: style) {}
+        toast.show(content, style: style) { [weak self] in _ = self?.toast.restoreInPlace() }
     }
 
     func dismissToast() { toast.dismissNow() }
 
-    /// Plays a toast with a sample link (Settings, `--toast-demo`). Its Restore does nothing.
+    /// Plays a toast with a sample link (Settings, `--toast-demo`). Its Restore puts nothing back, it only plays the
+    /// "restored" state.
     func previewToast(_ style: ToastStyle? = nil) {
-        toast.show(.demo, style: style ?? Prefs.shared.toastStyle) {}
+        toast.show(.demo, style: style ?? Prefs.shared.toastStyle) { [weak self] in _ = self?.toast.restoreInPlace() }
     }
 
     // MARK: Notifications

@@ -88,10 +88,9 @@ final class Toast {
         let model = ToastModel()
         self.model = model
         self.style = style
-        model.onRestore = { [weak self] in
-            onRestore()
-            self?.dismiss(force: true)
-        }
+        // Restore puts the link back; the toast then either turns into "restored" in place (the chosen style, see
+        // restoreInPlace) or is replaced by a "restored" toast. Dismissing here would hit that new toast.
+        model.onRestore = { onRestore() }
         // measure with every part of the toast showing (the strip shrinks as it folds), at its own size
         let probe = ToastModel()
         probe.measuring = true
@@ -118,6 +117,16 @@ final class Toast {
         panel.orderFrontRegardless()
         withAnimation(style.inAnimation.toast) { model.shown = true }
         if !ToastTiming.keep { schedule(after: style.duration * ToastTiming.slow) }
+    }
+
+    /// Turns the toast that's up into its "restored" state, if it's the chosen style and still showing, and gives it
+    /// a moment longer before it leaves. False if there's nothing to turn, so the caller shows a "restored" toast.
+    func restoreInPlace() -> Bool {
+        guard panel != nil, style == .standard, model.visible, !model.restored else { return false }
+        hide?.cancel()
+        withAnimation(.spring(duration: 0.42, bounce: 0).toast) { model.restored = true }
+        if !ToastTiming.keep { schedule(after: 1.6 * ToastTiming.slow) }
+        return true
     }
 
     /// Plays the way out now (the playground's Dismiss).
@@ -219,6 +228,8 @@ final class ToastModel: ObservableObject {
     @Published var leaving = false
     /// Every part showing, to size the panel.
     @Published var measuring = false
+    /// Restore was pressed: the chosen toast turns into its "restored" state instead of being replaced.
+    @Published var restored = false
     var hovering = false
     var onRestore: () -> Void = {}
 
@@ -264,22 +275,37 @@ struct StandardToast: View {
     @State private var count = 1
 
     var body: some View {
+        // Restore undoes it in place, in one beat (ToastModel.restored, animated by Toast.restoreInPlace): the check
+        // turns into the undo arrow, "3 removed" rolls over to "restored", and Restore fades as the capsule closes up
+        let restored = model.restored
         HStack(spacing: 8) {
-            Image(systemName: checked ? "checkmark" : "link")
+            Image(systemName: restored ? "arrow.uturn.backward" : checked ? "checkmark" : "link")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(checked ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
+                .foregroundStyle(checked || restored ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 16)
             Text(c.host).foregroundStyle(.white)
-            Text("\(model.measuring ? c.removed : count) removed")
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(.white.opacity(0.55))
-            RestoreButton(model: model, height: 28).padding(.leading, 2)
+            ZStack(alignment: .leading) {
+                if restored {
+                    Text("restored").transition(.push(from: .bottom))
+                } else {
+                    Text("\(model.measuring ? c.removed : count) removed")
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .transition(.push(from: .bottom))
+                }
+            }
+            .foregroundStyle(.white.opacity(0.55))
+            .clipped()
+            if !restored {
+                RestoreButton(model: model, height: 28)
+                    .padding(.leading, 2)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+            }
         }
         .lineLimit(1)
         .padding(.leading, 16)
-        .padding(.trailing, 7)
+        .padding(.trailing, restored ? 16 : 7)
         .frame(height: ToastMetrics.height + 4)
         .glassCapsule()
         .fixedSize()
@@ -647,8 +673,18 @@ struct RestoreButton: View {
                 .background(Capsule().fill(.white.opacity(0.14)))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .help("Put the original link back on the clipboard")
+    }
+}
+
+/// Plain, with a small press: the button dips while held.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .brightness(configuration.isPressed ? 0.06 : 0)
+            .animation(.snappy(duration: 0.12), value: configuration.isPressed)
     }
 }
 
