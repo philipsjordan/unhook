@@ -29,7 +29,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     // Closing folds it back into the icon first, then hands the room back. Once macOS has finished sliding, the item
     // draws the icon again and the overlay goes.
     private var overlay: PillOverlay?
-    private var fill = Spring(position: MenuBarController.collapsedWidth)
+    private var fill = PillMotion(position: MenuBarController.collapsedWidth)
     private var reserved = MenuBarController.collapsedWidth
     /// Set while folding up (or making way for shorter text): the width to hand back near the end.
     private var releaseTo: CGFloat?
@@ -42,11 +42,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     static let showFor: TimeInterval = 1.5
     /// About how long macOS takes to slide the menu bar icons after a resize (measured: ~0.33 s, eased).
     static let slide: TimeInterval = 0.38
-    /// How long the pill waits after asking for room. With the spring below it stays behind macOS's slide.
-    static let lead: TimeInterval = 0.07
-    /// Folding up, the room is handed back once this share of the pill is left to fold (at least `releaseAt` points).
-    static let releaseShare: CGFloat = 0.4
-    static let releaseAt: CGFloat = 6
     private static let font = NSFont.systemFont(ofSize: 13, weight: .medium)
 
     func setVisible(_ visible: Bool) {
@@ -85,18 +80,22 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             model.symbol = symbol
             model.expanded = true
         }
+        if let window = item?.button?.window, let item, reserved == item.length { // at rest, the window is the
+            // item plus its padding on both sides (8 pt here; less on some setups)
+            PillMotion.slack = max(0, (window.frame.width - item.length) / 2 - 2)
+        }
 
         var wait: TimeInterval = 0
         releaseTo = nil
-        if openWidth > reserved + 0.5 { // more room needed: ask, and let the icons on the left start moving
+        if openWidth > reserved + 0.5 { // more room needed: ask, and start once the pill can't catch the icons up
+            wait = fill.leadBehindSlide(to: openWidth, roomFrom: reserved, duration: PillTiming.open)
             setReserved(openWidth)
-            wait = Self.lead
         } else if openWidth < reserved - 0.5 { // shorter text: fold in to it, then give the rest back
             releaseTo = openWidth
         }
         let grow = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            self.fill.retarget(self.openWidth, response: 0.45, damping: 1)
+            self.fill.retarget(self.openWidth, duration: PillTiming.open)
             self.startTicking()
         }
         pending = grow
@@ -105,17 +104,17 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let close = DispatchWorkItem { [weak self] in
             guard let self else { return }
             withAnimation(.snappy(duration: 0.25)) { self.model.expanded = false }
-            self.fill.retarget(Self.collapsedWidth, response: 0.36, damping: 1) // folds up without bouncing
+            self.fill.retarget(Self.collapsedWidth, duration: PillTiming.close)
             self.releaseTo = Self.collapsedWidth
             self.startTicking()
         }
         collapse = close
-        DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.25 + Self.showFor, execute: close)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + PillTiming.open * 0.5 + Self.showFor, execute: close)
     }
 
     private func install() {
         let item = NSStatusBar.system.statusItem(withLength: Self.collapsedWidth)
-        fill = Spring(position: Self.collapsedWidth)
+        fill = PillMotion(position: Self.collapsedWidth)
         reserved = Self.collapsedWidth
         model.expanded = false
         model.width = Self.collapsedWidth
@@ -200,19 +199,21 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let dt = min(lastTick.map { now - $0 } ?? l.duration, 1.0 / 30) // a stalled frame doesn't jump
         lastTick = now
         let done = fill.step(dt)
-        // macOS waits a beat before it slides the icons back, so the room goes back while the pill still has some
-        // way to fold: the icons then close up right behind it instead of after a pause. They start slow, and the
-        // gap they have to cross is wider than what's left of the pill, so they never reach it.
-        if let r = releaseTo, fill.target == r, fill.position - r < max(Self.releaseAt, Self.releaseShare * (reserved - r)) {
+        // The room goes back at the first moment the icons, sliding back on macOS's curve, can no longer catch the
+        // folding pill: they close up right behind it instead of after a pause.
+        if let r = releaseTo, fill.target == r, fill.canRelease(room: reserved, to: r) {
             releaseTo = nil
             setReserved(r)
         }
-        // whole device pixels: smooth on Retina without blurry half-pixel edges; never wider than the room we hold
+        // whole device pixels: smooth on Retina without blurry half-pixel edges. Growing, never wider than the room
+        // we hold; folding, the room may already be on its way back and the pill keeps folding at its own pace.
         let scale = overlay.backingScaleFactor
-        let width = min((fill.position * scale).rounded() / scale, max(reserved, Self.collapsedWidth))
+        var width = (fill.position * scale).rounded() / scale
+        if fill.target >= fill.position { width = min(width, max(reserved, Self.collapsedWidth)) }
         overlay.setPill(width: width)
         if done {
             stopTicking()
+            if let r = releaseTo { releaseTo = nil; setReserved(r) } // a pill that folds faster than the icons can follow
             if fill.target <= Self.collapsedWidth + 0.5 { // folded up: hand the drawing back after the slide
                 let s = DispatchWorkItem { [weak self] in self?.endOverlay() }
                 settle = s
@@ -319,7 +320,7 @@ struct PillView: View {
         Image(systemName: model.expanded ? model.symbol : "link")
             .font(.system(size: 12.5, weight: .semibold))
             .frame(width: Self.icon)
-            .contentTransition(.symbolEffect(.replace))
+            .contentTransition(.symbolEffect(.replace, options: .speed(1.8)))
             .overlay(alignment: .trailing) {
                 Text(model.text)
                     .font(.system(size: 13, weight: .medium))
@@ -343,6 +344,153 @@ struct PillView: View {
     }
 }
 
+/// How the pill moves. The playground can change these; the defaults are what ships.
+enum PillTiming {
+    static var curve = PillCurve.easeOutQuart
+    /// Folding up with an ease-out would hide the text and fill in the first tenth of a second (they fade with the
+    /// width), so it folds on an ease-in-out.
+    static var foldCurve = PillCurve.easeInOutCubic
+    /// Seconds to grow and to fold (the spring sets its own pace from these).
+    static var open: TimeInterval = 0.55
+    static var close: TimeInterval = 0.4
+}
+
+enum PillCurve: String, CaseIterable, Identifiable {
+    case spring, easeOutCubic, easeOutQuart, easeOutQuint, easeOutExpo, easeOutCirc, easeInOutCubic, easeInOutQuart
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .spring: "Spring"
+        case .easeOutCubic: "Ease out (cubic)"
+        case .easeOutQuart: "Ease out (quart)"
+        case .easeOutQuint: "Ease out (quint)"
+        case .easeOutExpo: "Ease out (expo)"
+        case .easeOutCirc: "Ease out (circ)"
+        case .easeInOutCubic: "Ease in-out (cubic)"
+        case .easeInOutQuart: "Ease in-out (quart)"
+        }
+    }
+    /// 0...1 → 0...1
+    func callAsFunction(_ x: Double) -> Double {
+        let x = min(max(x, 0), 1)
+        switch self {
+        case .spring, .easeOutCubic: return 1 - pow(1 - x, 3)
+        case .easeOutQuart: return 1 - pow(1 - x, 4)
+        case .easeOutQuint: return 1 - pow(1 - x, 5)
+        case .easeOutExpo: return x >= 1 ? 1 : 1 - pow(2, -10 * x)
+        case .easeOutCirc: return sqrt(1 - pow(x - 1, 2))
+        case .easeInOutCubic: return x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2
+        case .easeInOutQuart: return x < 0.5 ? 8 * pow(x, 4) : 1 - pow(-2 * x + 2, 4) / 2
+        }
+    }
+}
+
+/// How far macOS has slid the menu bar icons, 0...1, `t` seconds after a status item changes width. Measured on a
+/// recording (120 fps): a frame's wait, then an ease-in-out of about a third of a second.
+enum MenuBarSlide {
+    private static let step = 1.0 / 30
+    private static let table: [Double] = [0, 0, 0.07, 0.22, 0.40, 0.56, 0.69, 0.82, 0.90, 0.93, 0.97, 0.99, 1]
+    static func progress(_ t: Double) -> Double {
+        guard t > 0 else { return 0 }
+        let i = t / step
+        let lo = Int(i)
+        guard lo + 1 < table.count else { return 1 }
+        return table[lo] + (table[lo + 1] - table[lo]) * (i - Double(lo))
+    }
+}
+
+/// The pill's width over time: a timed curve (`PillTiming.curve`) or the spring. Retargeting mid-way starts the new
+/// move from wherever it is. It can also look ahead, which the menu bar uses to keep the pill clear of the icons
+/// macOS is sliding.
+struct PillMotion {
+    private(set) var position: CGFloat
+    private(set) var target: CGFloat
+    private var from: CGFloat
+    private var elapsed: Double = 0
+    private var duration: Double = 0
+    private var curve = PillTiming.curve
+    private var spring: Spring
+    /// Points the pill may reach past the room it holds while macOS slides: the item's own padding (measured in
+    /// `MenuBarController.padding`), less 2 points so it never touches the next item.
+    static var slack: CGFloat = 6
+
+    init(position: CGFloat) {
+        self.position = position
+        target = position
+        from = position
+        spring = Spring(position: position)
+    }
+
+    mutating func retarget(_ t: CGFloat, duration: Double) {
+        curve = t < position ? PillTiming.foldCurve : PillTiming.curve
+        if curve == .spring {
+            spring = Spring(position: position, velocity: spring.velocity)
+            // about the same time to settle as the timed curves; folding up never bounces
+            spring.retarget(t, response: duration * 0.8, damping: t < position ? 1 : 0.9)
+        }
+        from = position
+        target = t
+        elapsed = 0
+        self.duration = max(duration, 0.05)
+    }
+
+    /// Advances by `dt` seconds; true once it has arrived.
+    mutating func step(_ dt: Double) -> Bool {
+        if curve == .spring {
+            let done = spring.step(dt)
+            position = spring.position
+            return done
+        }
+        elapsed += dt
+        position = from + (target - from) * CGFloat(curve(elapsed / duration))
+        if elapsed >= duration { position = target; return true }
+        return false
+    }
+
+    /// Where it will be `t` seconds from now.
+    func position(after t: Double) -> CGFloat {
+        var copy = self
+        var left = t
+        while left > 0 {
+            let dt = min(left, 1.0 / 240)
+            if copy.step(dt) { break }
+            left -= dt
+        }
+        return copy.position
+    }
+
+    /// Seconds to wait before growing from here to `to`, so that the pill's left end stays behind the icons macOS
+    /// starts sliding left now (their right edge goes from `roomFrom` to `to`, counted from the right end).
+    func leadBehindSlide(to: CGFloat, roomFrom: CGFloat, duration: Double) -> Double {
+        let dt = 1.0 / 120, steps = 96 // 0.8 s
+        var trial = self
+        trial.retarget(to, duration: duration)
+        var path: [CGFloat] = [position] // the grow, frame by frame
+        for _ in 0..<steps { _ = trial.step(dt); path.append(trial.position) }
+        for wait in 0..<48 { // up to 0.4 s
+            let clear = (0...steps).allSatisfy { i in
+                let icons = roomFrom + (to - roomFrom) * CGFloat(MenuBarSlide.progress(Double(i) * dt - 1.0 / 60)) // a frame late, to be safe
+                let pill = i < wait ? position : path[i - wait]
+                return pill <= position + 0.5 || pill <= icons + Self.slack
+            }
+            if clear { return Double(wait) * dt }
+        }
+        return 0.4
+    }
+
+    /// Whether the room (from `room` down to `to`) can go back now: the icons macOS then slides back never reach
+    /// the folding pill.
+    func canRelease(room: CGFloat, to: CGFloat) -> Bool {
+        var t = 0.0
+        while t < 0.8 {
+            let icons = room - (room - to) * CGFloat(MenuBarSlide.progress(t + 1.0 / 60)) // a frame early, to be safe
+            if position(after: t) > icons + Self.slack { return false }
+            t += 1.0 / 120
+        }
+        return true
+    }
+}
+
 /// A damped spring stepped in small fixed substeps (stable at any frame rate). Retargeting keeps the
 /// current velocity, so a new clean during the shrink turns around smoothly instead of restarting.
 struct Spring {
@@ -352,8 +500,9 @@ struct Spring {
     private var stiffness: CGFloat = 200
     private var dampingCoefficient: CGFloat = 25
 
-    init(position: CGFloat) {
+    init(position: CGFloat, velocity: CGFloat = 0) {
         self.position = position
+        self.velocity = velocity
         target = position
     }
 

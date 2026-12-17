@@ -43,6 +43,9 @@ final class Feedback: NSObject, UNUserNotificationCenterDelegate {
 
     func dismissToast() { toast.dismissNow() }
 
+    /// The playground: the menu bar pill on its own.
+    func flashMenuBar(_ text: String, symbol: String = "checkmark") { menuBar.flash(text, symbol: symbol) }
+
     /// Plays a toast with a sample link (Settings, `--toast-demo`). Its Restore puts nothing back, it only plays the
     /// "restored" state.
     func previewToast(_ style: ToastStyle? = nil) {

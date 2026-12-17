@@ -71,6 +71,10 @@ struct PlaygroundView: View {
     @State private var slow = false
     @State private var keep = false
     @State private var playAll: Task<Void, Never>?
+    @State private var curve = PillTiming.curve
+    @State private var foldCurve = PillTiming.foldCurve
+    @State private var openTime = PillTiming.open
+    @State private var closeTime = PillTiming.close
 
     private var link: String {
         let c = custom.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -124,6 +128,41 @@ struct PlaygroundView: View {
             }
 
             Section {
+                Picker("Grow curve", selection: $curve) {
+                    ForEach(PillCurve.allCases) { Text($0.label).tag($0) }
+                }
+                Picker("Fold curve", selection: $foldCurve) {
+                    ForEach(PillCurve.allCases) { Text($0.label).tag($0) }
+                }
+                LabeledContent("Grow") {
+                    Slider(value: $openTime, in: 0.2...1.2, step: 0.05)
+                    Text("\(Int(openTime * 1000)) ms").monospacedDigit().frame(width: 60, alignment: .trailing)
+                }
+                LabeledContent("Fold") {
+                    Slider(value: $closeTime, in: 0.15...1.0, step: 0.05)
+                    Text("\(Int(closeTime * 1000)) ms").monospacedDigit().frame(width: 60, alignment: .trailing)
+                }
+                HStack {
+                    Button("Flash Menu Bar") {
+                        let r = result
+                        feedback.flashMenuBar("\(r?.displayHost ?? "Link") · \(r?.removed ?? 0) removed")
+                    }
+                    Button("Restored") { feedback.flashMenuBar("Original restored", symbol: "arrow.uturn.backward") }
+                    Spacer()
+                    Button("Reset") {
+                        curve = .easeOutQuart; foldCurve = .easeInOutCubic; openTime = 0.55; closeTime = 0.4
+                    }
+                }
+            } header: {
+                Text("Menu bar")
+            } footer: {
+                Text("The pill grows out of the icon. It always waits until it can't catch up with the icons macOS slides out of the way, so a fast curve starts a little later.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Section {
                 Toggle("Slow motion (0.25×)", isOn: $slow)
                 Toggle("Keep on screen", isOn: $keep)
             } header: {
@@ -140,6 +179,10 @@ struct PlaygroundView: View {
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: slow, initial: true) { _, on in ToastTiming.slow = on ? 4 : 1 }
         .onChange(of: keep, initial: true) { _, on in ToastTiming.keep = on }
+        .onChange(of: curve) { _, c in PillTiming.curve = c }
+        .onChange(of: foldCurve) { _, c in PillTiming.foldCurve = c }
+        .onChange(of: openTime) { _, t in PillTiming.open = t }
+        .onChange(of: closeTime) { _, t in PillTiming.close = t }
         .onDisappear { playAll?.cancel() }
     }
 
