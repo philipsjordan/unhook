@@ -37,3 +37,25 @@ struct LinkMark: Shape {
             .frame(width: 16, height: 16)
     }
 }
+
+/// The link, or an SF Symbol in its place (the check after a clean, the undo arrow after Restore). Link and symbol
+/// swap with a quick scale and fade; one symbol to another uses the symbol's own replace effect. Size the symbol with
+/// `.font`, colour both with `.foregroundStyle`.
+struct LinkOrSymbol: View {
+    let symbol: String?
+
+    var body: some View {
+        ZStack {
+            if let symbol {
+                Image(systemName: symbol)
+                    .contentTransition(.symbolEffect(.replace))
+                    .transition(Self.swap)
+            } else {
+                LinkMark.icon
+                    .transition(Self.swap)
+            }
+        }
+    }
+
+    private static let swap = AnyTransition.scale(scale: 0.4).combined(with: .opacity)
+}

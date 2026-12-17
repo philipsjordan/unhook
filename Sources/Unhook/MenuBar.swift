@@ -37,7 +37,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var link: CADisplayLink?
     private var lastTick: CFTimeInterval?
 
-    static let collapsedWidth: CGFloat = 26
+    /// The item at rest: about a standard square item (22.5 pt here), so its click highlight is no wider than the
+    /// system's own icons.
+    static let collapsedWidth: CGFloat = 22
     /// Time to hold the pill fully open.
     static let showFor: TimeInterval = 1.5
     /// About how long macOS takes to slide the menu bar icons after a resize (measured: ~0.33 s, eased).
@@ -151,12 +153,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     /// Shows the overlay over the icon (or keeps the one that's up) and blanks the item. False if it can't.
     private func beginOverlay(anchor: NSRect, width: CGFloat) -> Bool {
         if let overlay {
-            overlay.place(rightEdge: overlay.rightEdge, y: overlay.frame.minY, width: width, height: overlay.frame.height)
+            overlay.place(rightEdge: overlay.rightEdge, y: overlay.frame.minY, width: width + PillView.overhang,
+                          height: overlay.frame.height)
             return true
         }
         guard let button = item?.button else { return false }
         let o = PillOverlay(model: model, appearance: button.effectiveAppearance)
-        o.place(rightEdge: anchor.maxX, y: anchor.minY, width: width, height: anchor.height)
+        o.place(rightEdge: anchor.maxX + PillView.overhang, y: anchor.minY, width: width + PillView.overhang,
+                height: anchor.height)
         o.setPill(width: fill.position)
         o.orderFrontRegardless()
         o.displayIfNeeded()
@@ -311,22 +315,19 @@ final class PillModel: ObservableObject {
 /// Fill and text fade follow the width, not a timer of their own.
 struct PillView: View {
     @ObservedObject var model: PillModel
-    /// `leading` is the text's side, `trailing` the icon's (the icon's centre is 13 pt from the right end, the
+    /// `leading` is the text's side, `trailing` the icon's (the icon's centre is 11 pt from the right end, the
     /// middle of the collapsed item).
-    static let leading: CGFloat = 9, icon: CGFloat = 16, spacing: CGFloat = 5, trailing: CGFloat = 5
+    static let leading: CGFloat = 9, icon: CGFloat = 16, spacing: CGFloat = 5, trailing: CGFloat = 3
+    /// The open pill's rounded end reaches this far past the item, into the item's own padding, so the icon has as
+    /// much room on its right as the text has on its left. Only the overlay draws it.
+    static let overhang: CGFloat = 3
+    /// Points drawn past `model.width` on the right: `overhang` in the overlay, 0 in the item.
+    var overhang: CGFloat = 0
 
     var body: some View {
         let p = Double(model.progress)
-        ZStack {
-            if model.expanded {
-                Image(systemName: model.symbol)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
-            } else {
-                LinkMark.icon
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
-            }
-        }
+        LinkOrSymbol(symbol: model.expanded ? model.symbol : nil)
+            .font(.system(size: 12.5, weight: .semibold))
             .frame(width: Self.icon)
             .overlay(alignment: .trailing) {
                 Text(model.text)
@@ -336,8 +337,8 @@ struct PillView: View {
                     .opacity(smoothstep(0.35, 0.95, p)) // in once there's room for it, out before it's cut off
             }
             .opacity(model.enabled || model.expanded ? 1 : 0.4)
-            .padding(.trailing, Self.trailing)
-            .frame(width: model.width, alignment: .trailing)
+            .padding(.trailing, Self.trailing + overhang)
+            .frame(width: model.width + overhang, alignment: .trailing)
             .frame(maxHeight: .infinity)
             .background(Capsule().fill(Color.primary.opacity(0.14 * smoothstep(0, 0.5, p))).padding(.vertical, 2))
             .clipped()
@@ -662,7 +663,7 @@ final class PillOverlay: NSPanel {
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         self.appearance = appearance // the menu bar's light or dark, so the text matches the other items
-        let host = NSHostingView(rootView: PillView(model: model))
+        let host = NSHostingView(rootView: PillView(model: model, overhang: PillView.overhang))
         host.sizingOptions = []
         contentView = host
     }

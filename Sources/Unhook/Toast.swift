@@ -279,10 +279,9 @@ struct StandardToast: View {
         // turns into the undo arrow, "3 removed" rolls over to "restored", and Restore fades as the capsule closes up
         let restored = model.restored
         HStack(spacing: 8) {
-            Image(systemName: restored ? "arrow.uturn.backward" : checked ? "checkmark" : "link")
+            LinkOrSymbol(symbol: restored ? "arrow.uturn.backward" : checked ? "checkmark" : nil)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(checked || restored ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
-                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 16)
             Text(c.host).foregroundStyle(.white)
             ZStack(alignment: .leading) {
@@ -363,10 +362,9 @@ struct StripToast: View {
     var body: some View {
         let segments = StripSegment.make(original: c.original, cleaned: c.cleaned)
         HStack(spacing: 8) {
-            Image(systemName: folded ? "checkmark" : "link")
+            LinkOrSymbol(symbol: folded ? "checkmark" : nil)
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(folded ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
-                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 16)
             HStack(spacing: 0) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { _, s in
@@ -476,10 +474,9 @@ struct SelectDeleteToast: View {
     var body: some View {
         let segments = StripSegment.make(original: c.original, cleaned: c.cleaned)
         HStack(spacing: 8) {
-            Image(systemName: deleted ? "checkmark" : "link")
+            LinkOrSymbol(symbol: deleted ? "checkmark" : nil)
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(deleted ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.6)))
-                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 16)
             HStack(spacing: 0) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { _, s in
@@ -577,8 +574,7 @@ struct UnhookToast: View {
     var body: some View {
         HStack(spacing: 9) {
             ZStack(alignment: .topLeading) {
-                Image(systemName: "link")
-                    .font(.system(size: 14, weight: .semibold))
+                LinkMark.icon
                     .foregroundStyle(off ? AnyShapeStyle(.green) : AnyShapeStyle(.white.opacity(0.9)))
                     .frame(width: 18, height: 18)
                 HookShape()
