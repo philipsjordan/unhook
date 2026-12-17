@@ -313,14 +313,21 @@ struct PillView: View {
     @ObservedObject var model: PillModel
     /// `leading` is the text's side, `trailing` the icon's (the icon's centre is 13 pt from the right end, the
     /// middle of the collapsed item).
-    static let leading: CGFloat = 9, icon: CGFloat = 14, spacing: CGFloat = 5, trailing: CGFloat = 6
+    static let leading: CGFloat = 9, icon: CGFloat = 16, spacing: CGFloat = 5, trailing: CGFloat = 5
 
     var body: some View {
         let p = Double(model.progress)
-        Image(systemName: model.expanded ? model.symbol : "link")
-            .font(.system(size: 12.5, weight: .semibold))
+        ZStack {
+            if model.expanded {
+                Image(systemName: model.symbol)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            } else {
+                LinkMark.icon
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+        }
             .frame(width: Self.icon)
-            .contentTransition(.symbolEffect(.replace, options: .speed(1.8)))
             .overlay(alignment: .trailing) {
                 Text(model.text)
                     .font(.system(size: 13, weight: .medium))

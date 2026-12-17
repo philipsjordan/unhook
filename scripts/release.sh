@@ -15,13 +15,14 @@ VERSION=$VERSION ./build.sh --test --universal --public
 
 archs=$(lipo -archs "$APP/Contents/MacOS/Unhook")
 [[ "$archs" == *x86_64* && "$archs" == *arm64* ]] || { echo "Not universal: $archs"; exit 1; }
+xattr -cr "$APP" # no Finder or download attributes in the zip (they'd show up as ._ files)
 codesign --verify --deep --strict "$APP"
 
 rm -rf "$OUT" && mkdir -p "$OUT"
-ditto -c -k --keepParent "$APP" "$OUT/Unhook-$VERSION.zip"
+ditto -c -k --norsrc --noextattr --noacl --keepParent "$APP" "$OUT/Unhook-$VERSION.zip"
 
 STAGE=$(mktemp -d)
-ditto "$APP" "$STAGE/Unhook.app"
+ditto --norsrc --noextattr --noacl "$APP" "$STAGE/Unhook.app"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -quiet -volname "Unhook $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$OUT/Unhook-$VERSION.dmg"
 rm -rf "$STAGE"
